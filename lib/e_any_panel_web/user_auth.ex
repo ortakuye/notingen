@@ -71,8 +71,8 @@ defmodule EAnyPanelWeb.UserAuth do
         if user do
           socket =
             socket
-            |> assign(:current_user, user)
-            |> assign(:current_scope, %{user: user})
+            |> then(fn s -> %{s | assigns: Map.put(s.assigns, :current_user, user)} end)
+            |> then(fn s -> %{s | assigns: Map.put(s.assigns, :current_scope, %{user: user})} end)
 
           {:cont, socket}
         else

@@ -1,11 +1,8 @@
 defmodule EAnyPanelWeb.SessionLive do
   use EAnyPanelWeb, :live_view
 
-  embed_templates "session_live/*"
-
   alias EAnyPanel.Accounts
 
-  @impl true
   def mount(_params, _session, socket) do
     # A viewer-only scope is enough for the login screen.
     {:ok,
@@ -15,6 +12,59 @@ defmodule EAnyPanelWeb.SessionLive do
        setup_needed?: Accounts.setup_needed?(),
        form: to_form(%{"email" => "", "password" => ""})
      )}
+  end
+
+  def render(%{live_action: :new} = assigns) do
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <div class="mx-auto max-w-md">
+        <h1 class="text-2xl font-semibold mb-6">Sign in to e-any panel</h1>
+
+        <%= if @setup_needed? do %>
+          <div class="alert alert-warning mb-4">
+            <span>First-time setup: create an admin with</span>
+            <code class="ml-2">mix e_any_panel.create_admin you@e-any.online password</code>
+          </div>
+        <% end %>
+
+        <.form for={@form} id="login-form" phx-submit="login">
+          <.input field={@form[:email]} type="email" label="Email" required />
+          <.input field={@form[:password]} type="password" label="Password" required />
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Login</button>
+          </div>
+        </.form>
+
+        <%= if @error do %>
+          <p class="mt-2 text-error"><%= @error %></p>
+        <% end %>
+      </div>
+    </Layouts.app>
+    """
+  end
+
+  def render(%{live_action: :totp} = assigns) do
+    form = to_form(%{"code" => ""})
+
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <div class="mx-auto max-w-md">
+        <h1 class="text-2xl font-semibold mb-6">Two-factor verification</h1>
+        <p>Enter the TOTP code from your authenticator app.</p>
+
+        <.form for={form} id="totp-form" phx-submit="verify_totp">
+          <.input field={form[:code]} type="text" label="TOTP Code" required />
+          <div class="mt-4">
+            <button type="submit" class="btn btn-primary">Verify</button>
+          </div>
+        </.form>
+
+        <%= if @error do %>
+          <p class="mt-2 text-error"><%= @error %></p>
+        <% end %>
+      </div>
+    </Layouts.app>
+    """
   end
 
   @impl true

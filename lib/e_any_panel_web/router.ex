@@ -16,6 +16,16 @@ defmodule EAnyPanelWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :auth_required do
+    plug :fetch_current_user
+    plug :require_authenticated_user
+  end
+
+  pipeline :auth_redirect do
+    plug :fetch_current_user
+    plug :redirect_if_user_is_authenticated
+  end
+
   scope "/", EAnyPanelWeb do
     pipe_through :browser
 
@@ -33,7 +43,7 @@ defmodule EAnyPanelWeb.Router do
 
   # Public, redirect-if-authenticated routes (login screen).
   scope "/", EAnyPanelWeb do
-    pipe_through [:browser, :redirect_if_user_is_authenticated]
+    pipe_through [:browser, :auth_redirect]
 
     live_session :redirect_if_user_is_authenticated,
       on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
@@ -43,7 +53,7 @@ defmodule EAnyPanelWeb.Router do
 
   # Authenticated, admin-only routes.
   scope "/", EAnyPanelWeb do
-    pipe_through [:browser, :require_authenticated_user]
+    pipe_through [:browser, :auth_required]
 
     live_session :require_authenticated_user,
       on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
