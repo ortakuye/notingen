@@ -4,7 +4,7 @@ import Config
 config :e_any_panel, EAnyPanel.Repo,
   username: "postgres",
   password: System.get_env("DB_PASSWORD", "postgres"),
-  hostname: "172.19.0.2",
+  hostname: System.get_env("DB_HOSTNAME", "core-postgres"),
   database: "e_any_panel_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,

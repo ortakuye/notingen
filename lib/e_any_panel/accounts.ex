@@ -54,4 +54,6 @@ defmodule EAnyPanel.Accounts do
 
   @doc "Number of existing users (used to decide if setup is needed)."
   def user_count, do: Repo.aggregate(User, :count)
+
+  def setup_needed?, do: user_count() == 0
 end

@@ -1,0 +1,23 @@
+<%= if @setup_needed? do %>
+  <div class="p-4 mb-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+    <h2 class="text-lg font-semibold text-yellow-800">First-time setup</h2>
+    <p class="text-sm text-yellow-700 mt-1">
+      No admin user found. To create the first admin, run the following command in your terminal:
+    </p>
+    <code class="block mt-2 p-2 bg-yellow-100 rounded text-xs font-mono text-yellow-900">
+      mix e_any_panel.create_admin admin@example.com your_password
+    </code>
+  </div>
+<% end %>
+
+<.form for={@form} id="login-form" phx-submit="login">
+  <.input field={@form[:email]} type="email" label="Email" required />
+  <.input field={@form[:password]} type="password" label="Password" required />
+  <div class="mt-4">
+    <button type="submit" class="btn btn-primary" disabled={@setup_needed?}>Login</button>
+  </div>
+</.form>
+
+<%= if @error do %>
+  <p class="mt-2 text-error">{@error}</p>
+<% end %>

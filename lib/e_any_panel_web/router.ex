@@ -1,6 +1,8 @@
 defmodule EAnyPanelWeb.Router do
   use EAnyPanelWeb, :router
 
+  import EAnyPanelWeb.UserAuth
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -18,6 +20,36 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+  end
+
+  # Session mutation happens in a controller (websockets cannot write the Plug
+  # session). The LiveView posts here with a signed token.
+  scope "/", EAnyPanelWeb do
+    pipe_through :browser
+
+    get "/session/create", SessionController, :create
+    delete "/logout", SessionController, :delete
+  end
+
+  # Public, redirect-if-authenticated routes (login screen).
+  scope "/", EAnyPanelWeb do
+    pipe_through [:browser, :redirect_if_user_is_authenticated]
+
+    live_session :redirect_if_user_is_authenticated,
+      on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
+      live "/login", SessionLive, :new
+    end
+  end
+
+  # Authenticated, admin-only routes.
+  scope "/", EAnyPanelWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :require_authenticated_user,
+      on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
+      live "/admin", DashboardLive, :index
+      live "/admin/dashboard", DashboardLive, :index
+    end
   end
 
   # Other scopes may use custom stacks.
