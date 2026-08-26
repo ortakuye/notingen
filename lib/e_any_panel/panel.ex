@@ -44,6 +44,7 @@ defmodule EAnyPanel.Panel do
     field = if kind == :secret, do: :secret_id, else: :note_id
     attrs = %{user_id: user_id, ip_address: ip, accessed_at: DateTime.utc_now()}
     attrs = Map.put(attrs, field, id)
+
     %AccessLog{}
     |> AccessLog.changeset(attrs)
     |> Repo.insert()
@@ -61,8 +62,20 @@ defmodule EAnyPanel.Panel do
   def search(term) do
     like = "%#{String.trim(term)}%"
 
-    tools = Repo.all(from t in Tool, where: t.is_active and (ilike(t.name, ^like) or ilike(t.url, ^like) or ilike(t.category, ^like)))
-    bookmarks = Repo.all(from b in Bookmark, where: ilike(b.title, ^like) or ilike(b.url, ^like) or ilike(b.category, ^like))
+    tools =
+      Repo.all(
+        from t in Tool,
+          where:
+            t.is_active and
+              (ilike(t.name, ^like) or ilike(t.url, ^like) or ilike(t.category, ^like))
+      )
+
+    bookmarks =
+      Repo.all(
+        from b in Bookmark,
+          where: ilike(b.title, ^like) or ilike(b.url, ^like) or ilike(b.category, ^like)
+      )
+
     notes = Repo.all(from n in Note, where: ilike(n.title, ^like))
     secrets = Repo.all(from s in Secret, where: ilike(s.title, ^like))
 

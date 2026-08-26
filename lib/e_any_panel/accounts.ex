@@ -40,6 +40,7 @@ defmodule EAnyPanel.Accounts do
 
   @doc "Verify a TOTP code against the user's binary secret."
   def verify_totp(nil, _code), do: false
+
   def verify_totp(secret, code) when is_binary(secret) and is_binary(code) do
     NimbleTOTP.valid?(secret, code, interval: 30, grace: 1)
   end
