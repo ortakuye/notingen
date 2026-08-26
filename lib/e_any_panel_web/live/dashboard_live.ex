@@ -11,6 +11,8 @@ defmodule EAnyPanelWeb.DashboardLive do
     access_lists: "Access Lists",
     certificates: "Certificates",
     users: "Users",
+    bookmarks: "Bookmarks",
+    secrets: "Secrets",
     audit_logs: "Audit Logs",
     settings: "Settings"
   ]
@@ -24,6 +26,10 @@ defmodule EAnyPanelWeb.DashboardLive do
       |> assign(:tab, :dashboard)
       |> assign(:tabs, @tabs)
       |> assign(:sidebar_open, false)
+      |> assign(:modal, nil)
+      |> assign(:editing, nil)
+      |> assign(:bookmark_form, to_form(%{}))
+      |> assign(:secret_form, to_form(%{}))
       |> assign(:npm_proxy_hosts, NpmClient.list_proxy_hosts())
       |> assign(:npm_access_lists, NpmClient.list_access_lists())
       |> assign(:npm_certificates, NpmClient.list_certificates())
@@ -65,6 +71,67 @@ defmodule EAnyPanelWeb.DashboardLive do
      |> assign(:npm_certificates, NpmClient.list_certificates())
      |> assign(:npm_users, NpmClient.list_users())
      |> assign(:npm_audit_logs, NpmClient.list_audit_logs())}
+  end
+
+  # --- Modal control ------------------------------------------------------
+  def handle_event("open_bookmark_modal", _params, socket) do
+    {:noreply,
+     assign(socket, modal: :bookmark, editing: nil, bookmark_form: to_form(%Panel.Bookmark{}))}
+  end
+
+  def handle_event("open_secret_modal", _params, socket) do
+    {:noreply,
+     assign(socket, modal: :secret, editing: nil, secret_form: to_form(%Panel.Secret{}))}
+  end
+
+  def handle_event("close_modal", _params, socket) do
+    {:noreply, assign(socket, :modal, nil)}
+  end
+
+  # --- Bookmark CRUD ------------------------------------------------------
+  def handle_event("save_bookmark", %{"bookmark" => attrs}, socket) do
+    case Panel.create_bookmark(attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:bookmarks, Panel.list_bookmarks())
+         |> assign(:modal, nil)
+         |> put_flash(:info, "Bookmark saved")}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, bookmark_form: to_form(changeset))}
+    end
+  end
+
+  def handle_event("delete_bookmark", %{"id" => id}, socket) do
+    with bm when not is_nil(bm) <- Panel.get_bookmark(id) do
+      Panel.delete_bookmark(bm)
+    end
+
+    {:noreply, assign(socket, :bookmarks, Panel.list_bookmarks())}
+  end
+
+  # --- Secret CRUD --------------------------------------------------------
+  def handle_event("save_secret", %{"secret" => attrs}, socket) do
+    case Panel.create_secret(attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:secrets, Panel.list_secrets())
+         |> assign(:modal, nil)
+         |> put_flash(:info, "Secret saved")}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, secret_form: to_form(changeset))}
+    end
+  end
+
+  def handle_event("delete_secret", %{"id" => id}, socket) do
+    with sec when not is_nil(sec) <- Panel.get_secret(id) do
+      Panel.delete_secret(sec)
+    end
+
+    {:noreply, assign(socket, :secrets, Panel.list_secrets())}
   end
 
   def render(assigns) do
@@ -112,6 +179,8 @@ defmodule EAnyPanelWeb.DashboardLive do
 
             <li class="menu-title mt-2">Yönetim</li>
             <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>Users</a></li>
+            <li><a href={~p"/admin?tab=bookmarks"} class={active(@tab, :bookmarks)}>Bookmarks</a></li>
+            <li><a href={~p"/admin?tab=secrets"} class={active(@tab, :secrets)}>Secrets</a></li>
             <li>
               <a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>Audit Logs</a>
             </li>
@@ -160,32 +229,34 @@ defmodule EAnyPanelWeb.DashboardLive do
               <!-- Card view (mobile + desktop grid) -->
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
                 <%= for h <- @npm_proxy_hosts do %>
-                  <div class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow">
+                  <div class={"card bg-base-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 border-t-4 " <> (if h.ssl == "Let's Encrypt", do: "border-primary", else: "border-base-300")}>
                     <div class="card-body p-4">
                       <div class="flex items-start justify-between gap-2">
-                        <h3 class="card-title text-base truncate">
+                        <h3 class="card-title text-base leading-tight">
                           <a
                             href={"https://#{h.domain}"}
-                            class="link link-primary"
+                            class="link link-primary hover:link-accent"
                             target="_blank"
                             rel="noopener"
                           >
                             {h.domain}
                           </a>
                         </h3>
-                        <span class="badge badge-success badge-sm shrink-0">Online</span>
+                        <span class="badge badge-success gap-1 shrink-0">
+                          <span class="w-2 h-2 rounded-full bg-success inline-block"></span>Online
+                        </span>
                       </div>
-                      <p class="text-sm opacity-70 truncate">{h.forward_url}</p>
-                      <div class="flex flex-wrap gap-2 mt-2">
+                      <p class="text-xs font-mono opacity-60 truncate mt-1">{h.forward_url}</p>
+                      <div class="flex flex-wrap gap-1.5 mt-3">
                         <span class={"badge badge-sm " <> (if h.ssl == "Let's Encrypt", do: "badge-primary", else: "badge-ghost")}>
-                          {h.ssl}
+                          {if h.ssl == "Let's Encrypt", do: "🔒 ", else: "🌐 "}{h.ssl}
                         </span>
                         <span class="badge badge-sm badge-outline">{h.access}</span>
                         <%= if h.block_exploits do %>
                           <span class="badge badge-sm badge-warning">Exploit Guard</span>
                         <% end %>
                       </div>
-                      <p class="text-xs opacity-50 mt-2">Created: {h.created_on}</p>
+                      <p class="text-[11px] opacity-40 mt-3">Created: {h.created_on}</p>
                     </div>
                   </div>
                 <% end %>
@@ -328,6 +399,101 @@ defmodule EAnyPanelWeb.DashboardLive do
                   <% end %>
                 </tbody>
               </table>
+            <% :bookmarks -> %>
+              <div class="flex justify-end mb-4">
+                <button class="btn btn-primary btn-sm" phx-click="open_bookmark_modal">
+                  + Yeni Bookmark
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <%= for bm <- @bookmarks do %>
+                  <div class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="card-body p-4">
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="card-title text-base truncate">
+                          <a href={bm.url} target="_blank" rel="noopener" class="link link-primary">
+                            {bm.title}
+                          </a>
+                        </h3>
+                        <button
+                          class="btn btn-ghost btn-xs text-error"
+                          phx-click="delete_bookmark"
+                          phx-value-id={bm.id}
+                          phx-confirm="Silinsin mi?"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <p class="text-sm opacity-70 truncate">{bm.url}</p>
+                      <%= if bm.category do %>
+                        <span class="badge badge-sm badge-outline mt-2 w-fit">{bm.category}</span>
+                      <% end %>
+                      <%= if bm.note do %>
+                        <p class="text-xs opacity-50 mt-2">{bm.note}</p>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+                <%= if Enum.empty?(@bookmarks) do %>
+                  <div class="col-span-full text-center opacity-50 py-10">
+                    Henüz bookmark yok. "+ Yeni Bookmark" ile ekleyin.
+                  </div>
+                <% end %>
+              </div>
+            <% :secrets -> %>
+              <div class="flex justify-end mb-4">
+                <button class="btn btn-primary btn-sm" phx-click="open_secret_modal">
+                  + Yeni Secret
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <%= for s <- @secrets do %>
+                  <div class="card bg-base-100 shadow-sm hover:shadow-md transition-shadow border-l-4 border-warning">
+                    <div class="card-body p-4">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 class="card-title text-base">{s.title}</h3>
+                          <%= if s.url do %>
+                            <a
+                              href={s.url}
+                              target="_blank"
+                              rel="noopener"
+                              class="text-xs link link-primary"
+                            >
+                              {s.url}
+                            </a>
+                          <% end %>
+                        </div>
+                        <button
+                          class="btn btn-ghost btn-xs text-error"
+                          phx-click="delete_secret"
+                          phx-value-id={s.id}
+                          phx-confirm="Silinsin mi?"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <%= if s.username do %>
+                        <p class="text-sm mt-1"><span class="opacity-50">User:</span> {s.username}</p>
+                      <% end %>
+                      <%= if s.password do %>
+                        <div class="mt-2">
+                          <span class="opacity-50 text-sm">Pass:</span>
+                          <code class="text-sm bg-base-200 px-2 py-1 rounded">{s.password}</code>
+                        </div>
+                      <% end %>
+                      <%= if s.is_critical do %>
+                        <span class="badge badge-warning badge-sm mt-2">Kritik</span>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+                <%= if Enum.empty?(@secrets) do %>
+                  <div class="col-span-full text-center opacity-50 py-10">
+                    Henüz secret yok. "+ Yeni Secret" ile ekleyin.
+                  </div>
+                <% end %>
+              </div>
             <% :settings -> %>
               <div class="max-w-lg space-y-4">
                 <div class="alert alert-info">Panel ayarları buradan yönetilecek (yakında).</div>
@@ -348,6 +514,58 @@ defmodule EAnyPanelWeb.DashboardLive do
                   <div class="stat-value">{length(@access_logs)}</div>
                 </div>
               </div>
+          <% end %>
+          
+    <!-- Modals -->
+          <%= if @modal == :bookmark do %>
+            <dialog class="modal modal-open">
+              <div class="modal-box">
+                <h3 class="text-lg font-semibold mb-4">Yeni Bookmark</h3>
+                <.form for={@bookmark_form} phx-submit="save_bookmark" phx-change="save_bookmark">
+                  <.input field={@bookmark_form[:title]} label="Başlık" required />
+                  <.input field={@bookmark_form[:url]} label="URL" type="url" required />
+                  <.input field={@bookmark_form[:category]} label="Kategori" />
+                  <.input field={@bookmark_form[:note]} label="Not" type="textarea" />
+                  <div class="modal-action">
+                    <button type="button" class="btn" phx-click="close_modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                  </div>
+                </.form>
+              </div>
+              <form method="dialog" class="modal-backdrop">
+                <button phx-click="close_modal">close</button>
+              </form>
+            </dialog>
+          <% end %>
+
+          <%= if @modal == :secret do %>
+            <dialog class="modal modal-open">
+              <div class="modal-box">
+                <h3 class="text-lg font-semibold mb-4">Yeni Secret</h3>
+                <.form for={@secret_form} phx-submit="save_secret" phx-change="save_secret">
+                  <.input field={@secret_form[:title]} label="Başlık" required />
+                  <.input field={@secret_form[:username]} label="Kullanıcı Adı" />
+                  <.input field={@secret_form[:password]} label="Şifre" type="password" />
+                  <.input field={@secret_form[:url]} label="URL" type="url" />
+                  <.input field={@secret_form[:notes]} label="Notlar" type="textarea" />
+                  <label class="label cursor-pointer justify-start gap-2 mt-2">
+                    <.input
+                      field={@secret_form[:is_critical]}
+                      type="checkbox"
+                      class="checkbox checkbox-warning"
+                    />
+                    <span class="label-text">Kritik (vault re-auth gerekir)</span>
+                  </label>
+                  <div class="modal-action">
+                    <button type="button" class="btn" phx-click="close_modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                  </div>
+                </.form>
+              </div>
+              <form method="dialog" class="modal-backdrop">
+                <button phx-click="close_modal">close</button>
+              </form>
+            </dialog>
           <% end %>
         </main>
       </div>
