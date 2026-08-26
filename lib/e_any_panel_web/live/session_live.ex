@@ -3,15 +3,22 @@ defmodule EAnyPanelWeb.SessionLive do
 
   alias EAnyPanel.Accounts
 
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     # A viewer-only scope is enough for the login screen.
-    {:ok,
-     assign(socket,
-       current_scope: %{},
-       error: nil,
-       setup_needed?: Accounts.setup_needed?(),
-       form: to_form(%{"email" => "", "password" => ""})
-     )}
+    socket =
+      socket
+      |> assign(:current_scope, %{})
+      |> assign(:error, nil)
+      |> assign(:setup_needed?, Accounts.setup_needed?())
+      |> assign(:form, to_form(%{"email" => "", "password" => ""}))
+      |> assign(:token, nil)
+
+    # The TOTP step arrives via /login/totp?token=X — keep the token so the
+    # verify handler can finalize the session.
+    case session do
+      %{"token" => token} -> {:ok, assign(socket, :token, token)}
+      _ -> {:ok, socket}
+    end
   end
 
   def render(%{live_action: :new} = assigns) do
@@ -54,6 +61,7 @@ defmodule EAnyPanelWeb.SessionLive do
 
         <.form for={form} id="totp-form" phx-submit="verify_totp">
           <.input field={form[:code]} type="text" label="TOTP Code" required />
+          <.input type="hidden" name="token" value={@token} />
           <div class="mt-4">
             <button type="submit" class="btn btn-primary">Verify</button>
           </div>
@@ -71,15 +79,22 @@ defmodule EAnyPanelWeb.SessionLive do
   def handle_event("login", %{"user" => %{"email" => email, "password" => password}}, socket) do
     case Accounts.authenticate_by_email_and_password(email, password) do
       {:ok, user} ->
-        # The actual session write happens in the controller (websockets cannot
-        # mutate the Plug session). We hand the verified credentials to a
-        # controller action via push_navigate + a signed token. See SessionController.
+        # Password valid. If the user has a TOTP secret we must complete 2FA
+        # before writing the session; otherwise single-factor is enough.
         token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", user.id)
 
         {:noreply,
-         socket
-         |> put_flash(:info, "Welcome back, #{user.email}")
-         |> push_navigate(to: ~p"/session/create?token=#{token}")}
+         if user.totp_secret do
+           # Hand off to the TOTP LiveView (controller keeps session unwritten).
+           socket
+           |> put_flash(:info, "Password accepted. Enter your 2FA code.")
+           |> push_navigate(to: ~p"/session/create?token=#{token}&step=totp")
+         else
+           # No 2FA configured: finalize directly.
+           socket
+           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> push_navigate(to: ~p"/session/create?token=#{token}")
+         end}
 
       :error ->
         form = to_form(%{"email" => email, "password" => ""})
@@ -89,19 +104,26 @@ defmodule EAnyPanelWeb.SessionLive do
   end
 
   @impl true
-  def handle_event("verify_totp", %{"code" => code}, socket) do
-    user = socket.assigns[:current_user]
+  def handle_event("verify_totp", %{"code" => code, "token" => token}, socket) do
+    case Phoenix.Token.verify(EAnyPanelWeb.Endpoint, "login", token, max_age: 120) do
+      {:ok, user_id} ->
+        user = Accounts.get_user(user_id)
 
-    case user do
-      nil ->
-        {:noreply, assign(socket, error: "User not authenticated, please login first")}
-
-      user ->
-        if Accounts.verify_totp(user.totp_secret, code) do
-          {:noreply, assign(socket, totp_verified: true)}
+        if user && Accounts.verify_totp(user.totp_secret, code) do
+          # 2FA verified: finalize the session.
+          {:noreply,
+           socket
+           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> push_navigate(to: ~p"/session/create?token=#{token}")}
         else
           {:noreply, assign(socket, error: "Invalid TOTP code")}
         end
+
+      {:error, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "Session expired, please log in again.")
+         |> push_navigate(to: ~p"/login")}
     end
   end
 

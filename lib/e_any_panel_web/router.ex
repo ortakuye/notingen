@@ -48,6 +48,7 @@ defmodule EAnyPanelWeb.Router do
     live_session :redirect_if_user_is_authenticated,
       on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
       live "/login", SessionLive, :new
+      live "/login/totp", SessionLive, :totp
     end
   end
 
