@@ -1,0 +1,26 @@
+services:
+  e_any_panel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: e-any-panel
+    environment:
+      PHX_SERVER: "true"
+      PORT: "4000"
+      PHX_HOST: "panel.e-any.online"
+      DATABASE_URL: "ecto://postgres:20911980Kolay!!!@core-postgres:5432/e_any_panel_prod"
+      SECRET_KEY_BASE: "${SECRET_KEY_BASE}"
+      CLOAK_KEY: "${CLOAK_KEY}"
+      POOL_SIZE: "10"
+    networks:
+      - proxy-network
+      - internal-network
+    restart: unless-stopped
+
+networks:
+  proxy-network:
+    external: true
+    name: proxy-network
+  internal-network:
+    external: true
+    name: internal-network

@@ -11,7 +11,13 @@ defmodule EAnyPanel.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      releases: [
+        e_any_panel: [
+          include_executables_for: [:unix],
+          applications: [e_any_panel: :permanent]
+        ]
+      ]
     ]
   end
 
