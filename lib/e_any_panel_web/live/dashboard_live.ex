@@ -3,6 +3,17 @@ defmodule EAnyPanelWeb.DashboardLive do
 
   alias EAnyPanel.Accounts
   alias EAnyPanel.Panel
+  alias EAnyPanel.NpmClient
+
+  @tabs [
+    dashboard: "Dashboard",
+    proxy_hosts: "Proxy Hosts",
+    access_lists: "Access Lists",
+    certificates: "Certificates",
+    users: "Users",
+    audit_logs: "Audit Logs",
+    settings: "Settings"
+  ]
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -10,9 +21,13 @@ defmodule EAnyPanelWeb.DashboardLive do
     socket =
       socket
       |> assign(:current_scope, %{user: user})
-      |> assign(:tab, :overview)
-      |> assign(:proxy_hosts, EAnyPanel.NpmClient.list_proxy_hosts())
-      |> assign(:users, Accounts.list_users())
+      |> assign(:tab, :dashboard)
+      |> assign(:npm_proxy_hosts, NpmClient.list_proxy_hosts())
+      |> assign(:npm_access_lists, NpmClient.list_access_lists())
+      |> assign(:npm_certificates, NpmClient.list_certificates())
+      |> assign(:npm_users, NpmClient.list_users())
+      |> assign(:npm_audit_logs, NpmClient.list_audit_logs())
+      |> assign(:app_users, Accounts.list_users())
       |> assign(:tools, Panel.list_tools())
       |> assign(:bookmarks, Panel.list_bookmarks())
       |> assign(:secrets, Panel.list_secrets())
@@ -25,7 +40,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     tab = String.to_existing_atom(tab)
     {:noreply, assign(socket, :tab, tab)}
   rescue
-    _ -> {:noreply, assign(socket, :tab, :overview)}
+    _ -> {:noreply, assign(socket, :tab, :dashboard)}
   end
 
   def handle_params(_params, _uri, socket) do
@@ -36,213 +51,249 @@ defmodule EAnyPanelWeb.DashboardLive do
     {:noreply, push_patch(socket, to: ~p"/admin?tab=#{tab}")}
   end
 
-  def handle_event("refresh_sites", _params, socket) do
-    {:noreply, assign(socket, :proxy_hosts, EAnyPanel.NpmClient.list_proxy_hosts())}
+  def handle_event("refresh", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(:npm_proxy_hosts, NpmClient.list_proxy_hosts())
+     |> assign(:npm_access_lists, NpmClient.list_access_lists())
+     |> assign(:npm_certificates, NpmClient.list_certificates())
+     |> assign(:npm_users, NpmClient.list_users())
+     |> assign(:npm_audit_logs, NpmClient.list_audit_logs())}
   end
 
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="min-h-screen bg-base-200">
-        <div class="navbar bg-base-100 border-b border-base-300 px-4">
-          <div class="flex-1">
-            <span class="text-lg font-bold">e-any panel</span>
+      <div class="min-h-screen bg-base-200 flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-base-100 min-h-screen p-4 flex flex-col border-r border-base-300">
+          <div class="flex items-center gap-2 mb-6">
+            <img src={~p"/images/logo.svg"} width="32" alt="e-any" />
+            <span class="font-bold text-lg">e-any panel</span>
           </div>
-          <div class="flex-none flex items-center gap-3">
-            <span class="text-sm opacity-70">Signed in as {@current_user.email}</span>
-            <.form for={%{}} phx-submit="logout">
-              <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+
+          <ul class="menu menu-sm gap-1 flex-1">
+            <li><a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a></li>
+
+            <li class="menu-title mt-2">Hosts</li>
+            <li>
+              <a href={~p"/admin?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
+                ↳ Proxy Hosts
+              </a>
+            </li>
+            <li>
+              <a href={~p"/admin?tab=access_lists"} class={active(@tab, :access_lists)}>
+                ↳ Access Lists
+              </a>
+            </li>
+            <li>
+              <a href={~p"/admin?tab=certificates"} class={active(@tab, :certificates)}>
+                ↳ Certificates
+              </a>
+            </li>
+
+            <li class="menu-title mt-2">Yönetim</li>
+            <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>Users</a></li>
+            <li>
+              <a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>Audit Logs</a>
+            </li>
+            <li><a href={~p"/admin?tab=settings"} class={active(@tab, :settings)}>Settings</a></li>
+          </ul>
+
+          <div class="mt-auto pt-4 border-t border-base-300 text-xs opacity-60">
+            Signed in as {@current_user.email}
+            <.form for={%{}} phx-submit="logout" class="mt-2">
+              <button type="submit" class="btn btn-ghost btn-xs">Log out</button>
             </.form>
           </div>
-        </div>
-
-        <div class="flex">
-          <!-- Sidebar -->
-          <aside class="w-56 bg-base-100 min-h-[calc(100vh-4rem)] p-4 hidden sm:block">
-            <ul class="menu menu-sm gap-1">
-              <li>
-                <a href={~p"/admin?tab=overview"} class={active(@tab, :overview)}>Genel Bakış</a>
-              </li>
-              <li><a href={~p"/admin?tab=sites"} class={active(@tab, :sites)}>Siteler</a></li>
-              <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>Kullanıcılar</a></li>
-              <li><a href={~p"/admin?tab=tools"} class={active(@tab, :tools)}>Araçlar</a></li>
-              <li>
-                <a href={~p"/admin?tab=bookmarks"} class={active(@tab, :bookmarks)}>Yer İşaretleri</a>
-              </li>
-              <li>
-                <a href={~p"/admin?tab=secrets"} class={active(@tab, :secrets)}>Gizli Anahtarlar</a>
-              </li>
-              <li>
-                <a href={~p"/admin?tab=access_logs"} class={active(@tab, :access_logs)}>
-                  Erişim Logları
-                </a>
-              </li>
-            </ul>
-          </aside>
-          
+        </aside>
+        
     <!-- Content -->
-          <main class="flex-1 p-6">
-            <%= case @tab do %>
-              <% :overview -> %>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div class="stat bg-base-100 rounded-box shadow-sm">
-                    <div class="stat-title">Siteler</div>
-                    <div class="stat-value text-2xl">{length(@proxy_hosts)}</div>
-                  </div>
-                  <div class="stat bg-base-100 rounded-box shadow-sm">
-                    <div class="stat-title">Kullanıcılar</div>
-                    <div class="stat-value text-2xl">{length(@users)}</div>
-                  </div>
-                  <div class="stat bg-base-100 rounded-box shadow-sm">
-                    <div class="stat-title">Araçlar</div>
-                    <div class="stat-value text-2xl">{length(@tools)}</div>
-                  </div>
-                  <div class="stat bg-base-100 rounded-box shadow-sm">
-                    <div class="stat-title">Yer İşaretleri</div>
-                    <div class="stat-value text-2xl">{length(@bookmarks)}</div>
-                  </div>
+        <main class="flex-1 p-6 overflow-x-auto">
+          <div class="flex justify-between items-center mb-4">
+            <h1 class="text-2xl font-semibold">{@tabs[@tab]}</h1>
+            <button class="btn btn-sm btn-outline" phx-click="refresh">Yenile</button>
+          </div>
+
+          <%= case @tab do %>
+            <% :dashboard -> %>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="stat bg-base-100 rounded-box shadow-sm">
+                  <div class="stat-title">Proxy Hosts</div>
+                  <div class="stat-value text-2xl">{length(@npm_proxy_hosts)}</div>
                 </div>
-              <% :sites -> %>
-                <div class="flex justify-between items-center mb-4">
-                  <h2 class="text-xl font-semibold">Siteler (NPM Proxy)</h2>
-                  <button class="btn btn-sm btn-outline" phx-click="refresh_sites">Yenile</button>
+                <div class="stat bg-base-100 rounded-box shadow-sm">
+                  <div class="stat-title">Certificates</div>
+                  <div class="stat-value text-2xl">{length(@npm_certificates)}</div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="stat bg-base-100 rounded-box shadow-sm">
+                  <div class="stat-title">App Users</div>
+                  <div class="stat-value text-2xl">{length(@app_users)}</div>
+                </div>
+                <div class="stat bg-base-100 rounded-box shadow-sm">
+                  <div class="stat-title">Audit Logs</div>
+                  <div class="stat-value text-2xl">{length(@npm_audit_logs)}</div>
+                </div>
+              </div>
+            <% :proxy_hosts -> %>
+              <div class="overflow-x-auto">
+                <table class="table table-zebra">
+                  <thead>
+                    <tr>
+                      <th>Domain</th>
+                      <th>SSL</th>
+                      <th>Access</th>
+                      <th>Hedef</th>
+                      <th>Created</th>
+                      <th>Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <%= for h <- @npm_proxy_hosts do %>
+                      <tr>
+                        <td>
+                          <a href={"https://#{h.domain}"} class="link" target="_blank" rel="noopener">
+                            {h.domain}
+                          </a>
+                        </td>
+                        <td>{h.ssl}</td>
+                        <td>{h.access}</td>
+                        <td class="text-sm opacity-70">{h.forward_url}</td>
+                        <td class="text-sm opacity-70">{h.created_on}</td>
+                        <td><span class="badge badge-success badge-sm">Online</span></td>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% :access_lists -> %>
+              <table class="table table-zebra">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Clients</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <%= for a <- @npm_access_lists do %>
+                    <tr>
+                      <td>{a.id}</td>
+                      <td>{a.name}</td>
+                      <td>{a.clients}</td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            <% :certificates -> %>
+              <table class="table table-zebra">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Domain</th>
+                    <th>Expires</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <%= for c <- @npm_certificates do %>
+                    <tr>
+                      <td>{c.id}</td>
+                      <td>{c.domain}</td>
+                      <td class="text-sm opacity-70">{c.expires_on}</td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            <% :users -> %>
+              <div class="space-y-6">
+                <div>
+                  <h2 class="text-lg font-semibold mb-2">NPM Users</h2>
                   <table class="table table-zebra">
                     <thead>
                       <tr>
-                        <th>Domain</th>
-                        <th>Hedef</th>
-                        <th>SSL</th>
-                        <th>Durum</th>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Name</th>
+                        <th>Status</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <%= for site <- @proxy_hosts do %>
+                      <%= for u <- @npm_users do %>
                         <tr>
-                          <td>
-                            <a
-                              href={"https://#{site.domain}"}
-                              class="link"
-                              target="_blank"
-                              rel="noopener"
-                            >
-                              {site.domain}
-                            </a>
-                          </td>
-                          <td>{site.forward_host}:{site.forward_port}</td>
-                          <td>{if site.ssl, do: "✓", else: "—"}</td>
-                          <td>{if site.enabled, do: "Aktif", else: "Pasif"}</td>
+                          <td>{u.id}</td>
+                          <td>{u.email}</td>
+                          <td>{u.name}</td>
+                          <td>{if u.disabled, do: "Disabled", else: "Active"}</td>
                         </tr>
                       <% end %>
                     </tbody>
                   </table>
                 </div>
-              <% :users -> %>
-                <h2 class="text-xl font-semibold mb-4">Kullanıcılar</h2>
-                <table class="table table-zebra">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>E-posta</th>
-                      <th>2FA</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <%= for u <- @users do %>
+                <div>
+                  <h2 class="text-lg font-semibold mb-2">Panel Users</h2>
+                  <table class="table table-zebra">
+                    <thead>
                       <tr>
-                        <td>{u.id}</td>
-                        <td>{u.email}</td>
-                        <td>{if u.totp_secret, do: "✓", else: "—"}</td>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>2FA</th>
                       </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-              <% :tools -> %>
-                <h2 class="text-xl font-semibold mb-4">Araçlar</h2>
-                <table class="table table-zebra">
-                  <thead>
+                    </thead>
+                    <tbody>
+                      <%= for u <- @app_users do %>
+                        <tr>
+                          <td>{u.id}</td>
+                          <td>{u.email}</td>
+                          <td>{if u.totp_secret, do: "✓", else: "—"}</td>
+                        </tr>
+                      <% end %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            <% :audit_logs -> %>
+              <table class="table table-zebra">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Object</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <%= for l <- @npm_audit_logs do %>
                     <tr>
-                      <th>Ad</th>
-                      <th>Kategori</th>
-                      <th>Aktif</th>
+                      <td class="text-sm opacity-70">{l.time}</td>
+                      <td>{l.object}</td>
+                      <td>{l.action}</td>
+                      <td class="text-sm opacity-70">{l.actor}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    <%= for t <- @tools do %>
-                      <tr>
-                        <td>{t.name}</td>
-                        <td>{t.category}</td>
-                        <td>{if t.is_active, do: "✓", else: "—"}</td>
-                      </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-              <% :bookmarks -> %>
-                <h2 class="text-xl font-semibold mb-4">Yer İşaretleri</h2>
-                <table class="table table-zebra">
-                  <thead>
-                    <tr>
-                      <th>Başlık</th>
-                      <th>URL</th>
-                      <th>Kategori</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <%= for b <- @bookmarks do %>
-                      <tr>
-                        <td>{b.title}</td>
-                        <td>
-                          <a href={b.url} class="link" target="_blank" rel="noopener">{b.url}</a>
-                        </td>
-                        <td>{b.category}</td>
-                      </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-              <% :secrets -> %>
-                <h2 class="text-xl font-semibold mb-4">Gizli Anahtarlar</h2>
-                <table class="table table-zebra">
-                  <thead>
-                    <tr>
-                      <th>Başlık</th>
-                      <th>Tip</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <%= for s <- @secrets do %>
-                      <tr>
-                        <td>{s.title}</td>
-                        <td>{s.kind}</td>
-                      </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-              <% :access_logs -> %>
-                <h2 class="text-xl font-semibold mb-4">Erişim Logları</h2>
-                <table class="table table-zebra">
-                  <thead>
-                    <tr>
-                      <th>Zaman</th>
-                      <th>Kullanıcı</th>
-                      <th>Tür</th>
-                      <th>Hedef</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <%= for log <- @access_logs do %>
-                      <tr>
-                        <td>{NaiveDateTime.to_string(log.accessed_at)}</td>
-                        <td>{log.user_id}</td>
-                        <td>{log.kind}</td>
-                        <td>{log.target_id}</td>
-                      </tr>
-                    <% end %>
-                  </tbody>
-                </table>
-            <% end %>
-          </main>
-        </div>
+                  <% end %>
+                </tbody>
+              </table>
+            <% :settings -> %>
+              <div class="max-w-lg space-y-4">
+                <div class="alert alert-info">Panel ayarları buradan yönetilecek (yakında).</div>
+                <div class="stat bg-base-100 rounded-box">
+                  <div class="stat-title">Tools</div>
+                  <div class="stat-value">{length(@tools)}</div>
+                </div>
+                <div class="stat bg-base-100 rounded-box">
+                  <div class="stat-title">Bookmarks</div>
+                  <div class="stat-value">{length(@bookmarks)}</div>
+                </div>
+                <div class="stat bg-base-100 rounded-box">
+                  <div class="stat-title">Secrets</div>
+                  <div class="stat-value">{length(@secrets)}</div>
+                </div>
+                <div class="stat bg-base-100 rounded-box">
+                  <div class="stat-title">Access Logs</div>
+                  <div class="stat-value">{length(@access_logs)}</div>
+                </div>
+              </div>
+          <% end %>
+        </main>
       </div>
     </Layouts.app>
     """
