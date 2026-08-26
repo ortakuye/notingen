@@ -69,7 +69,7 @@ defmodule EAnyPanelWeb.DashboardLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <EAnyPanelWeb.DashboardLayouts.app flash={@flash} current_scope={@current_scope}>
       <div class="min-h-screen bg-base-200 flex">
         <!-- Mobile overlay -->
         <%= if @sidebar_open do %>
@@ -351,7 +351,7 @@ defmodule EAnyPanelWeb.DashboardLive do
           <% end %>
         </main>
       </div>
-    </Layouts.app>
+    </EAnyPanelWeb.DashboardLayouts.app>
     """
   end
 
