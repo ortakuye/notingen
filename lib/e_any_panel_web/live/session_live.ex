@@ -43,7 +43,7 @@ defmodule EAnyPanelWeb.SessionLive do
         </.form>
 
         <%= if @error do %>
-          <p class="mt-2 text-error"><%= @error %></p>
+          <p class="mt-2 text-error">{@error}</p>
         <% end %>
       </div>
     </Layouts.app>
@@ -68,7 +68,7 @@ defmodule EAnyPanelWeb.SessionLive do
         </.form>
 
         <%= if @error do %>
-          <p class="mt-2 text-error"><%= @error %></p>
+          <p class="mt-2 text-error">{@error}</p>
         <% end %>
       </div>
     </Layouts.app>

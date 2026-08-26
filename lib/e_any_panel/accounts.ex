@@ -13,6 +13,22 @@ defmodule EAnyPanel.Accounts do
   def get_user_by_email(email) when is_binary(email), do: Repo.get_by(User, email: email)
   def get_user_by_email(_), do: nil
 
+  def get_user_by_email!(email), do: Repo.get_by!(User, email: email)
+
+  @doc "Bang variant of `create_user/1` for tests/setup scripts."
+  def create_user!(attrs) do
+    %User{}
+    |> User.changeset(attrs)
+    |> Repo.insert!()
+  end
+
+  @doc "Set or rotate the user's TOTP secret (used by 2FA enrollment)."
+  def update_user_totp_secret(user, secret) when is_binary(secret) do
+    user
+    |> User.changeset(%{totp_secret: secret})
+    |> Repo.update()
+  end
+
   @doc "Create an admin user. Password is hashed with Argon2."
   def create_user(attrs) do
     %User{}

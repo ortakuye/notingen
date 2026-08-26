@@ -7,8 +7,9 @@ import Config
 # Run `mix help test` for more information.
 config :e_any_panel, EAnyPanel.Repo,
   username: "postgres",
-  password: "postgres",
-  hostname: "localhost",
+  password: System.get_env("DB_PASSWORD", "20911980Kolay!!!"),
+  hostname: System.get_env("DB_HOSTNAME", "127.0.0.1"),
+  port: String.to_integer(System.get_env("DB_PORT", "5433")),
   database: "e_any_panel_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2

@@ -26,6 +26,7 @@ defmodule EAnyPanelWeb.ConnCase do
 
       # Import conveniences for testing with connections
       import Plug.Conn
+      import Plug.Test
       import Phoenix.ConnTest
       import EAnyPanelWeb.ConnCase
     end
@@ -34,5 +35,13 @@ defmodule EAnyPanelWeb.ConnCase do
   setup tags do
     EAnyPanel.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
+  end
+
+  @doc """
+  Builds a connection with a session store so `put_session`/`get_session`
+  work in controller tests (login/logout flows).
+  """
+  def session_conn do
+    Plug.Test.init_test_session(Phoenix.ConnTest.build_conn(), %{})
   end
 end
