@@ -16,7 +16,8 @@ RUN mix local.hex --force && mix local.rebar --force && mix deps.get --only prod
 COPY . .
 RUN mix deps.compile \
     && mix compile \
-    && mkdir -p config && mix phx.digest \
+    && cd assets && npm install && cd .. \
+    && mix assets.deploy \
     && mix release e_any_panel
 
 # ---- Runtime stage ----
