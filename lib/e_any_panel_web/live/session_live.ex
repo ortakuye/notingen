@@ -76,7 +76,7 @@ defmodule EAnyPanelWeb.SessionLive do
   end
 
   @impl true
-  def handle_event("login", %{"user" => %{"email" => email, "password" => password}}, socket) do
+  def handle_event("login", %{"email" => email, "password" => password}, socket) do
     case Accounts.authenticate_by_email_and_password(email, password) do
       {:ok, user} ->
         # Password valid. If the user has a TOTP secret we must complete 2FA
