@@ -72,7 +72,8 @@ defmodule EAnyPanel.MixProject do
       {:cloak, "~> 1.1"},
       {:cloak_ecto, "~> 1.3"},
       {:nimble_totp, "~> 1.0"},
-      {:hammer, "~> 6.1"}
+      {:hammer, "~> 6.1"},
+      {:finch, "~> 0.18"}
     ]
   end
 

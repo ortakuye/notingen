@@ -58,6 +58,11 @@ config :cloak_ecto, vault: EAnyPanel.Vault
 config :hammer,
   backend: {Hammer.Backend.ETS, [expiry_ms: 3_600_000, cleanup_interval_ms: 600_000]}
 
+# --- Nginx Proxy Manager client (lists sites behind the proxy) ----------
+config :e_any_panel, EAnyPanel.NpmClient,
+  base_url: System.get_env("NPM_API_URL", "http://core-nginx:81"),
+  token: System.get_env("NPM_API_TOKEN")
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

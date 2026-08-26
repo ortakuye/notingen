@@ -77,8 +77,12 @@ defmodule EAnyPanelWeb.SessionLive do
 
   @impl true
   def handle_event("login", %{"email" => email, "password" => password}, socket) do
+    require Logger
+    Logger.warning("LOGIN_ATTEMPT email=#{inspect(email)} pw_len=#{String.length(password)}")
+
     case Accounts.authenticate_by_email_and_password(email, password) do
       {:ok, user} ->
+        Logger.warning("LOGIN_OK user_id=#{user.id}")
         # Password valid. If the user has a TOTP secret we must complete 2FA
         # before writing the session; otherwise single-factor is enough.
         token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", user.id)

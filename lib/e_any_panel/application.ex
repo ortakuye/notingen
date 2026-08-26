@@ -12,6 +12,7 @@ defmodule EAnyPanel.Application do
       EAnyPanel.Repo,
       {DNSCluster, query: Application.get_env(:e_any_panel, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: EAnyPanel.PubSub},
+      {Finch, name: Finch},
       # Start a worker by calling: EAnyPanel.Worker.start_link(arg)
       # {EAnyPanel.Worker, arg},
       # Start to serve requests, typically the last entry
