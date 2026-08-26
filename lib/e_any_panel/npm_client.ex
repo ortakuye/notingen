@@ -7,10 +7,14 @@ defmodule EAnyPanel.NpmClient do
 
   require Logger
 
-  @base_url Application.compile_env(:e_any_panel, __MODULE__, [])[:base_url] ||
-              "http://core-nginx:81"
-  @token Application.compile_env(:e_any_panel, __MODULE__, [])[:token] ||
-           System.get_env("NPM_API_TOKEN")
+  @base_url Application.compile_env(:e_any_panel, __MODULE__, base_url: "http://core-nginx:81")[
+              :base_url
+            ]
+
+  defp token do
+    Application.get_env(:e_any_panel, __MODULE__, [])[:token] ||
+      System.get_env("NPM_API_TOKEN")
+  end
 
   @doc """
   Returns a list of proxy hosts with NPM-style metadata:
@@ -140,7 +144,7 @@ defmodule EAnyPanel.NpmClient do
 
   # --- internal ---------------------------------------------------------
   defp request(method, url) do
-    headers = [{"Authorization", "Bearer #{@token}"}]
+    headers = [{"Authorization", "Bearer #{token()}"}]
 
     case Finch.request(Finch, %{method: method, url: url, headers: headers}) do
       {:ok, %{status: status, body: body}} -> {:ok, status, body}

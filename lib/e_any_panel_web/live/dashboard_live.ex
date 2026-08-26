@@ -22,6 +22,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       socket
       |> assign(:current_scope, %{user: user})
       |> assign(:tab, :dashboard)
+      |> assign(:tabs, @tabs)
       |> assign(:sidebar_open, false)
       |> assign(:npm_proxy_hosts, NpmClient.list_proxy_hosts())
       |> assign(:npm_access_lists, NpmClient.list_access_lists())
@@ -74,8 +75,8 @@ defmodule EAnyPanelWeb.DashboardLive do
         <%= if @sidebar_open do %>
           <div class="fixed inset-0 bg-black/40 z-40 lg:hidden" phx-click="toggle_sidebar"></div>
         <% end %>
-
-        <!-- Sidebar -->
+        
+    <!-- Sidebar -->
         <aside class={
           "w-64 bg-base-100 min-h-screen p-4 flex flex-col border-r border-base-300 z-50 " <>
             "fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 " <>
@@ -93,13 +94,27 @@ defmodule EAnyPanelWeb.DashboardLive do
             <li><a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a></li>
 
             <li class="menu-title mt-2">Hosts</li>
-            <li><a href={~p"/admin?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>↳ Proxy Hosts</a></li>
-            <li><a href={~p"/admin?tab=access_lists"} class={active(@tab, :access_lists)}>↳ Access Lists</a></li>
-            <li><a href={~p"/admin?tab=certificates"} class={active(@tab, :certificates)}>↳ Certificates</a></li>
+            <li>
+              <a href={~p"/admin?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
+                ↳ Proxy Hosts
+              </a>
+            </li>
+            <li>
+              <a href={~p"/admin?tab=access_lists"} class={active(@tab, :access_lists)}>
+                ↳ Access Lists
+              </a>
+            </li>
+            <li>
+              <a href={~p"/admin?tab=certificates"} class={active(@tab, :certificates)}>
+                ↳ Certificates
+              </a>
+            </li>
 
             <li class="menu-title mt-2">Yönetim</li>
             <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>Users</a></li>
-            <li><a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>Audit Logs</a></li>
+            <li>
+              <a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>Audit Logs</a>
+            </li>
             <li><a href={~p"/admin?tab=settings"} class={active(@tab, :settings)}>Settings</a></li>
           </ul>
 
@@ -110,8 +125,8 @@ defmodule EAnyPanelWeb.DashboardLive do
             </.form>
           </div>
         </aside>
-
-        <!-- Content -->
+        
+    <!-- Content -->
         <main class="flex-1 p-4 sm:p-6 overflow-x-auto">
           <div class="flex justify-between items-center mb-4 gap-2">
             <div class="flex items-center gap-2">
@@ -149,36 +164,58 @@ defmodule EAnyPanelWeb.DashboardLive do
                     <div class="card-body p-4">
                       <div class="flex items-start justify-between gap-2">
                         <h3 class="card-title text-base truncate">
-                          <a href={"https://#{h.domain}"} class="link link-primary" target="_blank" rel="noopener"><%= h.domain %></a>
+                          <a
+                            href={"https://#{h.domain}"}
+                            class="link link-primary"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            {h.domain}
+                          </a>
                         </h3>
                         <span class="badge badge-success badge-sm shrink-0">Online</span>
                       </div>
-                      <p class="text-sm opacity-70 truncate"><%= h.forward_url %></p>
+                      <p class="text-sm opacity-70 truncate">{h.forward_url}</p>
                       <div class="flex flex-wrap gap-2 mt-2">
-                        <span class={"badge badge-sm " <> (if h.ssl == "Let's Encrypt", do: "badge-primary", else: "badge-ghost")}><%= h.ssl %></span>
-                        <span class="badge badge-sm badge-outline"><%= h.access %></span>
-                        <%= if h.block_exploits do %><span class="badge badge-sm badge-warning">Exploit Guard</span><% end %>
+                        <span class={"badge badge-sm " <> (if h.ssl == "Let's Encrypt", do: "badge-primary", else: "badge-ghost")}>
+                          {h.ssl}
+                        </span>
+                        <span class="badge badge-sm badge-outline">{h.access}</span>
+                        <%= if h.block_exploits do %>
+                          <span class="badge badge-sm badge-warning">Exploit Guard</span>
+                        <% end %>
                       </div>
-                      <p class="text-xs opacity-50 mt-2">Created: <%= h.created_on %></p>
+                      <p class="text-xs opacity-50 mt-2">Created: {h.created_on}</p>
                     </div>
                   </div>
                 <% end %>
               </div>
-
-              <!-- Table view (desktop) -->
+              
+    <!-- Table view (desktop) -->
               <div class="overflow-x-auto hidden lg:block">
                 <table class="table table-zebra">
                   <thead>
-                    <tr><th>Domain</th><th>SSL</th><th>Access</th><th>Hedef</th><th>Created</th><th>Durum</th></tr>
+                    <tr>
+                      <th>Domain</th>
+                      <th>SSL</th>
+                      <th>Access</th>
+                      <th>Hedef</th>
+                      <th>Created</th>
+                      <th>Durum</th>
+                    </tr>
                   </thead>
                   <tbody>
                     <%= for h <- @npm_proxy_hosts do %>
                       <tr>
-                        <td><a href={"https://#{h.domain}"} class="link" target="_blank" rel="noopener"><%= h.domain %></a></td>
-                        <td><%= h.ssl %></td>
-                        <td><%= h.access %></td>
-                        <td class="text-sm opacity-70"><%= h.forward_url %></td>
-                        <td class="text-sm opacity-70"><%= h.created_on %></td>
+                        <td>
+                          <a href={"https://#{h.domain}"} class="link" target="_blank" rel="noopener">
+                            {h.domain}
+                          </a>
+                        </td>
+                        <td>{h.ssl}</td>
+                        <td>{h.access}</td>
+                        <td class="text-sm opacity-70">{h.forward_url}</td>
+                        <td class="text-sm opacity-70">{h.created_on}</td>
                         <td><span class="badge badge-success badge-sm">Online</span></td>
                       </tr>
                     <% end %>
