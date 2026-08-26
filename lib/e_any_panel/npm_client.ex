@@ -13,7 +13,7 @@ defmodule EAnyPanel.NpmClient do
 
   @doc "Returns a list of proxy hosts: [%{id, domain, forward, enabled}]"
   def list_proxy_hosts do
-    url = "#{@base_url}/api/nginx/proxy-hosts?expand=1"
+    url = "#{@base_url}/api/nginx/proxy-hosts"
 
     headers = [{"Authorization", "Bearer #{@token}"}]
 
