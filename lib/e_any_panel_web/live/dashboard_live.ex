@@ -28,6 +28,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       |> assign(:sidebar_open, false)
       |> assign(:modal, nil)
       |> assign(:editing, nil)
+      |> assign(:revealed_secrets, MapSet.new())
       |> assign(:bookmark_form, to_form(%{}))
       |> assign(:secret_form, to_form(%{}))
       |> assign(:npm_proxy_hosts, NpmClient.list_proxy_hosts())
@@ -132,6 +133,19 @@ defmodule EAnyPanelWeb.DashboardLive do
     end
 
     {:noreply, assign(socket, :secrets, Panel.list_secrets())}
+  end
+
+  def handle_event("toggle_secret", %{"id" => id}, socket) do
+    revealed = socket.assigns.revealed_secrets
+
+    revealed =
+      if MapSet.member?(revealed, id) do
+        MapSet.delete(revealed, id)
+      else
+        MapSet.put(revealed, id)
+      end
+
+    {:noreply, assign(socket, :revealed_secrets, revealed)}
   end
 
   def render(assigns) do
@@ -479,7 +493,32 @@ defmodule EAnyPanelWeb.DashboardLive do
                       <%= if s.password do %>
                         <div class="mt-2">
                           <span class="opacity-50 text-sm">Pass:</span>
-                          <code class="text-sm bg-base-200 px-2 py-1 rounded">{s.password}</code>
+                          <div class="flex items-center gap-2 mt-1">
+                            <code class="text-sm bg-base-200 px-2 py-1 rounded font-mono break-all">
+                              {if MapSet.member?(@revealed_secrets, s.id),
+                                do: s.password,
+                                else: String.duplicate("•", min(String.length(s.password), 16))}
+                            </code>
+                            <button
+                              class="btn btn-ghost btn-xs"
+                              phx-click="toggle_secret"
+                              phx-value-id={s.id}
+                              title={
+                                if MapSet.member?(@revealed_secrets, s.id),
+                                  do: "Gizle",
+                                  else: "Göster"
+                              }
+                            >
+                              {if MapSet.member?(@revealed_secrets, s.id), do: "🙈", else: "👁"}
+                            </button>
+                            <button
+                              class="btn btn-ghost btn-xs"
+                              phx-click={JS.copy(s.password)}
+                              title="Kopyala"
+                            >
+                              📋
+                            </button>
+                          </div>
                         </div>
                       <% end %>
                       <%= if s.is_critical do %>
