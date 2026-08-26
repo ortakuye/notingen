@@ -145,8 +145,9 @@ defmodule EAnyPanel.NpmClient do
   # --- internal ---------------------------------------------------------
   defp request(method, url) do
     headers = [{"Authorization", "Bearer #{token()}"}]
+    req = Finch.build(method, url, headers)
 
-    case Finch.request(Finch, %{method: method, url: url, headers: headers}) do
+    case Finch.request(req, Finch) do
       {:ok, %{status: status, body: body}} -> {:ok, status, body}
       {:error, reason} -> {:error, reason}
     end
