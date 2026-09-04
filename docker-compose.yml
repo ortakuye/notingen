@@ -8,7 +8,7 @@ services:
       PHX_SERVER: "true"
       PORT: "4000"
       PHX_HOST: "panel.e-any.online"
-      DATABASE_URL: "ecto://postgres:20911980Kolay!!!@core-postgres:5432/e_any_panel_prod"
+      DATABASE_URL: "${DATABASE_URL}"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE}"
       CLOAK_KEY: "${CLOAK_KEY}"
       POOL_SIZE: "10"
