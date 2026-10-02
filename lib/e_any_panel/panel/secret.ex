@@ -11,13 +11,17 @@ defmodule EAnyPanel.Panel.Secret do
     field :url, :string
     field :notes, EAnyPanel.Vault.EncryptedString
     field :is_critical, :boolean, default: true
+    field :infisical_path, :string, default: "/"
+    field :infisical_env, :string, default: "dev"
+    field :infisical_id, :string
+    field :use_external, :boolean, default: false
 
     timestamps()
   end
 
   def changeset(secret, attrs) do
     secret
-    |> cast(attrs, [:title, :username, :password, :url, :notes, :is_critical])
+    |> cast(attrs, [:title, :username, :password, :url, :notes, :is_critical, :infisical_path, :infisical_env, :infisical_id, :use_external])
     |> validate_required([:title])
   end
 end

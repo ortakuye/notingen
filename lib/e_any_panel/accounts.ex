@@ -9,6 +9,46 @@ defmodule EAnyPanel.Accounts do
 
   def list_users, do: Repo.all(User)
 
+  # Role / permissions
+
+  @roles ~w(admin manager viewer)
+
+  @all_tabs ~w(dashboard activity panel secrets users settings)
+
+  def roles, do: @roles
+  def all_tabs, do: @all_tabs
+
+  @doc "Role'a göre erişilebilir sekmeler. admin her şeyi görür, diğerleri sadece allowed_tabs'takileri."
+  def allowed_tabs_for(%User{} = user) do
+    cond do
+      user.role == "admin" -> @all_tabs
+      is_binary(user.allowed_tabs) and user.allowed_tabs != "" ->
+        case Jason.decode(user.allowed_tabs) do
+          {:ok, tabs} when is_list(tabs) -> tabs
+          _ -> []
+        end
+      true -> []
+    end
+  end
+
+  @doc "Kullanıcı belirli bir sekmeye erişebilir mi?"
+  def can_access_tab?(%User{role: "admin"}, _tab), do: true
+  def can_access_tab?(%User{}, "dashboard"), do: true
+  def can_access_tab?(%User{} = user, tab) do
+    tab in allowed_tabs_for(user)
+  end
+
+  @doc "Update user role + allowed tabs (admin only)."
+  def update_user_roles(user, attrs) do
+    user
+    |> Ecto.Changeset.cast(attrs, [:role, :allowed_tabs])
+    |> Ecto.Changeset.validate_inclusion(:role, @roles)
+    |> case do
+      %Ecto.Changeset{valid?: true} = cs -> Repo.update(cs)
+      cs -> {:error, cs}
+    end
+  end
+
   def get_user(id), do: Repo.get(User, id)
   def get_user_by_email(email) when is_binary(email), do: Repo.get_by(User, email: email)
   def get_user_by_email(_), do: nil

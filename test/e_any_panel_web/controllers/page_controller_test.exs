@@ -1,10 +1,10 @@
 defmodule EAnyPanelWeb.PageControllerTest do
   use EAnyPanelWeb.ConnCase
 
-  test "GET / renders the panel landing page", %{conn: conn} do
+  test "GET / renders the panel entry page", %{conn: conn} do
     conn = get(conn, ~p"/")
-    assert html_response(conn, 200) =~ "e-any.online Yönetim Paneli"
-    assert html_response(conn, 200) =~ "Giriş Yap"
+    assert html_response(conn, 200) =~ "e-any.online"
+    assert html_response(conn, 200) =~ "Panele Giriş Yap"
   end
 
   test "GET / with logged-in user redirects to /admin", %{conn: conn} do

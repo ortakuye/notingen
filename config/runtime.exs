@@ -119,3 +119,11 @@ config :e_any_panel, EAnyPanel.Vault,
   ciphers: [
     default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: Base.decode64!(cloak_key)}
   ]
+
+# Infisical Cloud backend. Machine Identity credentials stay in the runtime environment only.
+config :e_any_panel, EAnyPanel.SecretsService,
+  api_url: System.get_env("INFISICAL_API_URL", "https://us.infisical.com"),
+  project_id: System.get_env("INFISICAL_PROJECT_ID"),
+  client_id: System.get_env("INFISICAL_CLIENT_ID"),
+  client_secret: System.get_env("INFISICAL_CLIENT_SECRET"),
+  token_auth_token: System.get_env("INFISICAL_TOKEN_AUTH_TOKEN")

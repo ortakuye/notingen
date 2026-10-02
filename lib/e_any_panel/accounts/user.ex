@@ -6,6 +6,8 @@ defmodule EAnyPanel.Accounts.User do
     field :email, :string
     field :hashed_password, :string
     field :totp_secret, :string
+    field :role, :string, default: "viewer"
+    field :allowed_tabs, :string, default: "[]"
 
     field :password, :string, virtual: true
 
@@ -15,9 +17,10 @@ defmodule EAnyPanel.Accounts.User do
   @doc false
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:email, :password, :totp_secret])
+    |> cast(attrs, [:email, :password, :totp_secret, :role, :allowed_tabs])
     |> validate_required([:email, :password])
     |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "geçerli bir e-posta girin")
+    |> validate_inclusion(:role, ~w(admin manager viewer))
     |> unique_constraint(:email)
     |> put_password_hash()
   end

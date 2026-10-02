@@ -14,6 +14,11 @@ services:
       POOL_SIZE: "10"
       NPM_API_URL: "${NPM_API_URL:-http://core-nginx:81}"
       NPM_API_TOKEN: "${NPM_API_TOKEN}"
+      INFISICAL_API_URL: "${INFISICAL_API_URL:-https://us.infisical.com}"
+      INFISICAL_PROJECT_ID: "${INFISICAL_PROJECT_ID:-}"
+      INFISICAL_CLIENT_ID: "${INFISICAL_CLIENT_ID:-}"
+      INFISICAL_CLIENT_SECRET: "${INFISICAL_CLIENT_SECRET:-}"
+      INFISICAL_TOKEN_AUTH_TOKEN: "${INFISICAL_TOKEN_AUTH_TOKEN:-}"
     networks:
       - proxy-network
       - internal-network

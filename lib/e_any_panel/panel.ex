@@ -55,6 +55,27 @@ defmodule EAnyPanel.Panel do
     if user_id, do: Repo.all(from a in base, where: a.user_id == ^user_id), else: Repo.all(base)
   end
 
+  @doc "Birleşik aktivite akışı: access_logs (secret/note erişimleri)."
+  def activity_feed(limit \\ 30) do
+    Repo.all(from a in AccessLog, order_by: [desc: a.accessed_at], limit: ^limit)
+    |> Enum.map(fn log ->
+      kind =
+        cond do
+          log.secret_id -> "secret"
+          log.note_id -> "note"
+          true -> "panel"
+        end
+
+      %{
+        time: log.accessed_at,
+        actor: log.user_id,
+        object: kind,
+        action: "accessed",
+        detail: "ip: #{log.ip_address || "-"}"
+      }
+    end)
+  end
+
   # --- Search (titles / urls / categories only; bodies are encrypted) ------
   def search(""), do: %{tools: [], bookmarks: [], notes: [], secrets: []}
   def search(nil), do: %{tools: [], bookmarks: [], notes: [], secrets: []}
@@ -76,9 +97,34 @@ defmodule EAnyPanel.Panel do
           where: ilike(b.title, ^like) or ilike(b.url, ^like) or ilike(b.category, ^like)
       )
 
-    notes = Repo.all(from n in Note, where: ilike(n.title, ^like))
+    tool_ids = Enum.map(tools, & &1.id)
+    bookmark_ids = Enum.map(bookmarks, & &1.id)
+
+    notes =
+      Repo.all(from n in Note, where: ilike(n.title, ^like))
+      |> Kernel.++(
+        # Encrypted body araması: session'da decrypt edip eşleşenleri bul
+        if String.length(String.trim(term)) >= 2 do
+          Repo.all(Note)
+          |> Enum.filter(fn n ->
+            body = n.body && EAnyPanel.Vault.decrypt(n.body)
+            body && String.downcase(body) =~ String.downcase(String.trim(term))
+          end)
+        else
+          []
+        end
+      )
+      |> Enum.uniq_by(& &1.id)
+
     secrets = Repo.all(from s in Secret, where: ilike(s.title, ^like))
 
-    %{tools: tools, bookmarks: bookmarks, notes: notes, secrets: secrets}
+    %{
+      tools: tools,
+      bookmarks: bookmarks,
+      notes: notes,
+      secrets: secrets,
+      tool_ids: tool_ids,
+      bookmark_ids: bookmark_ids
+    }
   end
 end

@@ -4,7 +4,6 @@
       <div class="flex-1 flex items-center gap-2">
         <img src={~p"/images/logo.svg"} width="36" alt="e-any logo" />
         <span class="text-lg font-bold">e-any.online</span>
-        <span class="badge badge-sm badge-primary ml-2">Panel</span>
       </div>
       <div class="flex-none flex items-center gap-3">
         <a href={~p"/login"} class="btn btn-primary btn-sm">Giriş Yap</a>
@@ -13,38 +12,17 @@
     </div>
 
     <main class="hero min-h-[calc(100vh-4rem)]">
-      <div class="hero-content text-center max-w-3xl">
+      <div class="hero-content text-center max-w-xl">
         <div class="flex flex-col items-center">
           <img src={~p"/images/logo.svg"} width="72" alt="e-any logo" class="mb-6" />
           <h1 class="text-4xl sm:text-5xl font-bold tracking-tight">
-            e-any.online Yönetim Paneli
+            e-any.online
           </h1>
-          <p class="py-6 text-base-content/70 leading-relaxed max-w-xl">
-            Kullanıcılar, araçlar, yer imleri ve gizli anahtarlarınız tek bir
-            güvenli merkezden. Çok faktörlü kimlik doğrulama ve şifreli saklama
-            ile tasarlandı.
+          <p class="py-6 text-base-content/70 leading-relaxed max-w-lg">
+            Yönetim paneline giriş.
           </p>
           <div class="flex flex-wrap gap-3 justify-center">
             <a href={~p"/login"} class="btn btn-primary btn-wide">Panele Giriş Yap</a>
-            <a href="https://e-any.online" class="btn btn-outline btn-wide">Ana Site</a>
-          </div>
-
-          <div class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl">
-            <div class="stat bg-base-100 rounded-box shadow-sm">
-              <div class="stat-title">Güvenlik</div>
-              <div class="stat-value text-primary text-2xl">2FA</div>
-              <div class="stat-desc">TOTP korumalı</div>
-            </div>
-            <div class="stat bg-base-100 rounded-box shadow-sm">
-              <div class="stat-title">Şifreleme</div>
-              <div class="stat-value text-secondary text-2xl">AES</div>
-              <div class="stat-desc">Cloak vault</div>
-            </div>
-            <div class="stat bg-base-100 rounded-box shadow-sm">
-              <div class="stat-title">Erişim</div>
-              <div class="stat-value text-accent text-2xl">RBAC</div>
-              <div class="stat-desc">Rol tabanlı</div>
-            </div>
           </div>
         </div>
       </div>

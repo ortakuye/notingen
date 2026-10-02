@@ -26,10 +26,21 @@ import {hooks as colocatedHooks} from "phoenix-colocated/e_any_panel"
 import topbar from "../vendor/topbar"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+
+// Clipboard: copy hook — phx-hook="CopyButton" + data-copy attr
+const CopyButton = {
+  mounted() {
+    this.el.addEventListener("click", (e) => {
+      e.preventDefault()
+      navigator.clipboard?.writeText(this.el.dataset.copy || "").catch(() => {})
+    })
+  },
+}
+
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, CopyButton},
 })
 
 // Show progress bar on live navigation and form submits
