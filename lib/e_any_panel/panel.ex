@@ -105,9 +105,9 @@ defmodule EAnyPanel.Panel do
       |> Kernel.++(
         # Encrypted body araması: session'da decrypt edip eşleşenleri bul
         if String.length(String.trim(term)) >= 2 do
-          Repo.all(Note)
+          Repo.all(from n in Note, where: not n.is_critical)
           |> Enum.filter(fn n ->
-            body = n.body && EAnyPanel.Vault.decrypt(n.body)
+            body = n.body
             body && String.downcase(body) =~ String.downcase(String.trim(term))
           end)
         else

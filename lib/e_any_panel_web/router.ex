@@ -58,6 +58,7 @@ defmodule EAnyPanelWeb.Router do
 
     live_session :require_authenticated_user,
       on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
+      live "/admin/notingen", HubLive, :index
       live "/admin", DashboardLive, :index
       live "/admin/dashboard", DashboardLive, :index
     end

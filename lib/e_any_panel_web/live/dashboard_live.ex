@@ -137,15 +137,6 @@ defmodule EAnyPanelWeb.DashboardLive do
   end
 
   # --- Modal control ------------------------------------------------------
-  def handle_event("open_bookmark_modal", _params, socket) do
-    {:noreply,
-     assign(socket,
-       modal: :bookmark,
-       editing: nil,
-       bookmark_form: to_form(Panel.Bookmark.changeset(%Panel.Bookmark{}, %{}))
-     )}
-  end
-
   def handle_event("open_bookmark_modal", %{"id" => id}, socket) do
     bm = Panel.get_bookmark(id)
 
@@ -157,12 +148,12 @@ defmodule EAnyPanelWeb.DashboardLive do
      )}
   end
 
-  def handle_event("open_secret_modal", _params, socket) do
+  def handle_event("open_bookmark_modal", _params, socket) do
     {:noreply,
      assign(socket,
-       modal: :secret,
+       modal: :bookmark,
        editing: nil,
-       secret_form: to_form(Panel.Secret.changeset(%Panel.Secret{}, %{}))
+       bookmark_form: to_form(Panel.Bookmark.changeset(%Panel.Bookmark{}, %{}))
      )}
   end
 
@@ -177,6 +168,26 @@ defmodule EAnyPanelWeb.DashboardLive do
      )}
   end
 
+  def handle_event("open_secret_modal", _params, socket) do
+    {:noreply,
+     assign(socket,
+       modal: :secret,
+       editing: nil,
+       secret_form: to_form(Panel.Secret.changeset(%Panel.Secret{}, %{}))
+     )}
+  end
+
+  def handle_event("open_note_modal", %{"id" => id}, socket) do
+    n = Panel.get_note(id)
+
+    if n && (not n.is_critical or not socket.assigns.vault_locked) do
+      {:noreply,
+       assign(socket, modal: :note, editing: n, note_form: to_form(Panel.Note.changeset(n, %{})))}
+    else
+      {:noreply, put_flash(socket, :error, "Önce kasayı açın.")}
+    end
+  end
+
   def handle_event("open_note_modal", _params, socket) do
     {:noreply,
      assign(socket,
@@ -186,11 +197,11 @@ defmodule EAnyPanelWeb.DashboardLive do
      )}
   end
 
-  def handle_event("open_note_modal", %{"id" => id}, socket) do
-    n = Panel.get_note(id)
+  def handle_event("open_tool_modal", %{"id" => id}, socket) do
+    t = Panel.get_tool(id)
 
     {:noreply,
-     assign(socket, modal: :note, editing: n, note_form: to_form(Panel.Note.changeset(n, %{})))}
+     assign(socket, modal: :tool, editing: t, tool_form: to_form(Panel.Tool.changeset(t, %{})))}
   end
 
   def handle_event("open_tool_modal", _params, socket) do
@@ -200,13 +211,6 @@ defmodule EAnyPanelWeb.DashboardLive do
        editing: nil,
        tool_form: to_form(Panel.Tool.changeset(%Panel.Tool{}, %{}))
      )}
-  end
-
-  def handle_event("open_tool_modal", %{"id" => id}, socket) do
-    t = Panel.get_tool(id)
-
-    {:noreply,
-     assign(socket, modal: :tool, editing: t, tool_form: to_form(Panel.Tool.changeset(t, %{})))}
   end
 
   def handle_event("close_modal", _params, socket) do
@@ -363,6 +367,45 @@ defmodule EAnyPanelWeb.DashboardLive do
     {:noreply, assign(socket, :tools, Panel.list_tools())}
   end
 
+  # --- User role management (admin only) ------------------------------------
+  def handle_event("toggle_user_perms", %{"user_id" => id}, socket) do
+    current = socket.assigns[:editing_perms_user]
+    new = if current == id, do: nil, else: id
+    {:noreply, assign(socket, :editing_perms_user, new)}
+  end
+
+  def handle_event("update_user_role", %{"user_id" => id, "role" => role}, socket) do
+    if socket.assigns.current_user.role == "admin" do
+      with user when not is_nil(user) <- Accounts.get_user(id) do
+        allowed =
+          case role do
+            "admin" -> "[]"
+            "manager" -> "[]"
+            "viewer" -> Jason.encode!(socket.assigns[:perms_for] || [])
+            _ -> "[]"
+          end
+
+        Accounts.update_user_roles(user, %{role: role, allowed_tabs: allowed})
+      end
+
+      {:noreply, assign(socket, :app_users, Accounts.list_users())}
+    else
+      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
+    end
+  end
+
+  def handle_event("save_user_perms", %{"user_id" => id, "tabs" => tabs}, socket) do
+    if socket.assigns.current_user.role == "admin" do
+      with user when not is_nil(user) <- Accounts.get_user(id) do
+        Accounts.update_user_roles(user, %{role: user.role, allowed_tabs: Jason.encode!(tabs)})
+      end
+
+      {:noreply, assign(socket, :app_users, Accounts.list_users())}
+    else
+      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
+    end
+  end
+
   def render(assigns) do
     ~H"""
     <EAnyPanelWeb.DashboardLayouts.app flash={@flash} current_scope={@current_scope}>
@@ -387,6 +430,9 @@ defmodule EAnyPanelWeb.DashboardLive do
           </div>
 
           <ul class="menu menu-sm gap-1 flex-1">
+            <li :if={@current_user.role == "admin"}>
+              <a href="/admin/notingen" id="notingen-link">NOTINGEN</a>
+            </li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
                 <a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a>
@@ -949,7 +995,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                           </button>
                         </div>
                       </div>
-                      <%= if n.body do %>
+                      <%= if not is_nil(n.body) and (not n.is_critical or not @vault_locked) do %>
                         <p class="text-sm opacity-70 whitespace-pre-wrap line-clamp-4 mt-2">
                           {n.body}
                         </p>
@@ -1269,7 +1315,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <h3 class="text-lg font-semibold mb-4">
                   {if @editing, do: "Bookmark'ı Düzenle", else: "Yeni Bookmark"}
                 </h3>
-                <.form for={@bookmark_form} phx-submit="save_bookmark" phx-change="save_bookmark">
+                <.form for={@bookmark_form} id="bookmark-form" phx-submit="save_bookmark">
                   <.input field={@bookmark_form[:title]} label="Başlık" required />
                   <.input field={@bookmark_form[:url]} label="URL" type="url" required />
                   <.input field={@bookmark_form[:category]} label="Kategori" />
@@ -1292,7 +1338,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <h3 class="text-lg font-semibold mb-4">
                   {if @editing, do: "Notu Düzenle", else: "Yeni Not"}
                 </h3>
-                <.form for={@note_form} phx-submit="save_note" phx-change="save_note">
+                <.form for={@note_form} id="note-form" phx-submit="save_note">
                   <.input field={@note_form[:title]} label="Başlık" required />
                   <.input field={@note_form[:body]} label="İçerik" type="textarea" />
                   <label class="label cursor-pointer justify-start gap-2 mt-2">
@@ -1321,7 +1367,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <h3 class="text-lg font-semibold mb-4">
                   {if @editing, do: "Aracı Düzenle", else: "Yeni Araç"}
                 </h3>
-                <.form for={@tool_form} phx-submit="save_tool" phx-change="save_tool">
+                <.form for={@tool_form} id="tool-form" phx-submit="save_tool">
                   <.input field={@tool_form[:name]} label="Ad" required />
                   <.input field={@tool_form[:url]} label="URL" type="url" />
                   <.input field={@tool_form[:category]} label="Kategori" />
@@ -1351,7 +1397,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <h3 class="text-lg font-semibold mb-4">
                   {if @editing, do: "Secret'ı Düzenle", else: "Yeni Secret"}
                 </h3>
-                <.form for={@secret_form} phx-submit="save_secret" phx-change="save_secret">
+                <.form for={@secret_form} id="secret-form" phx-submit="save_secret">
                   <.input field={@secret_form[:title]} label="Başlık" required />
                   <.input field={@secret_form[:username]} label="Kullanıcı Adı" />
                   <.input field={@secret_form[:password]} label="Şifre" type="password" />
@@ -1401,45 +1447,6 @@ defmodule EAnyPanelWeb.DashboardLive do
     """
   end
 
-  # --- User role management (admin only) ------------------------------------
-  def handle_event("toggle_user_perms", %{"user_id" => id}, socket) do
-    current = socket.assigns[:editing_perms_user]
-    new = if current == id, do: nil, else: id
-    {:noreply, assign(socket, :editing_perms_user, new)}
-  end
-
-  def handle_event("update_user_role", %{"user_id" => id, "role" => role}, socket) do
-    if socket.assigns.current_user.role == "admin" do
-      with user when not is_nil(user) <- Accounts.get_user(id) do
-        allowed =
-          case role do
-            "admin" -> "[]"
-            "manager" -> "[]"
-            "viewer" -> Jason.encode!(socket.assigns[:perms_for] || [])
-            _ -> "[]"
-          end
-
-        Accounts.update_user_roles(user, %{role: role, allowed_tabs: allowed})
-      end
-
-      {:noreply, assign(socket, :app_users, Accounts.list_users())}
-    else
-      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
-    end
-  end
-
-  def handle_event("save_user_perms", %{"user_id" => id, "tabs" => tabs}, socket) do
-    if socket.assigns.current_user.role == "admin" do
-      with user when not is_nil(user) <- Accounts.get_user(id) do
-        Accounts.update_user_roles(user, %{role: user.role, allowed_tabs: Jason.encode!(tabs)})
-      end
-
-      {:noreply, assign(socket, :app_users, Accounts.list_users())}
-    else
-      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
-    end
-  end
-
   # --- Helpers --------------------------------------------------------------
   defp visible_tabs_for(%{role: "admin"}), do: Keyword.keys(@tabs)
   defp visible_tabs_for(%{role: "manager"} = user), do: visible_tabs_from_allowed(user)
@@ -1453,7 +1460,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     allowed =
       case Accounts.allowed_tabs_for(user) do
         :all -> Keyword.keys(@tabs)
-        tabs when is_list(tabs) -> Enum.map(tabs, &String.to_atom/1)
+        tabs when is_list(tabs) -> Enum.filter(Keyword.keys(@tabs), &(Atom.to_string(&1) in tabs))
         _ -> []
       end
 

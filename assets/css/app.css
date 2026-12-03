@@ -103,3 +103,11 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+.hub-source { display:block; padding:1rem; border:1px solid var(--color-base-300); border-radius:.75rem; background:var(--color-base-100); font-weight:600; }
+.hub-source:hover { border-color:var(--color-primary); }
+.hub-dialog { position:fixed; inset:0; z-index:60; background:#0009; display:flex; align-items:center; justify-content:center; padding:1rem; }
+.hub-dialog-box { width:min(100%,52rem); max-height:92dvh; overflow:auto; background:var(--color-base-100); border-radius:1rem; padding:1.5rem; }
+#notingen input, #notingen textarea, #notingen select { font-size:1rem; }
+#notingen textarea { min-height:16rem; }
+@media(max-width:640px) { .hub-dialog { padding:.5rem; } .hub-dialog-box { padding:1rem; } }

@@ -299,3 +299,17 @@ And **never** do this:
 - **Never** use `<.form let={f} ...>` in the template, instead **always use `<.form for={@form} ...>`**, then drive all form references from the form assign as in `@form[:field]`. The UI should **always** be driven by a `to_form/2` assigned in the LiveView module that is derived from a changeset
 <!-- phoenix:liveview-end -->
 <!-- usage-rules-end -->
+
+## NOTINGEN ownership and workflow
+- /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
+- Notes, daily activities and links share hub_entries; activity dates and minutes drive filtered monthly reports. Existing panel notes/bookmarks remain in their existing tables.
+- Markdown import/export is explicit and manual. OneNote, OneDrive, Google Drive and Bitwarden links do not imply synchronization or credential access.
+- Keep private passwords in Bitwarden. Do not import secrets into notes or commit runtime credentials.
+- Work in an isolated worktree; test against a dedicated disposable database, never the production database.
+- Verify with mix precommit and assets.build, then authenticated desktop/mobile checks when available.
+- Owner files: lib/e_any_panel/hub.ex, hub_entry.ex; lib/e_any_panel_web/live/hub_live.ex; test/e_any_panel_web/hub_live_test.exs.
+
+## Child DOX Index
+- Root owns the Phoenix application, shared assets, database migrations and tests. No child DOX boundaries yet.
+
+- NOTINGEN operation and verification record: docs/NOTINGEN.md. Restricted deployment backups live under tmp/deploy-backup and are excluded from Git/Docker.

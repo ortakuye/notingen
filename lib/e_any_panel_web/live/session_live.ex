@@ -3,6 +3,7 @@ defmodule EAnyPanelWeb.SessionLive do
 
   alias EAnyPanel.Accounts
 
+  @impl true
   def mount(_params, session, socket) do
     # A viewer-only scope is enough for the login screen.
     socket =
@@ -21,6 +22,7 @@ defmodule EAnyPanelWeb.SessionLive do
     end
   end
 
+  @impl true
   def render(%{live_action: :new} = assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
@@ -51,7 +53,7 @@ defmodule EAnyPanelWeb.SessionLive do
   end
 
   def render(%{live_action: :totp} = assigns) do
-    form = to_form(%{"code" => ""})
+    assigns = assign(assigns, :totp_form, to_form(%{"code" => ""}))
 
     ~H"""
     <Layouts.app flash={@flash}>
@@ -59,9 +61,9 @@ defmodule EAnyPanelWeb.SessionLive do
         <h1 class="text-2xl font-semibold mb-6">Two-factor verification</h1>
         <p>Enter the TOTP code from your authenticator app.</p>
 
-        <.form for={form} id="totp-form" phx-submit="verify_totp">
-          <.input field={form[:code]} type="text" label="TOTP Code" required />
-          <.input type="hidden" name="token" value={@token} />
+        <.form for={@totp_form} id="totp-form" phx-submit="verify_totp">
+          <.input field={@totp_form[:code]} type="text" label="TOTP Code" required />
+          <input type="hidden" name="token" value={@token} />
           <div class="mt-4">
             <button type="submit" class="btn btn-primary">Verify</button>
           </div>
