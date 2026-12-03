@@ -25,3 +25,10 @@
 - Pre-deploy PostgreSQL custom-format dump: /mnt/data/stacks/e-any-panel-notingen/tmp/deploy-backup/ (restricted to owner).
 - Rollback image: e-any-panel:before-notingen-20261203. Roll back the service image only; keep additive tables/data. Database restoration requires a separate deliberate recovery decision.
 - Do not expose test databases or reuse production credentials in tests.
+
+## Phone installation
+- PWA manifest, 192/512 maskable icons and 180 Apple touch icon are served publicly; existing sign-in still protects notes.
+- Android: install button when the browser offers it, otherwise Chrome menu. iPhone: Safari Share > Add to Home Screen.
+- Installation opens /admin/notingen in standalone mode; offline screen contains no personal data. Internet is required for reads/writes.
+
+- PWA validation: 34 tests passed; JavaScript syntax checks passed. Release image: e-any-panel:notingen-pwa-20261203. Previous image e-any-panel:notingen-20261203 remains available for rollback. No database migration required.

@@ -313,3 +313,5 @@ And **never** do this:
 - Root owns the Phoenix application, shared assets, database migrations and tests. No child DOX boundaries yet.
 
 - NOTINGEN operation and verification record: docs/NOTINGEN.md. Restricted deployment backups live under tmp/deploy-backup and are excluded from Git/Docker.
+
+- PWA contract: manifest starts at /admin/notingen in standalone mode. Service worker is network-only with a generic offline page; never cache authenticated HTML, note bodies, credentials or API responses. Installation is an explicit browser/user action.

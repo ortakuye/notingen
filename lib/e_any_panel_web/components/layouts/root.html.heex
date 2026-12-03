@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#202428" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NOTINGEN" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/notingen-180.png" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default="EAnyPanel" suffix=" · Phoenix Framework">
+    <.live_title default="NOTINGEN" suffix=" · e-any">
       {assigns[:page_title]}
     </.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
@@ -32,5 +37,20 @@
   </head>
   <body>
     {@inner_content}
+    <aside id="pwa-install" class="mx-auto max-w-7xl px-4 py-4 text-sm">
+      <button id="pwa-install-button" type="button" class="btn btn-outline" hidden>
+        NOTINGEN’i yükle
+      </button>
+      <details class="mt-2">
+        <summary class="cursor-pointer">Telefona uygulama olarak ekle</summary>
+        <p class="mt-2">Android: Chrome menüsünden “Uygulamayı yükle” veya “Ana ekrana ekle”.</p>
+        <p class="mt-2">
+          iPhone: Safari’de Paylaş → Ana Ekrana Ekle. Gösteriliyorsa “Web Uygulaması Olarak Aç” seçeneğini etkinleştirin.
+        </p>
+        <p class="mt-2 opacity-70">
+          Notları açmak ve kaydetmek için internet bağlantısı gerekir.
+        </p>
+      </details>
+    </aside>
   </body>
 </html>
