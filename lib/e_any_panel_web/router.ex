@@ -35,6 +35,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/p/:slug", PublicNoteController, :show
   end
 
   # Session mutation happens in a controller (websockets cannot write the Plug

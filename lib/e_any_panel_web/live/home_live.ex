@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, Sharing}
+  alias EAnyPanel.{Content, Hub, Sharing, Social}
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
@@ -186,6 +186,8 @@ defmodule EAnyPanelWeb.HomeLive do
 
     case Sharing.share_note!(socket.assigns.current_user, id, visibility, true) do
       {:ok, note} ->
+        _ = Social.publish_from_note!(socket.assigns.current_user, note.id)
+
         {:noreply,
          socket
          |> assign(note: note, share_confirm: nil)
@@ -199,12 +201,23 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("unshare", _, socket) do
     {:ok, note} = Sharing.unshare_note!(socket.assigns.current_user, socket.assigns.note.id)
+    Social.revoke_for_note!(socket.assigns.current_user, note.id)
 
     {:noreply,
      socket
      |> assign(note: note)
      |> put_flash(:info, "Paylaşım kapatıldı.")
      |> load_notes()}
+  end
+
+  def handle_event("add_due_todo", %{"text" => text}, socket) do
+    due =
+      DateTime.utc_now()
+      |> DateTime.add(3 * 3600, :second)
+      |> DateTime.truncate(:second)
+
+    {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
+    {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
   end
 
   def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
@@ -377,6 +390,16 @@ defmodule EAnyPanelWeb.HomeLive do
               Durum:
               <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
             </p>
+            <p
+              :if={@note.visibility == "public" and @note.public_slug}
+              id="note-public-url"
+              class="mt-2 break-all text-xs"
+            >
+              Bağlantı:
+              <a class="link" href={~p"/p/#{@note.public_slug}"} target="_blank">
+                /p/{@note.public_slug}
+              </a>
+            </p>
             <div class="mt-3 flex flex-wrap gap-2">
               <button
                 id="share-followers"
@@ -479,6 +502,20 @@ defmodule EAnyPanelWeb.HomeLive do
           </.form>
 
           <section :if={@view != "all"} id="view-blocks" class="grid gap-2">
+            <form
+              :if={@view in ["todos", "due"]}
+              id="add-due-todo"
+              phx-submit="add_due_todo"
+              class="flex gap-2"
+            >
+              <input
+                name="text"
+                class="input input-bordered min-h-11 flex-1"
+                placeholder="Yeni yapılacak (bugün vadeli)"
+                required
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
             <p :if={@view_blocks == []} class="py-6 text-center text-sm opacity-60">
               Bu görünümde öğe yok.
             </p>
