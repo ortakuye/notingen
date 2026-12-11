@@ -18,7 +18,27 @@ defmodule EAnyPanel.Cards.Capability do
     "reminder" => %{label: "Hatırlatıcı", block_types: ["todo"], sensitive: false},
     "memory" => %{label: "AI hafızası", block_types: [], sensitive: false},
     "message" => %{label: "Mesaj", block_types: [], sensitive: false},
-    "social" => %{label: "Sosyal gönderi", block_types: [], sensitive: false}
+    "social" => %{label: "Sosyal gönderi", block_types: [], sensitive: false},
+    # Reserved for Universal Human Gateway (docs/roadmap/universal-human-gateway.md).
+    # No storage yet — avoids renaming Card capabilities when HAP lands.
+    "human_action" => %{label: "İnsan eylemi", block_types: [], sensitive: false},
+    "approval" => %{label: "Onay", block_types: [], sensitive: false},
+    "authentication" => %{label: "Kimlik doğrulama", block_types: [], sensitive: true},
+    "authorization" => %{label: "Yetkilendirme", block_types: [], sensitive: true},
+    "decision" => %{label: "Karar", block_types: [], sensitive: false},
+    "credential_request" => %{
+      label: "Kimlik bilgisi talebi",
+      block_types: ["password"],
+      sensitive: true
+    },
+    "payment" => %{label: "Ödeme", block_types: [], sensitive: true},
+    "signature" => %{label: "İmza", block_types: [], sensitive: true},
+    "physical_action" => %{label: "Fiziksel eylem", block_types: [], sensitive: false},
+    "expert_review" => %{label: "Uzman incelemesi", block_types: [], sensitive: false},
+    "access_request" => %{label: "Erişim talebi", block_types: [], sensitive: true},
+    "verification" => %{label: "Doğrulama", block_types: [], sensitive: false},
+    "recovery" => %{label: "Kurtarma", block_types: [], sensitive: false},
+    "delegation" => %{label: "Devretme", block_types: [], sensitive: false}
   }
 
   def list, do: Enum.map(@catalog, fn {id, meta} -> Map.put(meta, :id, id) end)

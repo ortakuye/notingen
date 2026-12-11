@@ -46,6 +46,11 @@ Login normalize, mobile shell, blocks+messaging, social/match, canlı E2E, #7/#8
 - Card facade + Capability + Native providers + MCP + audit/memory
 - NOTINGEN vault_request / Onaylar / brokered+sealed+plain + PIN re-auth (`docs/NOTINGEN_MCP_VAULT.md`)
 
+### Future — Universal Human Gateway (liste; kodlama yok)
+- Vizyon: `docs/roadmap/universal-human-gateway.md` · özet: `docs/ROADMAP.md`
+- Mevcut temeller: Card/Capability, vault_request + Onaylar, MCP, Audit, Control Center
+- Rezerve: `EAnyPanel.HumanGateway`, Capability id’leri (human_action, approval, …)
+
 ### Faz 2
 - Memory semantik/FTS, çelişki, hassasiyet sınıfı
 - Control Center LiveView (inbox: görev/mesaj/AI/onay)
