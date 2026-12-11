@@ -113,4 +113,12 @@ defmodule EAnyPanelWeb.Router do
     get "/prices/:id", ApiController, :show_price
     post "/prices/:id/check", ApiController, :check_price
   end
+
+  # MCP JSON-RPC for humans and AI clients (scoped Bearer token).
+  scope "/", EAnyPanelWeb do
+    pipe_through :api_authenticated
+
+    post "/mcp", MCPController, :handle
+    get "/mcp/tools", MCPController, :tools
+  end
 end
