@@ -15,7 +15,7 @@ defmodule EAnyPanelWeb.PersonalNav do
     ~H"""
     <nav
       id="personal-nav"
-      class="mb-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+      class="mb-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:hidden"
       aria-label="Kişisel araçlar"
     >
       <.link
@@ -40,18 +40,52 @@ defmodule EAnyPanelWeb.PersonalNav do
   def toolkit(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
-      <div class="mx-auto max-w-5xl px-4 py-6 pb-24">
-        <.personal_nav current={@current} />
-        <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-semibold text-primary">NOTINGEN</p>
-            <h1 class="text-2xl font-bold">{@title}</h1>
-          </div>
-          <div class="flex flex-wrap gap-2">{render_slot(@actions)}</div>
-        </header>
-        {render_slot(@inner_block)}
+      <div class="min-h-screen md:flex md:items-start">
+        <.desktop_nav current={@current} />
+        <div class="mx-auto min-w-0 max-w-5xl flex-1 px-4 py-6 pb-24">
+          <.personal_nav current={@current} />
+          <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-primary">NOTINGEN</p>
+              <h1 class="text-2xl font-bold">{@title}</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">{render_slot(@actions)}</div>
+          </header>
+          {render_slot(@inner_block)}
+        </div>
       </div>
     </Layouts.app>
+    """
+  end
+
+  attr :current, :string, default: nil
+
+  def desktop_nav(assigns) do
+    ~H"""
+    <aside
+      id="desktop-nav"
+      class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
+      aria-label="Sol menü"
+    >
+      <a href={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
+        <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
+        <span class="font-bold">NOTINGEN</span>
+      </a>
+      <nav class="flex flex-1 flex-col gap-1">
+        <.link
+          :for={{id, href, label} <- links()}
+          id={"desktop-nav-" <> id}
+          navigate={href}
+          class={[
+            "rounded-lg px-3 py-2 text-sm",
+            @current == id && "bg-primary text-primary-content",
+            @current != id && "hover:bg-base-200"
+          ]}
+        >
+          {label}
+        </.link>
+      </nav>
+    </aside>
     """
   end
 

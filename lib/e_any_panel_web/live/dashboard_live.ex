@@ -412,21 +412,21 @@ defmodule EAnyPanelWeb.DashboardLive do
       <div class="min-h-screen bg-base-200 flex">
         <!-- Mobile overlay -->
         <%= if @sidebar_open do %>
-          <div class="fixed inset-0 bg-black/40 z-40 lg:hidden" phx-click="toggle_sidebar"></div>
+          <div class="fixed inset-0 bg-black/40 z-40 md:hidden" phx-click="toggle_sidebar"></div>
         <% end %>
         
     <!-- Sidebar -->
         <aside class={
           "w-64 bg-base-100 min-h-screen p-4 flex flex-col border-r border-base-300 z-50 " <>
-            "fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 " <>
-            (if @sidebar_open, do: "translate-x-0", else: "-translate-x-full")
+            "max-md:fixed max-md:inset-y-0 max-md:left-0 transform transition-transform duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 md:overflow-y-auto " <>
+            (if @sidebar_open, do: "translate-x-0", else: "max-md:-translate-x-full")
         }>
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
               <img src={~p"/images/logo.svg"} width="32" alt="e-any" />
               <span class="font-bold text-lg">e-any panel</span>
             </div>
-            <button class="btn btn-ghost btn-sm lg:hidden" phx-click="toggle_sidebar">✕</button>
+            <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">✕</button>
           </div>
 
           <ul class="menu menu-sm gap-1 flex-1">
@@ -542,7 +542,7 @@ defmodule EAnyPanelWeb.DashboardLive do
         <main class="flex-1 p-4 sm:p-6 overflow-x-auto">
           <div class="flex justify-between items-center mb-4 gap-2">
             <div class="flex items-center gap-2">
-              <button class="btn btn-ghost btn-sm lg:hidden" phx-click="toggle_sidebar">☰</button>
+              <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">☰</button>
               <h1 class="text-xl sm:text-2xl font-semibold">{@tabs[@tab]}</h1>
             </div>
             <div class="flex items-center gap-2 min-w-0">

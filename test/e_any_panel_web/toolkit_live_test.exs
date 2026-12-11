@@ -16,7 +16,13 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     {:ok, hub, _} = live(log_in(build_conn()), "/admin/notingen")
     assert has_element?(hub, "#nav-documents")
     assert has_element?(hub, "#nav-passwords")
+    assert has_element?(hub, "#desktop-nav")
+    assert has_element?(hub, "#desktop-nav-prices")
     assert has_element?(hub, "#notingen-motto")
+
+    {:ok, prices, _} = live(log_in(build_conn()), "/admin/prices")
+    assert has_element?(prices, "#desktop-nav")
+    assert has_element?(prices, "#desktop-nav-prices")
   end
 
   test "markdown document renders and downloads as a file", %{conn: conn} do
