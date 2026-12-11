@@ -2,6 +2,8 @@
 
 **Özet (TR):** Önce yapay zekâya güvenli kasa/onay (vault_request) cilası; sonra mobilde Notion kalitesinde notlar; ardından WhatsApp kadar basit mesajlaşma; paylaşım varsayılan gizli; eşleşme; Card/provider/marketplace; Human Gateway en sonda. Legacy toolkit NOTINGEN’e katlandı (`docs/LEGACY_CLEANUP.md`).
 
+**Deneme sihirbazı:** Her sürümden sonra `/admin/notingen/deneme` — her PR `priv/test_wizards/` altına adım ekler.
+
 Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-gateway.md`, `docs/NOTINGEN_MCP_VAULT.md`.
 
 ---

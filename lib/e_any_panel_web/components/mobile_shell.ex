@@ -174,6 +174,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
       {"passwords", ~p"/admin/passwords", "Şifreler"},
       {"match", ~p"/admin/match", "Eşleşme"},
+      {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
       {"profile", ~p"/admin/profile", "Profil"},
       {"api-tokens", ~p"/admin/api-tokens", "API"},
       {"admin", ~p"/admin/dashboard", "Ops panel"}
