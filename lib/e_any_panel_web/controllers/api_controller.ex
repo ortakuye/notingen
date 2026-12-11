@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.ApiController do
   use EAnyPanelWeb, :controller
 
-  alias EAnyPanel.{Documents, Panel, Prices, Reminders, Shopping}
+  alias EAnyPanel.{Content, Documents, Panel, Prices, Reminders, Shopping}
 
   def index_notes(conn, _params) do
     notes = Documents.list(current_user(conn).id)
@@ -46,9 +46,18 @@ defmodule EAnyPanelWeb.ApiController do
       "note" => note
     }
 
+    user = current_user(conn)
+
     case Panel.create_bookmark(attrs) do
-      {:ok, bookmark} -> conn |> put_status(:created) |> json(%{link: link_json(bookmark)})
-      {:error, changeset} -> unprocessable(conn, changeset)
+      {:ok, bookmark} ->
+        if user.role == "admin" do
+          _ = Content.add_link_block(user.id, attrs)
+        end
+
+        conn |> put_status(:created) |> json(%{link: link_json(bookmark)})
+
+      {:error, changeset} ->
+        unprocessable(conn, changeset)
     end
   end
 
@@ -69,8 +78,13 @@ defmodule EAnyPanelWeb.ApiController do
       "recurrence" => params["recurrence"] || "none"
     }
 
-    case Reminders.create(current_user(conn).id, attrs) do
+    user_id = current_user(conn).id
+
+    case Reminders.create(user_id, attrs) do
       {:ok, reminder} ->
+        _ =
+          Content.add_todo(user_id, reminder.title, reminder.due_at, reminder.body || "")
+
         conn |> put_status(:created) |> json(%{reminder: reminder_json(reminder)})
 
       {:error, changeset} ->
@@ -97,11 +111,15 @@ defmodule EAnyPanelWeb.ApiController do
   end
 
   def create_shopping(conn, params) do
-    case Shopping.add_item(current_user(conn).id, params["list"] || "Alışveriş", %{
+    user_id = current_user(conn).id
+    list_name = params["list"] || "Alışveriş"
+
+    case Shopping.add_item(user_id, list_name, %{
            "name" => params["name"],
            "quantity" => params["quantity"] || "1"
          }) do
       {:ok, item} ->
+        _ = Content.add_shopping_item(user_id, item.name, item.quantity, list_name)
         item = EAnyPanel.Repo.preload(item, :shopping_list)
         conn |> put_status(:created) |> json(%{shopping_item: item_json(item)})
 
@@ -153,9 +171,15 @@ defmodule EAnyPanelWeb.ApiController do
       end
 
     case result do
-      {:ok, product} -> conn |> put_status(:created) |> json(%{price: price_json(product)})
-      {:error, %Ecto.Changeset{} = changeset} -> unprocessable(conn, changeset)
-      {:error, reason} -> conn |> put_status(:unprocessable_entity) |> json(%{error: reason})
+      {:ok, product} ->
+        _ = Content.add_price_watch(current_user(conn).id, product)
+        conn |> put_status(:created) |> json(%{price: price_json(product)})
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        unprocessable(conn, changeset)
+
+      {:error, reason} ->
+        conn |> put_status(:unprocessable_entity) |> json(%{error: reason})
     end
   end
 

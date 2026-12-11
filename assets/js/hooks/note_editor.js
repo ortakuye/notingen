@@ -55,11 +55,23 @@ const NoteEditor = {
     this.slashOpen = false
     this.slashFilter = ""
     this.slashIndex = 0
+    this.draftKey = `notingen-draft:${this.el.id}`
 
     this.menu = this.el.parentElement.querySelector("[data-slash-menu]")
-    this.statusEl = this.el.parentElement.querySelector("[data-editor-status]")
+    this.statusEl =
+      document.querySelector("[data-editor-status]") ||
+      this.el.parentElement.querySelector("[data-editor-status]")
 
-    const initial = this.el.dataset.markdown || ""
+    let initial = this.el.dataset.markdown || ""
+    try {
+      const draft = localStorage.getItem(this.draftKey)
+      if (draft && draft.trim() && draft.trim() !== initial.trim()) {
+        initial = draft
+        if (this.statusEl) this.statusEl.textContent = "Yerel taslak yüklendi"
+      }
+    } catch (_err) {
+      /* private mode */
+    }
 
     this.editor = new Editor({
       element: this.el,
@@ -76,6 +88,9 @@ const NoteEditor = {
         attributes: {
           class: "note-editor-prose",
           "data-testid": "note-editor-surface",
+          role: "textbox",
+          "aria-label": "Not gövdesi",
+          "aria-multiline": "true",
         },
         handleKeyDown: (_view, event) => this.onKeyDown(event),
       },
@@ -102,6 +117,12 @@ const NoteEditor = {
 
   scheduleSave(editor) {
     if (this.statusEl) this.statusEl.textContent = "Kaydediliyor…"
+    const markdown = htmlToMarkdown(editor.getHTML())
+    try {
+      localStorage.setItem(this.draftKey, markdown)
+    } catch (_err) {
+      /* quota / private */
+    }
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => this.save(editor), 700)
   },
@@ -109,6 +130,11 @@ const NoteEditor = {
   save(editor) {
     const markdown = htmlToMarkdown(editor.getHTML())
     const title = this.el.dataset.title || ""
+    try {
+      localStorage.setItem(this.draftKey, markdown)
+    } catch (_err) {
+      /* ignore */
+    }
     this.pushEvent("autosave_note", {body: markdown, title})
     if (this.statusEl) this.statusEl.textContent = "Kaydedildi"
   },

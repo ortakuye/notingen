@@ -65,12 +65,16 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/bookmarks/export", BookmarkController, :export
 
     live_session :require_authenticated_user,
-      on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
+      on_mount: [
+        {EAnyPanelWeb.UserAuth, :require_authenticated_user},
+        {EAnyPanelWeb.QuickSwitcherHook, :default}
+      ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
       live "/admin/notingen/alan", HubLive, :index
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index
+      live "/admin/messages/:id", MessagesLive, :show
       live "/admin/lists", ListsLive, :index
       live "/admin/match", MatchLive, :index
       live "/admin/profile", ProfileLive, :index

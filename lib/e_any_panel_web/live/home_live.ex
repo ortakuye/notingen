@@ -1,12 +1,18 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Hub, Sharing}
+  alias EAnyPanel.{Content, Hub, Sharing}
+  alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
     if user.role == "admin" do
+      if connected?(socket) do
+        Content.ensure_builtins!()
+        Migrate.run_for_user(user.id)
+      end
+
       {:ok,
        socket
        |> assign(
@@ -14,6 +20,9 @@ defmodule EAnyPanelWeb.HomeLive do
          page_title: "Notlar",
          query: "",
          note: nil,
+         view: "all",
+         view_blocks: [],
+         templates: Templates.list(user.id),
          editor_status: "",
          import_open?: false,
          share_confirm: nil,
@@ -33,28 +42,43 @@ defmodule EAnyPanelWeb.HomeLive do
 
     {:noreply,
      socket
-     |> assign(note: note, page_title: note.title, editor_status: "")
+     |> assign(note: note, page_title: note.title, editor_status: "", view: "all")
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
   end
 
-  def handle_params(_params, _uri, socket) do
-    {:noreply, assign(socket, note: nil, page_title: "Notlar")}
+  def handle_params(params, _uri, socket) do
+    view = Map.get(params, "view", "all")
+    view = if Map.has_key?(Content.views(), view), do: view, else: "all"
+
+    {:noreply,
+     socket
+     |> assign(note: nil, view: view, page_title: Content.view_label(view))
+     |> load_view()}
   end
 
   def handle_event("search", %{"q" => query}, socket) do
-    {:noreply, socket |> assign(:query, query) |> load_notes()}
+    {:noreply, socket |> assign(:query, query) |> load_notes() |> load_view()}
+  end
+
+  def handle_event("set_view", %{"view" => view}, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen?view=#{view}")}
   end
 
   def handle_event("new", _, socket) do
     {:ok, note} =
-      Hub.save(socket.assigns.current_user.id, nil, %{
-        "kind" => "note",
-        "title" => "Yeni not",
-        "body" => "",
-        "status" => "open"
-      })
+      Content.create_page(socket.assigns.current_user.id, %{"title" => "Yeni not"})
 
     {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("new_from_template", %{"slug" => slug}, socket) do
+    {:ok, note} = Content.create_from_template(socket.assigns.current_user.id, slug)
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("toggle_block", %{"id" => id}, socket) do
+    {:ok, _} = Content.toggle_block(socket.assigns.current_user.id, id)
+    {:noreply, load_view(socket)}
   end
 
   def handle_event("open", %{"id" => id}, socket) do
@@ -222,6 +246,19 @@ defmodule EAnyPanelWeb.HomeLive do
       :notes,
       Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
     )
+  end
+
+  defp load_view(socket) do
+    view = socket.assigns[:view] || "all"
+
+    blocks =
+      if view == "all" do
+        []
+      else
+        Content.list_view(socket.assigns.current_user.id, view)
+      end
+
+    assign(socket, view_blocks: blocks, page_title: Content.view_label(view))
   end
 
   defp note_title(title, body) do
@@ -400,11 +437,104 @@ defmodule EAnyPanelWeb.HomeLive do
         </section>
       <% else %>
         <section id="notes-home" class="grid gap-4">
+          <div
+            id="notes-views"
+            class="flex gap-2 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Görünümler"
+          >
+            <button
+              :for={{key, meta} <- Content.views()}
+              id={"view-" <> key}
+              type="button"
+              role="tab"
+              aria-selected={@view == key}
+              class={[
+                "btn btn-sm min-h-11 shrink-0",
+                @view == key && "btn-primary",
+                @view != key && "btn-ghost"
+              ]}
+              phx-click="set_view"
+              phx-value-view={key}
+            >
+              {meta.label}
+            </button>
+          </div>
+
+          <div id="notes-templates" class="flex flex-wrap gap-2">
+            <button
+              :for={tpl <- @templates}
+              id={"tpl-" <> tpl.slug}
+              type="button"
+              class="btn btn-outline btn-sm min-h-11"
+              phx-click="new_from_template"
+              phx-value-slug={tpl.slug}
+            >
+              {tpl.title}
+            </button>
+          </div>
+
           <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search" class="max-w-md">
             <.input name="q" value={@query} label="Notlarda ara" phx-debounce="250" />
           </.form>
 
+          <section :if={@view != "all"} id="view-blocks" class="grid gap-2">
+            <p :if={@view_blocks == []} class="py-6 text-center text-sm opacity-60">
+              Bu görünümde öğe yok.
+            </p>
+            <article
+              :for={block <- @view_blocks}
+              id={"view-block-#{block.id}"}
+              class="rounded-xl border border-base-300 bg-base-100 p-3"
+            >
+              <div class="flex items-start gap-3">
+                <button
+                  :if={block.type in ["todo", "checklist_item"]}
+                  type="button"
+                  id={"toggle-block-#{block.id}"}
+                  class="btn btn-ghost btn-sm min-h-11 min-w-11"
+                  phx-click="toggle_block"
+                  phx-value-id={block.id}
+                  aria-label="İşaretle"
+                >
+                  {if block.checked, do: "✓", else: "○"}
+                </button>
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">
+                    {Map.get(block.attrs || %{}, "text") || Map.get(block.attrs || %{}, "title") ||
+                      block.type}
+                  </p>
+                  <p class="text-xs opacity-60">
+                    {(block.page && block.page.title) || "Sayfa"}
+                    <%= if block.due_at do %>
+                      · {Calendar.strftime(block.due_at, "%d.%m %H:%M")}
+                    <% end %>
+                  </p>
+                  <p
+                    :if={block.type == "link"}
+                    class="truncate text-xs text-primary"
+                  >
+                    {Map.get(block.attrs || %{}, "url")}
+                  </p>
+                  <p :if={block.type == "price_watch"} class="text-xs">
+                    {Map.get(block.attrs || %{}, "last_price") || "—"}
+                    {Map.get(block.attrs || %{}, "currency")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  phx-click="open"
+                  phx-value-id={block.page_id}
+                >
+                  Aç
+                </button>
+              </div>
+            </article>
+          </section>
+
           <section
+            :if={@view == "all"}
             id="device-vault-notes"
             phx-hook="DeviceVault"
             phx-update="ignore"
@@ -464,7 +594,7 @@ defmodule EAnyPanelWeb.HomeLive do
           </section>
 
           <div
-            :if={@import_open?}
+            :if={@view == "all" and @import_open?}
             id="markdown-import-box"
             class="rounded-xl border border-base-300 bg-base-100 p-4"
           >
@@ -487,7 +617,7 @@ defmodule EAnyPanelWeb.HomeLive do
             </.form>
           </div>
 
-          <div id="simple-notes" class="grid gap-3">
+          <div :if={@view == "all"} id="simple-notes" class="grid gap-3">
             <p :if={@notes == []} id="simple-notes-empty" class="text-sm opacity-60">
               Henüz not yok. + ile yazmaya başlayın.
             </p>

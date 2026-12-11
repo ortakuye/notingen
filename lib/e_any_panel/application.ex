@@ -22,6 +22,7 @@ defmodule EAnyPanel.Application do
       EAnyPanel.Vault,
       {DNSCluster, query: Application.get_env(:e_any_panel, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: EAnyPanel.PubSub},
+      EAnyPanelWeb.Presence,
       {Finch, name: Finch},
       EAnyPanel.Reminders.Scheduler,
       EAnyPanel.Prices.Scheduler,
