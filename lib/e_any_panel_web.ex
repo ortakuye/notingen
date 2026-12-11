@@ -81,6 +81,7 @@ defmodule EAnyPanelWeb do
       import Phoenix.HTML
       # Core UI components
       import EAnyPanelWeb.CoreComponents
+      import EAnyPanelWeb.PersonalNav
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

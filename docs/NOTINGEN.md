@@ -23,6 +23,66 @@
 - Existing test warnings: unused variables, deprecated get_flash and NPM hostname unavailable in the isolated test environment.
 - Live OneNote Graph probe requires a user-provided token or Azure public client id; not run against production automatically.
 
+## Kişisel araç kutusu
+
+Üretim anlık görüntüsünün (`notingen-server-snapshot-20261211`) üstüne eklendi. Giriş, TOTP, admin kabuğu, hub, panel notları ve yer imi tablosu duruyor. Yeni kayıtlar kullanıcıya aittir; yer imleri eski panel tablosunu kullanır (ortak liste).
+
+### Dosyalar (Markdown ve TSV)
+Veritabanı satırı kaynak kayıttır; gövde Cloak ile şifrelenir. Her kayıt aynı zamanda `NOTINGEN_FILES_DIR/user-<id>/<klasör>/<ad>.md|.tsv` dosyasına kayıpsız yazılır. “Diskten içe al” dosyayı geri okur, “Aynayı yaz” dosyaları yeniden üretir, “İndir” gerçek dosyayı verir. Hub `hub_entries` ve panel `notes` tablolarına dokunulmaz. Ayna düz metindir; dizin özel bir volume olmalıdır.
+
+### Yer imleri
+Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı ekleme, Netscape HTML içe/dışa aktarma (`/admin/bookmarks` ve `/admin/bookmarks/export`). Eski kategori alanı duruyor.
+
+### Bağlantı kaydetme
+`/admin/links/save` başlık ve açıklamayı Open Graph / `<title>` / description meta üzerinden okur. PWA `share_target` bu adrese GET ile gelir. Sayfadaki yer imi düğmesi aynı adresi açar.
+
+### Anımsatıcılar
+Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Açık olanlar sayfada listelenir. `EAnyPanel.Reminders.Scheduler` GenServer’ı vadesi geleni `reminders:<user_id>` PubSub konusuyla bildirir ve `notified_at` yazar. E-posta ve web push yok. `REMINDER_WEBHOOK_URL` doluysa `{id,title,due_at}` JSON POST edilir; bu, sonraki e-posta/push bağının yeridir.
+
+### Alışveriş
+Birden fazla liste, adet (metin) ve işaret.
+
+### Fiyat takibi
+Ürün URL’si, hedef fiyat, anlık görüntü geçmişi. Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir.
+
+### Parolalar
+Yeni kripto yok. Kasa Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`). Panel yalnızca bağlantı verir. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
+
+### JSON API
+`Authorization: Bearer eany_…`. Belirteç SHA-256 ile saklanır, düz metin bir kez admin arayüzünde (`/admin/api-tokens`) gösterilir.
+
+- `GET/POST /api/notes`, `GET /api/notes/:id`
+- `GET/POST /api/links`
+- `GET/POST /api/reminders`
+- `GET/POST /api/shopping_items`
+- `GET/POST /api/prices`, `POST /api/prices/:id/check`
+
+Oturum çerezi API’de geçmez. Not, anımsatıcı, alışveriş ve fiyat isteği belirtecin kullanıcısına yazılır. Yer imleri mevcut ortak tablodadır.
+
+### Ortam değişkenleri
+| Değişken | Anlam |
+| --- | --- |
+| `NOTINGEN_FILES_DIR` | Konteyner içi ayna dizini. Compose varsayılanı `/data/notingen`. |
+| `NOTINGEN_DATA_DIR` | Host volume. Varsayılan `/mnt/data/volumes/notingen`. |
+| `VAULTWARDEN_URL` | Kasa bağlantısı. |
+| `REMINDER_SCHEDULER` | `false` ise vade tick’i kapalı. |
+| `REMINDER_CHECK_INTERVAL_MS` | Varsayılan `60000`. |
+| `REMINDER_WEBHOOK_URL` | İsteğe bağlı vade POST’u. Boş bırakın. |
+| `PRICE_SCHEDULER` | `false` ise fiyat tick’i kapalı. |
+| `PRICE_CHECK_INTERVAL_MS` | Varsayılan `21600000` (6 saat). |
+
+Mevcut `DATABASE_URL`, `SECRET_KEY_BASE`, `CLOAK_KEY` zorunluluğu değişmedi. Gizli değer commit edilmez.
+
+### Dağıtım ve göç
+1. Üretim veritabanının özel yedeğini alın. Bu değişiklik dağıtım yapmaz.
+2. İmajı bu daldan derleyin. `docker compose` volume’u `/data/notingen` bağlar; host dizini yoksa Docker oluşturur. Dizin özel kalmalı.
+3. Yeni imajı çalıştırmadan önce göç: `bin/e_any_panel eval "EAnyPanel.Release.migrate()"`. Göç yalnızca ekler: `bookmarks.folder`, `bookmarks.tags` ve yeni tablolar (`file_documents`, `reminders`, `shopping_lists`, `shopping_items`, `tracked_products`, `price_snapshots`, `api_tokens`). Eski sütunlar ve hub satırları durur.
+4. Servisi yeni imajla başlatın. Geri almak kod imajını eski sürüme alır; ek tablolar yerinde kalır. Veritabanını geri yüklemek ayrı bir karardır.
+5. PWA manifesti hâlâ `/admin/notingen` ve `standalone`. Service worker ağ-only; not, API ve kimlik önbelleğe alınmaz. Paylaşım hedefi `/admin/links/save`.
+
+### Doğrulama
+`mix test` yeni context ve API testlerini içerir. `mix compile --warnings-as-errors` ve Docker imaj derlemesi bu dalda çalıştırılır. Canlı üretim sunucusuna bağlanılmaz.
+
 ## Operations
 - Source: /mnt/data/stacks/e-any-panel; feature branch codex/notingen-hub.
 - Image: e-any-panel:notingen-vault-20261203. Container: e-any-panel. Vault: https://vault.e-any.online (Vaultwarden stack /mnt/data/stacks/vaultwarden).

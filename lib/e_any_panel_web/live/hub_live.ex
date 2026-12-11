@@ -260,6 +260,7 @@ defmodule EAnyPanelWeb.HubLive do
           </div>
           <a href="/admin" class="btn btn-outline btn-sm sm:btn-md">Yönetim paneli</a>
         </header>
+        <.personal_nav current="notingen" />
         <nav
           id="notingen-tabs"
           class="flex flex-wrap gap-2 mb-6"

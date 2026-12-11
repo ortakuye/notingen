@@ -443,6 +443,15 @@ defmodule EAnyPanelWeb.DashboardLive do
                 Bitwarden kasa
               </a>
             </li>
+            <li class="menu-title mt-2">Araç kutusu</li>
+            <li><a id="side-documents" href={~p"/admin/documents"}>Dosyalar</a></li>
+            <li><a id="side-bookmarks" href={~p"/admin/bookmarks"}>Yer imleri</a></li>
+            <li><a id="side-link-save" href={~p"/admin/links/save"}>Bağlantı kaydet</a></li>
+            <li><a id="side-reminders" href={~p"/admin/reminders"}>Anımsatıcılar</a></li>
+            <li><a id="side-shopping" href={~p"/admin/shopping"}>Alışveriş</a></li>
+            <li><a id="side-prices" href={~p"/admin/prices"}>Fiyat takibi</a></li>
+            <li><a id="side-passwords" href={~p"/admin/passwords"}>Parolalar</a></li>
+            <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API belirteçleri</a></li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
                 <a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a>
@@ -1071,7 +1080,14 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <% end %>
               </div>
             <% :bookmarks -> %>
-              <div class="flex justify-end mb-4">
+              <div class="flex justify-end gap-2 mb-4">
+                <a
+                  id="bookmarks-manager-link"
+                  class="btn btn-outline btn-sm"
+                  href={~p"/admin/bookmarks"}
+                >
+                  Yer imi yöneticisi
+                </a>
                 <button class="btn btn-primary btn-sm" phx-click="open_bookmark_modal">
                   + Yeni Bookmark
                 </button>
@@ -1106,7 +1122,13 @@ defmodule EAnyPanelWeb.DashboardLive do
                         </div>
                       </div>
                       <p class="text-sm opacity-70 truncate">{bm.url}</p>
-                      <%= if bm.category do %>
+                      <%= if bm.folder not in [nil, ""] do %>
+                        <span class="badge badge-sm badge-outline mt-2 w-fit">{bm.folder}</span>
+                      <% end %>
+                      <%= if bm.tags not in [nil, ""] do %>
+                        <span class="badge badge-sm mt-2 w-fit">{bm.tags}</span>
+                      <% end %>
+                      <%= if bm.category not in [nil, ""] do %>
                         <span class="badge badge-sm badge-outline mt-2 w-fit">{bm.category}</span>
                       <% end %>
                       <%= if bm.note do %>
@@ -1328,7 +1350,9 @@ defmodule EAnyPanelWeb.DashboardLive do
                 <.form for={@bookmark_form} id="bookmark-form" phx-submit="save_bookmark">
                   <.input field={@bookmark_form[:title]} label="Başlık" required />
                   <.input field={@bookmark_form[:url]} label="URL" type="url" required />
+                  <.input field={@bookmark_form[:folder]} label="Klasör" />
                   <.input field={@bookmark_form[:category]} label="Kategori" />
+                  <.input field={@bookmark_form[:tags]} label="Etiketler" placeholder="virgülle" />
                   <.input field={@bookmark_form[:note]} label="Not" type="textarea" />
                   <div class="modal-action">
                     <button type="button" class="btn" phx-click="close_modal">İptal</button>

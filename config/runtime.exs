@@ -128,6 +128,35 @@ config :e_any_panel, EAnyPanel.SecretsService,
   client_secret: System.get_env("INFISICAL_CLIENT_SECRET"),
   token_auth_token: System.get_env("INFISICAL_TOKEN_AUTH_TOKEN")
 
+# Personal toolkit: plaintext Markdown/TSV mirror, reminder webhook, price checks.
+# The database copy of note bodies stays Cloak-encrypted. The mirror directory
+# is a private volume; do not point it at a public folder.
+notingen_files_root =
+  System.get_env("NOTINGEN_FILES_DIR") ||
+    case config_env() do
+      :test -> Path.join(System.tmp_dir!(), "notingen-test-files")
+      :prod -> "/data/notingen"
+      _ -> Path.expand("priv/notingen_files")
+    end
+
+config :e_any_panel, EAnyPanel.Documents, root: notingen_files_root
+
+config :e_any_panel, EAnyPanel.Reminders.Scheduler,
+  enabled: config_env() != :test and System.get_env("REMINDER_SCHEDULER", "true") != "false",
+  interval_ms: String.to_integer(System.get_env("REMINDER_CHECK_INTERVAL_MS") || "60000")
+
+config :e_any_panel, EAnyPanel.Prices.Scheduler,
+  enabled: config_env() != :test and System.get_env("PRICE_SCHEDULER", "true") != "false",
+  interval_ms: String.to_integer(System.get_env("PRICE_CHECK_INTERVAL_MS") || "21600000")
+
+config :e_any_panel, :reminder_webhook_url, System.get_env("REMINDER_WEBHOOK_URL")
+
+config :e_any_panel,
+       :vaultwarden_url,
+       System.get_env("VAULTWARDEN_URL") || "https://vault.e-any.online"
+
+config :e_any_panel, :http_guard_resolve_dns, config_env() != :test
+
 # Microsoft Graph OneNote — optional, on-demand reads only. Never commit tokens.
 config :e_any_panel, EAnyPanel.Integrations.OneNote,
   client_id: System.get_env("MICROSOFT_GRAPH_CLIENT_ID"),
