@@ -75,4 +75,13 @@ defmodule EAnyPanel.PrivacyTest do
     assert updated.visibility == "private"
     assert updated.public_slug in [nil, ""]
   end
+
+  test "followers visibility requires an actual follow", %{owner: owner, other: other, note: note} do
+    {:ok, shared} = Sharing.share_note!(owner, note.id, "followers", true)
+    refute Privacy.can_read?(other, shared)
+    refute Privacy.can_read?(nil, shared)
+
+    {:ok, _} = EAnyPanel.Social.follow!(other.id, owner.id)
+    assert Privacy.can_read?(other, shared)
+  end
 end
