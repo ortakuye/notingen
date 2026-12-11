@@ -57,6 +57,19 @@ defmodule EAnyPanelWeb.ShoppingLive do
     {:noreply, reload(socket)}
   end
 
+  def handle_event("clear_checked", _, socket) do
+    case Shopping.clear_checked(
+           socket.assigns.current_user.id,
+           socket.assigns.selected_id
+         ) do
+      {:ok, count} ->
+        {:noreply, socket |> put_flash(:info, "#{count} işaretli ürün silindi.") |> reload()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Önce bir liste seçin.")}
+    end
+  end
+
   defp reload(socket) do
     lists = Shopping.list_lists(socket.assigns.current_user.id)
 
@@ -135,6 +148,14 @@ defmodule EAnyPanelWeb.ShoppingLive do
               value="1"
             />
             <button class="btn btn-primary" type="submit">Ekle</button>
+            <button
+              id="clear-checked"
+              class="btn btn-outline"
+              type="button"
+              phx-click="clear_checked"
+            >
+              İşaretlileri sil
+            </button>
           </form>
           <div id="shopping-items" phx-update="stream" class="grid gap-2">
             <div

@@ -10,7 +10,7 @@
 - OneNote bridge (on-demand): customer cards for Köksan/Gratis/Mata, Graph read via `MICROSOFT_GRAPH_ACCESS_TOKEN` (or optional free public client device-code), and `NOTINGEN-DURUM.md` paste import. Activity rows use `external_id` (e.g. GRA-20261203-001). Conflicts are listed; hub rows are never silently overwritten. No OneNote writes, no background sync, no Drive upload.
 - Laptop mapping: `C:\Users\ilker\OneDrive\Documents\SAP\NOTINGEN-ESLEME.json` and per-customer `NOTINGEN-DURUM.md`. OneNote daily pages remain the notebook originals.
 - Existing panel notes and bookmarks remain in their own tables and are accessible through Yönetim paneli. No customer note migration was performed.
-- Markdown bodies currently display as source text; full Markdown/rich-text rendering is not implemented.
+- Hub note bodies render as Markdown when a note is opened, and the editor shows the same preview. Raw HTML in the source is escaped.
 - Password vault is self-hosted Vaultwarden at `https://vault.e-any.online`. Panel/NOTINGEN only link there (no MCP, no password import into hub). Bitwarden mobile/desktop apps use that server URL. Laptop AI MCP stays local-only if used.
 - Hub bodies are encrypted with the existing Cloak runtime key. Existing key/credential values must never enter source control.
 
@@ -28,7 +28,7 @@
 Üretim anlık görüntüsünün (`notingen-server-snapshot-20261211`) üstüne eklendi. Giriş, TOTP, admin kabuğu, hub, panel notları ve yer imi tablosu duruyor. Yeni kayıtlar kullanıcıya aittir; yer imleri eski panel tablosunu kullanır (ortak liste).
 
 ### Dosyalar (Markdown ve TSV)
-Veritabanı satırı kaynak kayıttır; gövde Cloak ile şifrelenir. Her kayıt aynı zamanda `NOTINGEN_FILES_DIR/user-<id>/<klasör>/<ad>.md|.tsv` dosyasına kayıpsız yazılır. “Diskten içe al” dosyayı geri okur, “Aynayı yaz” dosyaları yeniden üretir, “İndir” gerçek dosyayı verir. Hub `hub_entries` ve panel `notes` tablolarına dokunulmaz. Ayna düz metindir; dizin özel bir volume olmalıdır.
+Veritabanı satırı kaynak kayıttır; gövde Cloak ile şifrelenir. Her kayıt aynı zamanda `NOTINGEN_FILES_DIR/user-<id>/<klasör>/<ad>.md|.tsv` dosyasına kayıpsız yazılır. “Dosyadan içe al” bir `.md`, `.markdown`, `.txt` veya `.tsv` dosyasını yeni kayıt yapar. “Diskten içe al” dosyayı geri okur, “Aynayı yaz” dosyaları yeniden üretir, “İndir” gerçek dosyayı verir. Hub `hub_entries` ve panel `notes` tablolarına dokunulmaz. Ayna düz metindir; dizin özel bir volume olmalıdır.
 
 ### Yer imleri
 Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı ekleme, Netscape HTML içe/dışa aktarma (`/admin/bookmarks` ve `/admin/bookmarks/export`). Eski kategori alanı duruyor.
@@ -37,10 +37,10 @@ Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı
 `/admin/links/save` başlık ve açıklamayı Open Graph / `<title>` / description meta üzerinden okur. PWA `share_target` bu adrese GET ile gelir. Sayfadaki yer imi düğmesi aynı adresi açar.
 
 ### Anımsatıcılar
-Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Formdaki saat Türkiye saatidir (UTC+3) ve UTC olarak saklanır. Açık olanlar sayfada listelenir. `EAnyPanel.Reminders.Scheduler` GenServer’ı vadesi geleni `reminders:<user_id>` PubSub konusuyla bildirir ve `notified_at` yazar. E-posta ve web push yok. `REMINDER_WEBHOOK_URL` doluysa `{id,title,due_at}` JSON POST edilir; bu, sonraki e-posta/push bağının yeridir.
+Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Formdaki saat Türkiye saatidir (UTC+3) ve UTC olarak saklanır. Açık olanlar düzenlenebilir. Vadesi gelenler NOTINGEN sayfasında da görünür. `EAnyPanel.Reminders.Scheduler` GenServer’ı vadesi geleni `reminders:<user_id>` PubSub konusuyla bildirir ve `notified_at` yazar. E-posta ve web push yok. `REMINDER_WEBHOOK_URL` doluysa `{id,title,due_at}` JSON POST edilir; bu, sonraki e-posta/push bağının yeridir.
 
 ### Alışveriş
-Birden fazla liste, adet (metin) ve işaret.
+Birden fazla liste, adet (metin) ve işaret. “İşaretlileri sil” seçili listedeki işaretli ürünleri kaldırır.
 
 ### Fiyat takibi
 Ürün URL’si, hedef fiyat, anlık görüntü geçmişi. Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir.

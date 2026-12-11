@@ -12,10 +12,8 @@ defmodule EAnyPanelWeb.RemindersLive do
     {:ok,
      socket
      |> assign(:page_title, "Anımsatıcılar")
-     |> assign(
-       :form,
-       to_form(Reminder.changeset(%Reminder{recurrence: "none"}, %{}), as: :reminder)
-     )
+     |> assign(:editing_id, nil)
+     |> assign(:form, blank_form())
      |> reload()}
   end
 
@@ -33,17 +31,57 @@ defmodule EAnyPanelWeb.RemindersLive do
     {:noreply, assign(socket, form: form)}
   end
 
+  def handle_event("edit", %{"id" => id}, socket) do
+    case Reminders.get(socket.assigns.current_user.id, id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Anımsatıcı bulunamadı.")}
+
+      reminder ->
+        form =
+          to_form(
+            %{
+              "title" => reminder.title,
+              "body" => reminder.body || "",
+              "due_at" => LocalTime.to_istanbul_input(reminder.due_at),
+              "recurrence" => reminder.recurrence
+            },
+            as: :reminder
+          )
+
+        {:noreply, assign(socket, editing_id: reminder.id, form: form)}
+    end
+  end
+
+  def handle_event("cancel_edit", _, socket) do
+    {:noreply, assign(socket, editing_id: nil, form: blank_form())}
+  end
+
   def handle_event("save", %{"reminder" => attrs}, socket) do
     attrs = put_utc_due_at(attrs)
+    user_id = socket.assigns.current_user.id
 
-    case Reminders.create(socket.assigns.current_user.id, attrs) do
+    result =
+      case socket.assigns.editing_id do
+        nil -> Reminders.create(user_id, attrs)
+        id -> Reminders.update(user_id, id, attrs)
+      end
+
+    case result do
       {:ok, _} ->
+        message =
+          if socket.assigns.editing_id, do: "Anımsatıcı güncellendi.", else: "Anımsatıcı eklendi."
+
         {:noreply,
          socket
-         |> assign(
-           form: to_form(Reminder.changeset(%Reminder{recurrence: "none"}, %{}), as: :reminder)
-         )
-         |> put_flash(:info, "Anımsatıcı eklendi.")
+         |> assign(editing_id: nil, form: blank_form())
+         |> put_flash(:info, message)
+         |> reload()}
+
+      {:error, :not_found} ->
+        {:noreply,
+         socket
+         |> assign(editing_id: nil, form: blank_form())
+         |> put_flash(:error, "Anımsatıcı bulunamadı.")
          |> reload()}
 
       {:error, changeset} ->
@@ -59,6 +97,10 @@ defmodule EAnyPanelWeb.RemindersLive do
   def handle_event("delete", %{"id" => id}, socket) do
     Reminders.delete(socket.assigns.current_user.id, id)
     {:noreply, reload(socket)}
+  end
+
+  defp blank_form do
+    to_form(Reminder.changeset(%Reminder{recurrence: "none"}, %{}), as: :reminder)
   end
 
   defp put_utc_due_at(attrs) do
@@ -113,7 +155,20 @@ defmodule EAnyPanelWeb.RemindersLive do
           ]}
         />
         <.input field={@form[:body]} type="textarea" label="Not" />
-        <button class="btn btn-primary w-fit" type="submit">Ekle</button>
+        <div class="flex flex-wrap gap-2">
+          <button class="btn btn-primary w-fit" type="submit">
+            {if @editing_id, do: "Güncelle", else: "Ekle"}
+          </button>
+          <button
+            :if={@editing_id}
+            id="cancel-reminder-edit"
+            class="btn"
+            type="button"
+            phx-click="cancel_edit"
+          >
+            Vazgeç
+          </button>
+        </div>
       </.form>
       <div id="reminders" phx-update="stream" class="grid gap-3">
         <div
@@ -136,6 +191,14 @@ defmodule EAnyPanelWeb.RemindersLive do
               <p :if={reminder.body} class="mt-2 text-sm">{reminder.body}</p>
             </div>
             <div class="flex gap-2">
+              <button
+                id={"edit-reminder-#{reminder.id}"}
+                class="btn btn-sm"
+                phx-click="edit"
+                phx-value-id={reminder.id}
+              >
+                Düzenle
+              </button>
               <button
                 id={"done-#{reminder.id}"}
                 class="btn btn-sm"

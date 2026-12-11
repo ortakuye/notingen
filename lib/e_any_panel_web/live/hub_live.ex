@@ -22,6 +22,7 @@ defmodule EAnyPanelWeb.HubLive do
          preview: "",
          totals: [],
          count: 0,
+         due_reminders: EAnyPanel.Reminders.due(user.id),
          view_entry: nil,
          customers: NotingenBridge.customers(),
          onenote_ready: OneNote.configured?(),
@@ -261,6 +262,24 @@ defmodule EAnyPanelWeb.HubLive do
           <a href="/admin" class="btn btn-outline btn-sm sm:btn-md">Yönetim paneli</a>
         </header>
         <.personal_nav current="notingen" />
+        <section
+          :if={@due_reminders != []}
+          id="hub-due-reminders"
+          class="mb-6 rounded-xl border border-warning/40 bg-base-100 p-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold">Vadesi gelen anımsatıcılar</h2>
+            <.link navigate={~p"/admin/reminders"} class="link text-sm">Tümünü aç</.link>
+          </div>
+          <ul class="mt-2 grid gap-1">
+            <li :for={reminder <- @due_reminders}>
+              {reminder.title}
+              <span class="text-sm opacity-70">
+                · {EAnyPanel.LocalTime.format(reminder.due_at)}
+              </span>
+            </li>
+          </ul>
+        </section>
         <nav
           id="notingen-tabs"
           class="flex flex-wrap gap-2 mb-6"
@@ -622,6 +641,13 @@ defmodule EAnyPanelWeb.HubLive do
                 rows="12"
                 phx-debounce="300"
               />
+              <div
+                :if={@preview not in [nil, ""]}
+                id="hub-markdown-preview"
+                class="prose mt-3 max-w-none overflow-x-auto rounded-xl border border-base-300 p-3"
+              >
+                {raw(EAnyPanel.Documents.render_body("markdown", @preview))}
+              </div>
               <button id="save-entry" type="submit" class="btn btn-primary mt-4 w-full sm:w-auto">
                 Kaydet
               </button>
@@ -640,7 +666,9 @@ defmodule EAnyPanelWeb.HubLive do
               <h2 class="text-2xl font-bold break-words">{@view_entry.title}</h2>
               <button phx-click="close" class="btn btn-outline shrink-0">Kapat</button>
             </div>
-            <pre class="whitespace-pre-wrap break-words font-sans leading-relaxed">{@view_entry.body}</pre>
+            <div id="hub-note-body" class="prose max-w-none overflow-x-auto leading-relaxed">
+              {raw(EAnyPanel.Documents.render_body("markdown", @view_entry.body || ""))}
+            </div>
           </section>
         </div>
         <div id="hub-mobile-actions" class="sm:hidden">

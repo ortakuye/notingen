@@ -14,7 +14,48 @@ defmodule EAnyPanelWeb.DocumentsLive do
      |> assign(:form, nil)
      |> assign(:preview_html, "")
      |> assign(:files_root, Documents.root())
+     |> allow_upload(:document_file,
+       accept: :any,
+       max_entries: 1,
+       auto_upload: true,
+       max_file_size: 200_000
+     )
      |> reload()}
+  end
+
+  def handle_event("upload_validate", _, socket), do: {:noreply, socket}
+
+  def handle_event("import_file", _, socket) do
+    user_id = socket.assigns.current_user.id
+
+    results =
+      consume_uploaded_entries(socket, :document_file, fn %{path: path}, upload ->
+        body = File.read!(path)
+        name = upload.client_name
+        ext = name |> Path.extname() |> String.downcase()
+        kind = if ext == ".tsv", do: "tsv", else: "markdown"
+
+        if ext in ~w(.md .markdown .txt .tsv) and String.valid?(body) do
+          case Documents.save(user_id, nil, %{
+                 "title" => Path.rootname(name),
+                 "folder" => "",
+                 "kind" => kind,
+                 "body" => body
+               }) do
+            {:ok, _} -> {:ok, :ok}
+            {:error, _} -> {:ok, :invalid}
+          end
+        else
+          {:ok, :invalid}
+        end
+      end)
+
+    message =
+      if results == [:ok],
+        do: "Dosya içe alındı.",
+        else: "Dosya alınamadı. UTF-8 Markdown veya TSV seçin."
+
+    {:noreply, socket |> put_flash(:info, message) |> reload()}
   end
 
   def handle_event("filter", %{"q" => query, "kind" => kind}, socket) do
@@ -131,6 +172,26 @@ defmodule EAnyPanelWeb.DocumentsLive do
         <button id="import-files" class="btn btn-sm" phx-click="import_disk">Diskten içe al</button>
         <button id="export-files" class="btn btn-sm" phx-click="export_disk">Aynayı yaz</button>
       </div>
+      <.form
+        for={to_form(%{})}
+        id="document-upload"
+        phx-change="upload_validate"
+        phx-submit="import_file"
+        class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-base-300 p-4"
+      >
+        <.live_file_input upload={@uploads.document_file} class="file-input max-w-full" />
+        <button
+          id="import-document-file"
+          class="btn btn-outline btn-sm"
+          type="submit"
+          disabled={
+            @uploads.document_file.entries == [] or
+              Enum.any?(@uploads.document_file.entries, &(not &1.done?))
+          }
+        >
+          Dosyadan içe al
+        </button>
+      </.form>
       <form id="document-filter" phx-change="filter" class="mb-4 grid gap-3 sm:grid-cols-2">
         <input
           type="search"

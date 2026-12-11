@@ -140,6 +140,29 @@ defmodule EAnyPanelWeb.HubLiveTest do
     assert title =~ "KE5Z talebi"
   end
 
+  test "opened note renders markdown and escapes raw html", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, entry} =
+      Hub.save(admin.id, nil, %{
+        kind: "note",
+        title: "Markdown",
+        body: "# Başlık\n\n<script>alert(1)</script>"
+      })
+
+    {:ok, view, _} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+
+    html =
+      view
+      |> element("button[phx-click=view][phx-value-id='#{entry.id}']")
+      |> render_click()
+
+    assert html =~ "<h1>Başlık</h1>"
+    assert has_element?(view, "#hub-note-body")
+    refute html =~ "<script>alert(1)</script>"
+  end
+
   test "Markdown uploads become editable notes", %{conn: conn} do
     admin = user("admin")
 

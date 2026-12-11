@@ -38,6 +38,15 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     download = get(conn, "/admin/documents/#{doc.id}/download")
     assert download.status == 200
     assert download.resp_body =~ "kök"
+
+    upload =
+      file_input(view, "#document-upload", :document_file, [
+        %{name: "tablo.tsv", content: "ad\tadet\nsüt\t2\n", type: "text/tab-separated-values"}
+      ])
+
+    assert render_upload(upload, "tablo.tsv")
+    view |> form("#document-upload") |> render_submit()
+    assert has_element?(view, "#documents", "tablo")
   end
 
   test "bookmarks can be added and searched", %{conn: conn} do
@@ -83,6 +92,24 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert has_element?(view, "#reminders", "Türkiye")
     [stored] = Reminders.list_open(user_id)
     assert abs(DateTime.diff(stored.due_at, DateTime.truncate(past, :second))) < 120
+
+    view |> element("#edit-reminder-#{stored.id}") |> render_click()
+
+    view
+    |> form("#reminder-form", %{
+      reminder: %{
+        title: "Toplantı güncel",
+        due_at: local_input,
+        recurrence: "none",
+        body: "kısa"
+      }
+    })
+    |> render_submit()
+
+    assert has_element?(view, "#reminders", "Toplantı güncel")
+
+    {:ok, hub, _} = live(conn, "/admin/notingen")
+    assert has_element?(hub, "#hub-due-reminders", "Toplantı güncel")
     [reminder] = Reminders.list_open(user_id)
     view |> element("#done-#{reminder.id}") |> render_click()
     assert Reminders.list_open(user_id) == []
@@ -98,6 +125,8 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     [item] = Shopping.list_items(user_id)
     view |> element("#toggle-#{item.id}") |> render_click()
     assert [%{checked: true}] = Shopping.list_items(user_id)
+    view |> element("#clear-checked") |> render_click()
+    assert Shopping.list_items(user_id) == []
   end
 
   test "price tracker accepts a public product url", %{conn: conn} do

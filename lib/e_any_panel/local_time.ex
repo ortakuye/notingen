@@ -39,6 +39,14 @@ defmodule EAnyPanel.LocalTime do
 
   def from_istanbul_input(_), do: :error
 
+  def to_istanbul_input(%DateTime{} = datetime) do
+    datetime
+    |> DateTime.add(@offset_seconds, :second)
+    |> Calendar.strftime("%Y-%m-%dT%H:%M")
+  end
+
+  def to_istanbul_input(_), do: ""
+
   def format(%DateTime{} = datetime) do
     datetime
     |> DateTime.add(@offset_seconds, :second)
