@@ -22,11 +22,11 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
        %{conn: conn} do
     {conn, _user} = create_admin(conn)
 
-    {:ok, view, html} = live(conn, "/admin")
+    {:ok, view, html} = live(conn, "/admin/dashboard")
 
     # Yeni sekmeler + arama
-    assert html =~ ~s(href="/admin?tab=notes")
-    assert html =~ ~s(href="/admin?tab=tools")
+    assert html =~ ~s(href="/admin/dashboard?tab=notes")
+    assert html =~ ~s(href="/admin/dashboard?tab=tools")
     assert html =~ "placeholder=\"Ara"
     assert html =~ "bitwarden-vault-link"
     assert html =~ "vault.e-any.online"
@@ -34,7 +34,7 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
     assert html =~ "Kişisel"
 
     # Secrets sekmesine geç
-    render_patch(view, "/admin?tab=secrets")
+    render_patch(view, "/admin/dashboard?tab=secrets")
     assert render(view) =~ "Yeni Secret"
 
     # UI üzerinden kritik bir secret ekleyelim (cast + şifreleme gerçek akıştan)
@@ -55,7 +55,7 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
 
   test "admin can save a note through the live view", %{conn: conn} do
     {conn, _user} = create_admin(conn)
-    {:ok, view, _html} = live(conn, "/admin?tab=notes")
+    {:ok, view, _html} = live(conn, "/admin/dashboard?tab=notes")
 
     view
     |> element("button", "+ Yeni Not")

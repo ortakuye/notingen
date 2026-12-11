@@ -101,8 +101,8 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
 
-    {:ok, lists, _} = live(conn, "/admin/lists")
-    assert has_element?(lists, "#lists-tabs")
+    {:ok, todos, _} = live(conn, "/admin/notingen?view=todos")
+    assert has_element?(todos, "#add-due-todo")
 
     {:ok, messages, _} = live(conn, "/admin/messages")
     assert has_element?(messages, "#messages-home")
@@ -125,7 +125,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
   test "viewer cannot open notes", %{conn: conn} do
     viewer = user("viewer")
 
-    assert {:error, {:redirect, %{to: "/admin"}}} =
+    assert {:error, {:redirect, %{to: "/admin/dashboard"}}} =
              live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
   end
 end

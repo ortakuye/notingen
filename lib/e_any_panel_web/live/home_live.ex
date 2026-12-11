@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, Sharing, Social}
+  alias EAnyPanel.{Content, Hub, Prices, Sharing, Social}
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
@@ -27,14 +27,16 @@ defmodule EAnyPanelWeb.HomeLive do
          import_open?: false,
          share_confirm: nil,
          note_has_password?: false,
-         device_count: 0
+         device_count: 0,
+         draft_url: "",
+         draft_title: ""
        )
        |> load_notes()}
     else
       {:ok,
        socket
        |> put_flash(:error, "Bu kişisel alana yalnızca yönetici erişebilir.")
-       |> redirect(to: "/admin")}
+       |> redirect(to: "/admin/dashboard")}
     end
   end
 
@@ -61,7 +63,13 @@ defmodule EAnyPanelWeb.HomeLive do
 
     {:noreply,
      socket
-     |> assign(note: nil, view: view, page_title: Content.view_label(view))
+     |> assign(
+       note: nil,
+       view: view,
+       page_title: Content.view_label(view),
+       draft_url: params["url"] || "",
+       draft_title: params["title"] || ""
+     )
      |> load_view()}
   end
 
@@ -234,6 +242,65 @@ defmodule EAnyPanelWeb.HomeLive do
     {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
   end
 
+  def handle_event("add_shopping_item", %{"text" => text, "quantity" => qty}, socket) do
+    text = String.trim(to_string(text || ""))
+
+    if text == "" do
+      {:noreply, put_flash(socket, :error, "Ürün adı gerekli")}
+    else
+      {:ok, _} = Content.add_shopping_item(socket.assigns.current_user.id, text, qty || "1")
+      {:noreply, socket |> load_view() |> put_flash(:info, "Alışverişe eklendi")}
+    end
+  end
+
+  def handle_event("add_link", %{"url" => url} = params, socket) do
+    url = String.trim(to_string(url || ""))
+
+    if url == "" do
+      {:noreply, put_flash(socket, :error, "URL gerekli")}
+    else
+      {:ok, _} =
+        Content.add_link_block(socket.assigns.current_user.id, %{
+          "url" => url,
+          "title" => params["title"] || url
+        })
+
+      {:noreply,
+       socket
+       |> assign(draft_url: "", draft_title: "")
+       |> load_view()
+       |> put_flash(:info, "Bağlantı kaydedildi")}
+    end
+  end
+
+  def handle_event("add_price", %{"url" => url} = params, socket) do
+    url = String.trim(to_string(url || ""))
+    title = String.trim(to_string(params["title"] || ""))
+
+    if url == "" do
+      {:noreply, put_flash(socket, :error, "Ürün URL gerekli")}
+    else
+      case Prices.create(socket.assigns.current_user.id, %{
+             "url" => url,
+             "title" => if(title == "", do: url, else: title),
+             "target_price" => params["target_price"],
+             "currency" => params["currency"] || "TRY"
+           }) do
+        {:ok, product} ->
+          _ = Content.add_price_watch(socket.assigns.current_user.id, product)
+
+          {:noreply,
+           socket
+           |> assign(draft_url: "", draft_title: "")
+           |> load_view()
+           |> put_flash(:info, "Fiyat takibi eklendi")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Fiyat eklenemedi")}
+      end
+    end
+  end
+
   def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
 
   def handle_event("device_vault_index", %{"count" => count}, socket) do
@@ -352,12 +419,6 @@ defmodule EAnyPanelWeb.HomeLive do
           >
             İçe aktar
           </button>
-          <.link
-            navigate={~p"/admin/notingen/alan"}
-            class="btn btn-ghost btn-sm hidden md:inline-flex"
-          >
-            Eski alan
-          </.link>
         <% end %>
       </:actions>
 
@@ -530,6 +591,81 @@ defmodule EAnyPanelWeb.HomeLive do
                 required
               />
               <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
+            <form
+              :if={@view == "shopping"}
+              id="add-shopping-item"
+              phx-submit="add_shopping_item"
+              class="flex flex-wrap gap-2"
+            >
+              <input
+                name="text"
+                class="input input-bordered min-h-11 flex-1"
+                placeholder="Ürün"
+                required
+              />
+              <input
+                name="quantity"
+                class="input input-bordered min-h-11 w-24"
+                placeholder="Adet"
+                value="1"
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
+            <form
+              :if={@view == "links"}
+              id="add-link"
+              phx-submit="add_link"
+              class="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+            >
+              <input
+                name="url"
+                class="input input-bordered min-h-11"
+                placeholder="https://"
+                value={@draft_url}
+                required
+              />
+              <input
+                name="title"
+                class="input input-bordered min-h-11"
+                placeholder="Başlık"
+                value={@draft_title}
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Kaydet</button>
+            </form>
+            <form
+              :if={@view == "prices"}
+              id="add-price"
+              phx-submit="add_price"
+              class="grid gap-2"
+            >
+              <input
+                name="url"
+                class="input input-bordered min-h-11"
+                placeholder="Ürün URL"
+                value={@draft_url}
+                required
+              />
+              <div class="flex flex-wrap gap-2">
+                <input
+                  name="title"
+                  class="input input-bordered min-h-11 flex-1"
+                  placeholder="Başlık"
+                  value={@draft_title}
+                />
+                <input
+                  name="target_price"
+                  class="input input-bordered min-h-11 w-28"
+                  placeholder="Hedef"
+                />
+                <input name="currency" class="input input-bordered min-h-11 w-20" value="TRY" />
+                <button id="watch-product" type="submit" class="btn btn-primary min-h-11">
+                  Takip et
+                </button>
+              </div>
+              <p class="text-xs opacity-60">
+                Paylaşım / bookmarklet: /admin/prices?url=… (NOTINGEN fiyat görünümüne yönlenir)
+              </p>
             </form>
             <p :if={@view_blocks == []} class="py-6 text-center text-sm opacity-60">
               Bu görünümde öğe yok.

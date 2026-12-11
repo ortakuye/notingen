@@ -5,7 +5,7 @@ defmodule EAnyPanel.Content.Migrate do
   """
 
   import Ecto.Query
-  alias EAnyPanel.{Content, Panel, Prices, Reminders, Repo, Shopping}
+  alias EAnyPanel.{Content, Documents, Hub, Panel, Prices, Reminders, Repo, Shopping}
   alias EAnyPanel.Content.Block
 
   def run_for_user(user_id) do
@@ -15,7 +15,8 @@ defmodule EAnyPanel.Content.Migrate do
       reminders: migrate_reminders(user_id),
       shopping: migrate_shopping(user_id),
       bookmarks: migrate_bookmarks(user_id),
-      prices: migrate_prices(user_id)
+      prices: migrate_prices(user_id),
+      documents: migrate_documents(user_id)
     }
   end
 
@@ -33,6 +34,10 @@ defmodule EAnyPanel.Content.Migrate do
 
   def migrate_prices(user_id) do
     if already?(user_id, "prices"), do: {:ok, 0}, else: do_prices(user_id)
+  end
+
+  def migrate_documents(user_id) do
+    if already?(user_id, "documents"), do: {:ok, 0}, else: do_documents(user_id)
   end
 
   defp do_reminders(user_id) do
@@ -158,6 +163,48 @@ defmodule EAnyPanel.Content.Migrate do
       end)
 
     record!(user_id, "prices", count)
+    {:ok, count}
+  end
+
+  defp do_documents(user_id) do
+    docs = Documents.list(user_id)
+
+    count =
+      Enum.reduce(docs, 0, fn doc, acc ->
+        external_id = "document:#{doc.id}"
+
+        exists? =
+          !!Repo.one(
+            from e in EAnyPanel.HubEntry,
+              where: e.user_id == ^user_id and e.external_id == ^external_id,
+              select: e.id,
+              limit: 1
+          )
+
+        if exists? do
+          acc
+        else
+          body =
+            case doc.kind do
+              "tsv" -> "```tsv\n#{doc.body || ""}\n```"
+              _ -> doc.body || ""
+            end
+
+          case Hub.save(user_id, nil, %{
+                 "kind" => "note",
+                 "title" => doc.title || "Dosya",
+                 "body" => body,
+                 "status" => "open",
+                 "external_id" => external_id,
+                 "tags" => "dosya #{doc.folder || ""}" |> String.trim()
+               }) do
+            {:ok, _} -> acc + 1
+            _ -> acc
+          end
+        end
+      end)
+
+    record!(user_id, "documents", count)
     {:ok, count}
   end
 

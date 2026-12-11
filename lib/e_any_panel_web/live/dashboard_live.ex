@@ -76,7 +76,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       {:noreply,
        socket
        |> put_flash(:error, "Bu sekmeye erişim yetkiniz yok.")
-       |> push_patch(to: ~p"/admin?tab=dashboard")}
+       |> push_patch(to: ~p"/admin/dashboard?tab=dashboard")}
     end
   rescue
     _ -> {:noreply, assign(socket, :tab, :dashboard)}
@@ -108,7 +108,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     tab_atom = String.to_existing_atom(tab)
 
     if tab_atom in socket.assigns.visible_tabs do
-      {:noreply, push_patch(socket, to: ~p"/admin?tab=#{tab}")}
+      {:noreply, push_patch(socket, to: ~p"/admin/dashboard?tab=#{tab}")}
     else
       {:noreply, put_flash(socket, :error, "Bu sekmeye erişim yetkiniz yok.")}
     end
@@ -443,44 +443,58 @@ defmodule EAnyPanelWeb.DashboardLive do
                 Bitwarden kasa
               </a>
             </li>
-            <li class="menu-title mt-2">Araç kutusu</li>
-            <li><a id="side-documents" href={~p"/admin/documents"}>Dosyalar</a></li>
-            <li><a id="side-bookmarks" href={~p"/admin/bookmarks"}>Yer imleri</a></li>
+            <li class="menu-title mt-2">NOTINGEN</li>
+            <li>
+              <a id="side-documents" href={~p"/admin/notingen"}>Notlar / dosya içe aktar</a>
+            </li>
+            <li>
+              <a id="side-bookmarks" href={~p"/admin/notingen?view=links"}>Bağlantılar</a>
+            </li>
             <li><a id="side-link-save" href={~p"/admin/links/save"}>Bağlantı kaydet</a></li>
-            <li><a id="side-reminders" href={~p"/admin/reminders"}>Anımsatıcılar</a></li>
-            <li><a id="side-shopping" href={~p"/admin/shopping"}>Alışveriş</a></li>
-            <li><a id="side-prices" href={~p"/admin/prices"}>Fiyat takibi</a></li>
+            <li>
+              <a id="side-reminders" href={~p"/admin/notingen?view=todos"}>Yapılacaklar</a>
+            </li>
+            <li>
+              <a id="side-shopping" href={~p"/admin/notingen?view=shopping"}>Alışveriş</a>
+            </li>
+            <li>
+              <a id="side-prices" href={~p"/admin/notingen?view=prices"}>Fiyat takibi</a>
+            </li>
             <li><a id="side-passwords" href={~p"/admin/passwords"}>Parolalar</a></li>
             <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API belirteçleri</a></li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
-                <a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a>
+                <a href={~p"/admin/dashboard?tab=dashboard"} class={active(@tab, :dashboard)}>
+                  Dashboard
+                </a>
               </li>
             <% end %>
 
             <%= if :landing in @visible_tabs do %>
-              <li><a href={~p"/admin?tab=landing"} class={active(@tab, :landing)}>Landing</a></li>
+              <li>
+                <a href={~p"/admin/dashboard?tab=landing"} class={active(@tab, :landing)}>Landing</a>
+              </li>
             <% end %>
 
             <%= if :proxy_hosts in @visible_tabs or :access_lists in @visible_tabs or :certificates in @visible_tabs do %>
               <li class="menu-title mt-2">Hosts</li>
               <%= if :proxy_hosts in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
+                  <a href={~p"/admin/dashboard?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
                     ↳ Proxy Hosts
                   </a>
                 </li>
               <% end %>
               <%= if :access_lists in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=access_lists"} class={active(@tab, :access_lists)}>
+                  <a href={~p"/admin/dashboard?tab=access_lists"} class={active(@tab, :access_lists)}>
                     ↳ Access Lists
                   </a>
                 </li>
               <% end %>
               <%= if :certificates in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=certificates"} class={active(@tab, :certificates)}>
+                  <a href={~p"/admin/dashboard?tab=certificates"} class={active(@tab, :certificates)}>
                     ↳ Certificates
                   </a>
                 </li>
@@ -490,7 +504,7 @@ defmodule EAnyPanelWeb.DashboardLive do
             <%= if :activity in @visible_tabs do %>
               <li class="menu-title mt-2">Sap</li>
               <li>
-                <a href={~p"/admin?tab=activity"} class={active(@tab, :activity)}>
+                <a href={~p"/admin/dashboard?tab=activity"} class={active(@tab, :activity)}>
                   Aktivite
                 </a>
               </li>
@@ -499,32 +513,46 @@ defmodule EAnyPanelWeb.DashboardLive do
             <%= if :users in @visible_tabs or :bookmarks in @visible_tabs or :notes in @visible_tabs or :tools in @visible_tabs or :secrets in @visible_tabs or :audit_logs in @visible_tabs or :settings in @visible_tabs do %>
               <li class="menu-title mt-2">Kişisel</li>
               <%= if :users in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>👥 Users</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=users"} class={active(@tab, :users)}>👥 Users</a>
+                </li>
               <% end %>
               <%= if :bookmarks in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=bookmarks"} class={active(@tab, :bookmarks)}>📑 Bookmarks</a>
+                  <a href={~p"/admin/dashboard?tab=bookmarks"} class={active(@tab, :bookmarks)}>
+                    📑 Bookmarks
+                  </a>
                 </li>
               <% end %>
               <%= if :notes in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=notes"} class={active(@tab, :notes)}>📝 Notlar</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=notes"} class={active(@tab, :notes)}>📝 Notlar</a>
+                </li>
               <% end %>
               <%= if :tools in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=tools"} class={active(@tab, :tools)}>🧰 Araçlar</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=tools"} class={active(@tab, :tools)}>🧰 Araçlar</a>
+                </li>
               <% end %>
               <%= if :secrets in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=secrets"} class={active(@tab, :secrets)}>🔐 Secrets</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=secrets"} class={active(@tab, :secrets)}>
+                    🔐 Secrets
+                  </a>
+                </li>
               <% end %>
               <%= if :audit_logs in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>
+                  <a href={~p"/admin/dashboard?tab=audit_logs"} class={active(@tab, :audit_logs)}>
                     📋 Audit Logs
                   </a>
                 </li>
               <% end %>
               <%= if :settings in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=settings"} class={active(@tab, :settings)}>⚙️ Settings</a>
+                  <a href={~p"/admin/dashboard?tab=settings"} class={active(@tab, :settings)}>
+                    ⚙️ Settings
+                  </a>
                 </li>
               <% end %>
             <% end %>
@@ -626,7 +654,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                       ile tasarlandı.
                     </p>
                     <div class="flex flex-wrap gap-3 justify-center">
-                      <a href={~p"/admin?tab=dashboard"} class="btn btn-primary btn-wide">
+                      <a href={~p"/admin/dashboard?tab=dashboard"} class="btn btn-primary btn-wide">
                         Panele Git
                       </a>
                     </div>

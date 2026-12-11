@@ -21,7 +21,11 @@ defmodule EAnyPanelWeb.QuickSwitcherHook do
         %{label: "Onaylar", href: ~p"/admin/approvals"},
         %{label: "Eşleşme", href: ~p"/admin/match"},
         %{label: "Şifreler", href: ~p"/admin/passwords"},
-        %{label: "NOTINGEN", href: ~p"/admin/notingen"}
+        %{label: "NOTINGEN", href: ~p"/admin/notingen"},
+        %{label: "Alışveriş", href: ~p"/admin/notingen?view=shopping"},
+        %{label: "Yapılacaklar", href: ~p"/admin/notingen?view=todos"},
+        %{label: "Fiyatlar", href: ~p"/admin/notingen?view=prices"},
+        %{label: "Ops panel", href: ~p"/admin/dashboard"}
       ]
       |> Enum.filter(fn item -> q == "" or String.contains?(String.downcase(item.label), q) end)
       |> Enum.take(8)

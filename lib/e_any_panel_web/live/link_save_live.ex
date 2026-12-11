@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.LinkSaveLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{LinkPreview, Panel}
+  alias EAnyPanel.{Content, LinkPreview}
 
   def mount(_params, _session, socket) do
     {:ok,
@@ -92,12 +92,12 @@ defmodule EAnyPanelWeb.LinkSaveLive do
       "tags" => link["tags"] || ""
     }
 
-    case Panel.create_bookmark(attrs) do
-      {:ok, bookmark} ->
+    case Content.add_link_block(socket.assigns.current_user.id, attrs) do
+      {:ok, _block} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Kaydedildi: #{bookmark.title}")
-         |> push_navigate(to: ~p"/admin/bookmarks")}
+         |> put_flash(:info, "NOTINGEN bağlantılara kaydedildi")
+         |> push_navigate(to: ~p"/admin/notingen?view=links")}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Bağlantı kaydedilemedi. http(s) adres olmalı.")}
@@ -187,7 +187,7 @@ defmodule EAnyPanelWeb.LinkSaveLive do
           <.link
             :if={@url != ""}
             id="watch-shared-price"
-            navigate={~p"/admin/prices?#{%{url: @url, title: @title}}"}
+            navigate={~p"/admin/notingen?#{%{view: "prices", url: @url, title: @title}}"}
             class="btn btn-outline"
           >
             Fiyatını izle

@@ -13,7 +13,7 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
 
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
 
-    {:ok, _view, html} = live(conn, ~p"/admin?tab=proxy_hosts")
+    {:ok, _view, html} = live(conn, ~p"/admin/dashboard?tab=proxy_hosts")
 
     assert html =~ "Dashboard"
     assert html =~ "Proxy Hosts"
@@ -34,7 +34,7 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
 
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
 
-    {:ok, _view, html} = live(conn, ~p"/admin?tab=proxy_hosts")
+    {:ok, _view, html} = live(conn, ~p"/admin/dashboard?tab=proxy_hosts")
 
     assert html =~ "Proxy Hosts"
     assert html =~ "Yenile"
