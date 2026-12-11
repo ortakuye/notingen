@@ -184,6 +184,14 @@ defmodule EAnyPanelWeb.LinkSaveLive do
             {if @fetching, do: "Okunuyor…", else: "Başlığı getir"}
           </button>
           <button class="btn btn-primary" type="submit">Yer imlerine kaydet</button>
+          <.link
+            :if={@url != ""}
+            id="watch-shared-price"
+            navigate={~p"/admin/prices?#{%{url: @url, title: @title}}"}
+            class="btn btn-outline"
+          >
+            Fiyatını izle
+          </.link>
         </div>
       </form>
       <section class="mt-6 rounded-xl border border-base-300 p-4">

@@ -150,6 +150,25 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert [_] = Prices.list(user_id)
     assert has_element?(view, "#price-bookmarklet")
     assert has_element?(view, "#watch-product")
+    [product] = Prices.list(user_id)
+    view |> element("#edit-price-#{product.id}") |> render_click()
+
+    view
+    |> form("#price-edit-form", %{
+      product: %{title: "Kablo yeni", target_price: "80", currency: "TRY"}
+    })
+    |> render_submit()
+
+    assert has_element?(view, "#tracked-products", "Kablo yeni")
+    [product] = Prices.list(user_id)
+    view |> element("#grok-#{product.id}") |> render_click()
+    assert has_element?(view, "#grok-open")
+
+    view
+    |> form("#grok-reply-form", %{reply: ~s({"amount":"77.50","currency":"TRY"})})
+    |> render_submit()
+
+    assert has_element?(view, "#tracked-products", "77.50")
   end
 
   test "a shared product url fills the price watch form", %{conn: conn} do

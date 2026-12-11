@@ -104,6 +104,76 @@ defmodule EAnyPanel.PricesTest do
     assert [%{source: "manual"}] = Prices.snapshots(updated)
   end
 
+  test "watching the same url again refreshes the existing product" do
+    user = user()
+
+    {:ok, first} =
+      Prices.watch(
+        user.id,
+        %{"url" => "https://shop.example/again", "title" => "Tekrar", "currency" => "TRY"},
+        fetch: fn _ -> {:ok, @json_ld} end
+      )
+
+    {:ok, second} =
+      Prices.watch(
+        user.id,
+        %{"url" => "https://shop.example/again", "title" => "Tekrar"},
+        fetch: fn _ -> {:ok, String.replace(@json_ld, "1.299,90", "800")} end
+      )
+
+    assert second.id == first.id
+    assert Decimal.equal?(second.last_price, Decimal.new("800"))
+    assert length(Prices.snapshots(second)) == 2
+    assert Decimal.equal?(Prices.lowest_prices(user.id)[second.id], Decimal.new("800"))
+  end
+
+  test "target price can be edited" do
+    user = user()
+
+    {:ok, product} =
+      Prices.create(user.id, %{
+        "url" => "https://shop.example/edit",
+        "title" => "Eski",
+        "target_price" => "10",
+        "currency" => "TRY"
+      })
+
+    {:ok, updated} =
+      Prices.update(user.id, product.id, %{"title" => "Yeni", "target_price" => "25"})
+
+    assert updated.title == "Yeni"
+    assert Decimal.equal?(updated.target_price, Decimal.new("25"))
+  end
+
+  test "a Grok membership reply records the price" do
+    user = user()
+
+    {:ok, product} =
+      Prices.create(user.id, %{
+        "url" => "https://shop.example/grok",
+        "title" => "Grok ürün",
+        "currency" => "TRY"
+      })
+
+    assert {:ok, prepared} =
+             Prices.grok_prompt(user.id, product.id,
+               fetch: fn _ -> {:ok, "<html><title>Grok ürün</title><p>Sepet</p></html>"} end
+             )
+
+    assert prepared.prompt =~ "https://shop.example/grok"
+    assert prepared.href =~ "https://grok.com/?q="
+
+    {:ok, updated} =
+      Prices.record_grok_reply(
+        user.id,
+        product.id,
+        ~s(Güncel fiyat: {"amount":"349,90","currency":"TRY"})
+      )
+
+    assert Decimal.equal?(updated.last_price, Decimal.new("349.90"))
+    assert [%{source: "grok"}] = Prices.snapshots(updated)
+  end
+
   test "refuses a private product url" do
     user = user()
 

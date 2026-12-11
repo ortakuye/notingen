@@ -140,6 +140,29 @@ defmodule EAnyPanelWeb.HubLiveTest do
     assert title =~ "KE5Z talebi"
   end
 
+  test "price drops appear on the hub", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, product} =
+      EAnyPanel.Prices.create(admin.id, %{
+        "url" => "https://shop.example/drop",
+        "title" => "Düşen kablo",
+        "target_price" => "2000",
+        "currency" => "TRY"
+      })
+
+    html =
+      ~s(<meta property="product:price:amount" content="900"><meta property="product:price:currency" content="TRY">)
+
+    {:ok, checked} = EAnyPanel.Prices.refresh(product, fetch: fn _ -> {:ok, html} end)
+    assert checked.price_drop
+
+    {:ok, view, _} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+
+    assert has_element?(view, "#hub-price-drops", "Düşen kablo")
+  end
+
   test "opened note renders markdown and escapes raw html", %{conn: conn} do
     admin = user("admin")
 

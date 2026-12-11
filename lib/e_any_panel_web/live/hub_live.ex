@@ -23,6 +23,7 @@ defmodule EAnyPanelWeb.HubLive do
          totals: [],
          count: 0,
          due_reminders: EAnyPanel.Reminders.due(user.id),
+         price_drops: EAnyPanel.Prices.drops(user.id),
          view_entry: nil,
          customers: NotingenBridge.customers(),
          onenote_ready: OneNote.configured?(),
@@ -262,6 +263,24 @@ defmodule EAnyPanelWeb.HubLive do
           <a href="/admin" class="btn btn-outline btn-sm sm:btn-md">Yönetim paneli</a>
         </header>
         <.personal_nav current="notingen" />
+        <section
+          :if={@price_drops != []}
+          id="hub-price-drops"
+          class="mb-6 rounded-xl border border-success/40 bg-base-100 p-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold">Fiyatı düşen ürünler</h2>
+            <.link navigate={~p"/admin/prices"} class="link text-sm">Fiyat takibi</.link>
+          </div>
+          <ul class="mt-2 grid gap-1">
+            <li :for={product <- @price_drops}>
+              {product.title}
+              <span class="text-sm opacity-70">
+                · {product.last_price && Decimal.to_string(product.last_price)} {product.currency}
+              </span>
+            </li>
+          </ul>
+        </section>
         <section
           :if={@due_reminders != []}
           id="hub-due-reminders"

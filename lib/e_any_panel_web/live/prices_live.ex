@@ -11,6 +11,12 @@ defmodule EAnyPanelWeb.PricesLive do
      |> assign(:form, empty_form())
      |> assign(:history, [])
      |> assign(:history_title, nil)
+     |> assign(:editing_id, nil)
+     |> assign(:edit_form, nil)
+     |> assign(:lowest, %{})
+     |> assign(:grok_prompt, nil)
+     |> assign(:grok_href, nil)
+     |> assign(:grok_product_id, nil)
      |> assign(:bookmarklet, bookmarklet())
      |> assign(:ai_providers, AiReader.providers())
      |> reload()}
@@ -77,6 +83,60 @@ defmodule EAnyPanelWeb.PricesLive do
     end
   end
 
+  def handle_event("check_all", _, socket) do
+    result = Prices.check_all(socket.assigns.current_user.id)
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       "Kontrol: #{result.checked}, okunamayan: #{result.failed}, düşüş: #{result.drops}."
+     )
+     |> reload()}
+  end
+
+  def handle_event("edit", %{"id" => id}, socket) do
+    case Prices.get(socket.assigns.current_user.id, id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Ürün bulunamadı.")}
+
+      product ->
+        form =
+          to_form(
+            %{
+              "title" => product.title,
+              "target_price" => decimal_input(product.target_price),
+              "currency" => product.currency
+            },
+            as: :product,
+            id: "price-edit"
+          )
+
+        {:noreply, assign(socket, editing_id: product.id, edit_form: form)}
+    end
+  end
+
+  def handle_event("cancel_edit", _, socket) do
+    {:noreply, assign(socket, editing_id: nil, edit_form: nil)}
+  end
+
+  def handle_event("update", %{"product" => attrs}, socket) do
+    case Prices.update(socket.assigns.current_user.id, socket.assigns.editing_id, attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(editing_id: nil, edit_form: nil)
+         |> put_flash(:info, "Ürün güncellendi.")
+         |> reload()}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, edit_form: to_form(changeset, as: :product, id: "price-edit"))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Ürün güncellenemedi.")}
+    end
+  end
+
   def handle_event("check", %{"id" => id}, socket) do
     product = Prices.get!(socket.assigns.current_user.id, id)
 
@@ -87,6 +147,35 @@ defmodule EAnyPanelWeb.PricesLive do
 
       {:error, _} ->
         {:noreply, socket |> put_flash(:error, "Fiyat okunamadı.") |> reload()}
+    end
+  end
+
+  def handle_event("grok", %{"id" => id}, socket) do
+    case Prices.grok_prompt(socket.assigns.current_user.id, id) do
+      {:ok, prepared} ->
+        {:noreply,
+         assign(socket,
+           grok_prompt: prepared.prompt,
+           grok_href: prepared.href,
+           grok_product_id: prepared.product.id
+         )}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Ürün bulunamadı.")}
+    end
+  end
+
+  def handle_event("grok_reply", %{"product_id" => id, "reply" => reply}, socket) do
+    case Prices.record_grok_reply(socket.assigns.current_user.id, id, reply) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(grok_prompt: nil, grok_href: nil, grok_product_id: nil)
+         |> put_flash(:info, "Grok yanıtındaki fiyat kaydedildi.")
+         |> reload()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Yanıtta fiyat bulunamadı.")}
     end
   end
 
@@ -122,8 +211,15 @@ defmodule EAnyPanelWeb.PricesLive do
   end
 
   defp reload(socket) do
-    stream(socket, :tracked_products, Prices.list(socket.assigns.current_user.id), reset: true)
+    user_id = socket.assigns.current_user.id
+
+    socket
+    |> assign(:lowest, Prices.lowest_prices(user_id))
+    |> stream(:tracked_products, Prices.list(user_id), reset: true)
   end
+
+  defp decimal_input(nil), do: ""
+  defp decimal_input(value), do: Decimal.to_string(value)
 
   defp bookmarklet do
     base = EAnyPanelWeb.Endpoint.url() <> "/admin/prices"
@@ -135,8 +231,7 @@ defmodule EAnyPanelWeb.PricesLive do
   defp money(nil), do: "—"
   defp money(value), do: Decimal.to_string(value)
 
-  defp ai_label([]),
-    do: "Grok ve OpenAI API anahtarı yok. Sayfa işaretinden okunamayan fiyat elle kaydedilebilir."
+  defp ai_label([]), do: ""
 
   defp ai_label(providers) do
     names =
@@ -156,7 +251,9 @@ defmodule EAnyPanelWeb.PricesLive do
         Zamanlayıcı fiyatı aralıklarla yeniden kontrol eder. Hedefin veya son fiyatın altına inince işaretlenir.
       </p>
       <p id="price-ai-status" class="mb-4 text-sm opacity-70">
-        {ai_label(@ai_providers)} ChatGPT ve Grok sohbet üyelikleri sunucuya bağlanmaz; resmi API anahtarı gerekir.
+        Grok üyeliği bu tarayıcıda, sizin oturumunuzla çalışır. API anahtarı gerekmez.
+        “Grok üyeliğiyle oku” istemi hazırlar ve grok.com üzerinde sizin üyeliğinizle açar.
+        Dönen yanıtı buraya yapıştırınca fiyat geçmişe yazılır. {ai_label(@ai_providers)}
       </p>
       <.form
         for={@form}
@@ -180,8 +277,28 @@ defmodule EAnyPanelWeb.PricesLive do
             {"Meta", "meta"}
           ]}
         />
-        <div class="sm:col-span-2">
+        <div class="sm:col-span-2 flex flex-wrap gap-2">
           <button id="watch-product" class="btn btn-primary" type="submit">Sepete at</button>
+          <button id="check-all-prices" class="btn btn-outline" type="button" phx-click="check_all">
+            Tümüne bak
+          </button>
+        </div>
+      </.form>
+      <.form
+        :if={@edit_form}
+        for={@edit_form}
+        id="price-edit-form"
+        phx-submit="update"
+        class="mb-6 grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:grid-cols-3"
+      >
+        <.input field={@edit_form[:title]} label="Başlık" required />
+        <.input field={@edit_form[:target_price]} label="Hedef fiyat" />
+        <.input field={@edit_form[:currency]} label="Para birimi" />
+        <div class="flex gap-2 sm:col-span-3">
+          <button id="save-price-edit" class="btn btn-primary btn-sm" type="submit">Güncelle</button>
+          <button id="cancel-price-edit" class="btn btn-sm" type="button" phx-click="cancel_edit">
+            Vazgeç
+          </button>
         </div>
       </.form>
       <section class="mb-6 rounded-xl border border-base-300 p-4">
@@ -226,7 +343,9 @@ defmodule EAnyPanelWeb.PricesLive do
               <p class="mt-2 text-sm">
                 Son: {money(product.last_price)} {product.currency} · önceki: {money(
                   product.previous_price
-                )} · hedef: {money(product.target_price)}
+                )} · hedef: {money(product.target_price)} · en düşük: {money(
+                  Map.get(@lowest, product.id)
+                )}
               </p>
               <p :if={product.last_checked_at} class="text-xs opacity-60">
                 Son kontrol: {EAnyPanel.LocalTime.format(product.last_checked_at)} Türkiye
@@ -264,6 +383,22 @@ defmodule EAnyPanelWeb.PricesLive do
                 Geçmiş
               </button>
               <button
+                id={"edit-price-#{product.id}"}
+                class="btn btn-sm"
+                phx-click="edit"
+                phx-value-id={product.id}
+              >
+                Düzenle
+              </button>
+              <button
+                id={"grok-#{product.id}"}
+                class="btn btn-sm"
+                phx-click="grok"
+                phx-value-id={product.id}
+              >
+                Grok üyeliğiyle oku
+              </button>
+              <button
                 class="btn btn-sm btn-ghost text-error"
                 phx-click="delete"
                 phx-value-id={product.id}
@@ -292,6 +427,45 @@ defmodule EAnyPanelWeb.PricesLive do
           </form>
         </article>
       </div>
+      <section
+        :if={@grok_prompt}
+        id="grok-membership"
+        class="mt-6 rounded-xl border border-base-300 p-4"
+      >
+        <h2 class="font-semibold">Grok üyeliği</h2>
+        <p class="mt-1 text-sm opacity-70">
+          Bağlantı grok.com’u sizin hesabınızla açar. Yanıtı kopyalayıp aşağıya yapıştırın.
+        </p>
+        <textarea
+          id="grok-prompt"
+          class="textarea textarea-bordered mt-3 w-full font-mono text-xs"
+          rows="6"
+          readonly
+        >{@grok_prompt}</textarea>
+        <a
+          id="grok-open"
+          href={@grok_href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-sm mt-3"
+        >
+          Grok’ta aç
+        </a>
+        <form id="grok-reply-form" phx-submit="grok_reply" class="mt-3 grid gap-2">
+          <input type="hidden" name="product_id" value={@grok_product_id} />
+          <textarea
+            id="grok-reply"
+            name="reply"
+            class="textarea textarea-bordered w-full"
+            rows="4"
+            placeholder="Grok yanıtını yapıştırın"
+            required
+          ></textarea>
+          <button id="save-grok-reply" class="btn btn-sm w-fit" type="submit">
+            Yanıttaki fiyatı kaydet
+          </button>
+        </form>
+      </section>
       <section :if={@history_title} id="price-history" class="mt-6 overflow-x-auto">
         <h2 class="mb-2 font-semibold">{@history_title}</h2>
         <table class="table table-sm">
