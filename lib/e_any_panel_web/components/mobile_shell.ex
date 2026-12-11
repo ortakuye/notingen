@@ -1,0 +1,176 @@
+defmodule EAnyPanelWeb.MobileShell do
+  @moduledoc "Mobile-first NOTINGEN chrome: bottom tabs on phones, grouped left menu on desktop."
+
+  use Phoenix.Component
+  use EAnyPanelWeb, :verified_routes
+
+  import EAnyPanelWeb.CoreComponents
+  alias EAnyPanelWeb.Layouts
+
+  attr :flash, :map, required: true
+  attr :scope, :map, required: true
+  attr :current, :string, required: true
+  attr :title, :string, required: true
+  attr :show_fab, :boolean, default: false
+  attr :fab_event, :string, default: "new"
+  attr :fab_label, :string, default: "Ekle"
+  attr :unread, :integer, default: 0
+  slot :inner_block, required: true
+  slot :actions
+  slot :fab
+
+  def shell(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
+      <div class="min-h-screen md:flex md:items-start">
+        <.desktop_nav current={@current} unread={@unread} />
+        <div class={[
+          "mx-auto min-w-0 max-w-5xl flex-1 px-4 pt-4",
+          "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
+        ]}>
+          <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-primary">NOTINGEN</p>
+              <h1 class="text-2xl font-bold">{@title}</h1>
+            </div>
+            <div class="flex flex-wrap gap-2">{render_slot(@actions)}</div>
+          </header>
+          {render_slot(@inner_block)}
+        </div>
+      </div>
+
+      <.bottom_tabs current={@current} unread={@unread} />
+
+      <button
+        :if={@show_fab and @fab == []}
+        id="mobile-fab"
+        type="button"
+        class="mobile-fab btn btn-primary btn-circle"
+        phx-click={@fab_event}
+        aria-label={@fab_label}
+      >
+        <.icon name="hero-plus" class="size-7" />
+      </button>
+      <div :if={@fab != []} class="mobile-fab">{render_slot(@fab)}</div>
+    </Layouts.app>
+    """
+  end
+
+  attr :current, :string, default: nil
+  attr :unread, :integer, default: 0
+
+  def desktop_nav(assigns) do
+    ~H"""
+    <aside
+      id="desktop-nav"
+      class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
+      aria-label="Sol menü"
+    >
+      <.link navigate={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
+        <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
+        <span class="font-bold">NOTINGEN</span>
+      </.link>
+      <nav class="flex flex-1 flex-col gap-3">
+        <div :for={{group, items} <- desktop_groups()}>
+          <p class="mb-1 px-3 text-xs font-semibold uppercase tracking-wide opacity-60">{group}</p>
+          <div class="flex flex-col gap-1">
+            <.link
+              :for={{id, href, label} <- items}
+              id={"desktop-nav-" <> id}
+              navigate={href}
+              class={[
+                "rounded-lg px-3 py-2 text-sm flex items-center justify-between gap-2",
+                @current == id && "bg-primary text-primary-content",
+                @current != id && "hover:bg-base-200"
+              ]}
+            >
+              <span>{label}</span>
+              <span :if={id == "messages" and @unread > 0} class="badge badge-sm badge-secondary">
+                {@unread}
+              </span>
+            </.link>
+          </div>
+        </div>
+      </nav>
+    </aside>
+    """
+  end
+
+  attr :current, :string, default: nil
+  attr :unread, :integer, default: 0
+
+  def bottom_tabs(assigns) do
+    ~H"""
+    <nav id="mobile-tabbar" class="mobile-tabbar md:hidden" aria-label="Ana menü">
+      <.link
+        :for={{id, href, label, icon} <- tabs()}
+        id={"tab-" <> id}
+        navigate={href}
+        class={["mobile-tab", @current == id && "is-active"]}
+      >
+        <span class="relative">
+          <.icon name={icon} class="size-6" />
+          <span :if={id == "messages" and @unread > 0} id="tab-messages-badge" class="tab-badge">
+            {min(@unread, 99)}
+          </span>
+        </span>
+        <span>{label}</span>
+      </.link>
+      <details id="tab-more" class="mobile-tab more-tab">
+        <summary class={[@current in more_ids() && "is-active"]}>
+          <.icon name="hero-ellipsis-horizontal" class="size-6" />
+          <span>Daha</span>
+        </summary>
+        <div class="more-sheet">
+          <.link
+            :for={{id, href, label} <- more_links()}
+            id={"more-" <> id}
+            navigate={href}
+            class="more-sheet-link"
+          >
+            {label}
+          </.link>
+        </div>
+      </details>
+    </nav>
+    """
+  end
+
+  defp tabs do
+    [
+      {"feed", ~p"/admin/feed", "Akış", "hero-rss"},
+      {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
+      {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
+      {"match", ~p"/admin/match", "Eşleşme", "hero-user-group"}
+    ]
+  end
+
+  defp more_links do
+    [
+      {"lists", ~p"/admin/lists", "Listeler"},
+      {"links", ~p"/admin/bookmarks", "Bağlantılar"},
+      {"prices", ~p"/admin/prices", "Fiyatlar"},
+      {"passwords", ~p"/admin/passwords", "Şifreler"},
+      {"documents", ~p"/admin/documents", "Dosyalar"},
+      {"profile", ~p"/admin/profile", "Profil"},
+      {"alan", ~p"/admin/notingen/alan", "Eski çalışma alanı"},
+      {"api-tokens", ~p"/admin/api-tokens", "API"},
+      {"admin", ~p"/admin", "Panel"}
+    ]
+  end
+
+  defp more_ids, do: Enum.map(more_links(), &elem(&1, 0))
+
+  defp desktop_groups do
+    [
+      {"Ana",
+       [
+         {"feed", ~p"/admin/feed", "Akış"},
+         {"messages", ~p"/admin/messages", "Mesajlar"},
+         {"notingen", ~p"/admin/notingen", "Notlar"},
+         {"match", ~p"/admin/match", "Eşleşme"}
+       ]},
+      {"Daha", more_links()}
+    ]
+  end
+end

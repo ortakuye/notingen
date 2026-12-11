@@ -248,8 +248,11 @@ defmodule EAnyPanelWeb.HubLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} hub={true}>
       <div class="min-h-screen md:flex md:items-start">
-        <EAnyPanelWeb.PersonalNav.desktop_nav current="alan" />
-        <div id="notingen" class="mx-auto min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-8">
+        <EAnyPanelWeb.MobileShell.desktop_nav current="alan" />
+        <div
+          id="notingen"
+          class="mx-auto min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
+        >
           <header class="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
             <div class="min-w-0">
               <p class="text-sm text-primary font-semibold">Kişisel çalışma alanı</p>
@@ -264,10 +267,10 @@ defmodule EAnyPanelWeb.HubLive do
             </div>
             <a href="/admin" class="btn btn-outline btn-sm sm:btn-md">Yönetim paneli</a>
           </header>
-          <.personal_nav current="alan" />
           <.link navigate={~p"/admin/notingen"} id="back-to-notes" class="btn btn-ghost btn-sm mb-3">
             Notlara dön
           </.link>
+          <EAnyPanelWeb.MobileShell.bottom_tabs current="alan" />
           <section
             :if={@price_drops != []}
             id="hub-price-drops"

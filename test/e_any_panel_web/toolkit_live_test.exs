@@ -14,18 +14,23 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert has_element?(dashboard, "#bookmarks-manager-link")
 
     {:ok, hub, _} = live(log_in(build_conn()), "/admin/notingen")
-    assert has_element?(hub, "#nav-documents")
-    assert has_element?(hub, "#nav-passwords")
+    assert has_element?(hub, "#mobile-tabbar")
+    assert has_element?(hub, "#tab-feed")
+    assert has_element?(hub, "#tab-messages")
+    assert has_element?(hub, "#tab-notingen")
+    assert has_element?(hub, "#tab-match")
     assert has_element?(hub, "#desktop-nav")
-    assert has_element?(hub, "#desktop-nav-prices")
-    assert has_element?(hub, "#quick-note-form")
-    assert has_element?(hub, "#quick-password-form")
-    assert has_element?(hub, "#desktop-nav-alan")
-    assert has_element?(hub, "#nav-alan")
+    assert has_element?(hub, "#desktop-nav-feed")
+    assert has_element?(hub, "#desktop-nav-messages")
+    assert has_element?(hub, "#more-lists")
+    assert has_element?(hub, "#more-prices")
+    assert has_element?(hub, "#more-alan")
+    assert has_element?(hub, "#mobile-fab")
 
     {:ok, prices, _} = live(log_in(build_conn()), "/admin/prices")
     assert has_element?(prices, "#desktop-nav")
     assert has_element?(prices, "#desktop-nav-prices")
+    assert has_element?(prices, "#mobile-tabbar")
   end
 
   test "markdown document renders and downloads as a file", %{conn: conn} do
@@ -116,9 +121,8 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     |> render_submit()
 
     assert has_element?(view, "#reminders", "Toplantı güncel")
+    assert has_element?(view, "#due-reminders", "Toplantı güncel")
 
-    {:ok, hub, _} = live(conn, "/admin/notingen")
-    assert has_element?(hub, "#hub-due-reminders", "Toplantı güncel")
     [reminder] = Reminders.list_open(user_id)
     view |> element("#done-#{reminder.id}") |> render_click()
     assert Reminders.list_open(user_id) == []

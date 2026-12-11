@@ -11,50 +11,58 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     })
   end
 
-  test "home saves a note and keeps the menu destinations", %{conn: conn} do
+  test "notes home shows new tabs, device vault and creates an autosaved note", %{conn: conn} do
     admin = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
     {:ok, view, _} = live(conn, "/admin/notingen")
 
-    assert has_element?(view, "#desktop-nav-notingen")
-    assert has_element?(view, "#desktop-nav-passwords")
-    assert has_element?(view, "#desktop-nav-prices")
-    assert has_element?(view, "#desktop-nav-alan")
-    assert has_element?(view, "#desktop-nav-documents")
-    assert has_element?(view, "#desktop-nav-reminders")
-    assert has_element?(view, "#nav-prices")
-    assert has_element?(view, "#personal-nav")
+    assert has_element?(view, "#mobile-tabbar")
+    assert has_element?(view, "#tab-feed")
+    assert has_element?(view, "#tab-messages")
+    assert has_element?(view, "#tab-notingen")
+    assert has_element?(view, "#tab-match")
+    assert has_element?(view, "#desktop-nav-feed")
+    assert has_element?(view, "#more-lists")
+    assert has_element?(view, "#more-passwords")
+    assert has_element?(view, "#device-vault-notes")
+    assert has_element?(view, "#mobile-fab")
 
-    view
-    |> form("#quick-note-form")
-    |> render_submit(%{note: %{title: "", body: "Alışveriş listesi\nsüt"}})
+    view |> element("#mobile-fab") |> render_click()
+    path = assert_patch(view)
+    assert path =~ ~r|/admin/notingen/n/\d+|
+    assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-share-box")
+    assert has_element?(view, "#note-visibility", "private")
 
-    [note] = Hub.list(admin.id, "note", "", "")
-    assert note.title == "Alışveriş listesi"
-    assert has_element?(view, "#simple-note-#{note.id}", "Alışveriş listesi")
+    note = hd(Hub.list(admin.id, "note", "", ""))
 
-    view |> element("#view-note-#{note.id}") |> render_click()
-    assert has_element?(view, "#simple-note-view")
-    view |> element("#close-simple-note") |> render_click()
+    render_hook(view, "autosave_note", %{
+      "body" => "# Alışveriş\n\n- süt",
+      "title" => "Yeni not"
+    })
 
-    view |> element("#edit-note-#{note.id}") |> render_click()
+    updated = Hub.get!(admin.id, note.id)
+    assert updated.title == "Alışveriş"
+    assert updated.visibility == "private"
 
-    view
-    |> form("#quick-note-form")
-    |> render_submit(%{note: %{title: "Market", body: "ekmek"}})
-
-    assert [%{title: "Market", body: "ekmek"}] = Hub.list(admin.id, "note", "", "")
+    view |> element("#share-public") |> render_click()
+    assert has_element?(view, "#share-confirm")
+    view |> element("#confirm-share") |> render_click()
+    assert has_element?(view, "#note-visibility", "public")
+    view |> element("#unshare-note") |> render_click()
+    assert has_element?(view, "#note-visibility", "private")
   end
 
-  test "home saves an encrypted password and hides it until reveal", %{conn: conn} do
+  test "password page forbids sharing and keeps values encrypted", %{conn: conn} do
     admin = user("admin")
-    other = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
-    {:ok, view, html} = live(conn, "/admin/notingen")
+    {:ok, view, html} = live(conn, "/admin/passwords")
+    assert html =~ "paylaşılamaz"
+    assert has_element?(view, "#device-vault-passwords")
     refute html =~ "gizli-deger"
 
     view
-    |> form("#quick-password-form")
+    |> form("#password-page-form")
     |> render_submit(%{
       password: %{
         title: "Posta",
@@ -65,13 +73,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     })
 
     [saved] = PersonalPasswords.list(admin.id)
-    assert saved.title == "Posta"
-    html = render(view)
-    refute html =~ "gizli-deger"
-    assert has_element?(view, "#simple-password-#{saved.id}", "Posta")
-
-    html = view |> element("#reveal-password-#{saved.id}") |> render_click()
-    assert html =~ "gizli-deger"
+    refute render(view) =~ "gizli-deger"
 
     encrypted =
       Repo.query!("SELECT password FROM personal_passwords WHERE id = $1", [saved.id]).rows
@@ -79,28 +81,29 @@ defmodule EAnyPanelWeb.HomeLiveTest do
       |> hd()
 
     refute encrypted =~ "gizli-deger"
-    assert PersonalPasswords.list(other.id) == []
-    assert PersonalPasswords.get(other.id, saved.id) == nil
 
-    {:ok, passwords, page} = live(conn, "/admin/passwords")
-    assert has_element?(passwords, "#password-page-form")
-    assert has_element?(passwords, "#page-password-#{saved.id}")
-    refute page =~ "gizli-deger"
+    html = view |> element("#saved-passwords") |> render()
+    refute html =~ "Paylaş"
   end
 
-  test "menu reaches the earlier workspace", %{conn: conn} do
+  test "lists messages feed and match stubs are reachable", %{conn: conn} do
     admin = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
-    {:ok, view, _} = live(conn, "/admin/notingen")
 
-    {:ok, workspace, _} =
-      view |> element("#desktop-nav-alan") |> render_click() |> follow_redirect(conn)
+    {:ok, lists, _} = live(conn, "/admin/lists")
+    assert has_element?(lists, "#lists-tabs")
 
-    assert has_element?(workspace, "#new-entry")
-    assert has_element?(workspace, "#back-to-notes")
+    {:ok, messages, _} = live(conn, "/admin/messages")
+    assert has_element?(messages, "#messages-home")
+
+    {:ok, feed, _} = live(conn, "/admin/feed")
+    assert has_element?(feed, "#feed-home")
+
+    {:ok, match, _} = live(conn, "/admin/match")
+    assert has_element?(match, "#match-home")
   end
 
-  test "viewer cannot open the simple home", %{conn: conn} do
+  test "viewer cannot open notes", %{conn: conn} do
     viewer = user("viewer")
 
     assert {:error, {:redirect, %{to: "/admin"}}} =

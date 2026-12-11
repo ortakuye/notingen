@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Hub, PersonalPassword, PersonalPasswords}
+  alias EAnyPanel.{Hub, Sharing}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -11,18 +11,15 @@ defmodule EAnyPanelWeb.HomeLive do
        socket
        |> assign(
          current_scope: %{user: user},
-         page_title: "NOTINGEN",
+         page_title: "Notlar",
          query: "",
-         note_form: note_form(),
-         password_form: password_form(),
-         editing_note: nil,
-         view_note: nil,
-         revealed: MapSet.new(),
-         due_reminders: EAnyPanel.Reminders.due(user.id),
-         price_drops: EAnyPanel.Prices.drops(user.id)
+         note: nil,
+         editor_status: "",
+         import_open?: false,
+         share_confirm: nil,
+         device_count: 0
        )
-       |> load_notes()
-       |> load_passwords()}
+       |> load_notes()}
     else
       {:ok,
        socket
@@ -31,59 +28,104 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
+  def handle_params(%{"id" => id}, _uri, socket) do
+    note = Hub.get!(socket.assigns.current_user.id, id)
+
+    {:noreply,
+     socket
+     |> assign(note: note, page_title: note.title, editor_status: "")
+     |> push_event("note-editor:set", %{markdown: note.body || ""})}
+  end
+
+  def handle_params(_params, _uri, socket) do
+    {:noreply, assign(socket, note: nil, page_title: "Notlar")}
+  end
+
   def handle_event("search", %{"q" => query}, socket) do
     {:noreply, socket |> assign(:query, query) |> load_notes()}
   end
 
-  def handle_event("save_note", %{"note" => attrs}, socket) do
-    body = attrs["body"] |> to_string() |> String.trim()
-    title = note_title(attrs["title"], body)
+  def handle_event("new", _, socket) do
+    {:ok, note} =
+      Hub.save(socket.assigns.current_user.id, nil, %{
+        "kind" => "note",
+        "title" => "Yeni not",
+        "body" => "",
+        "status" => "open"
+      })
 
-    result =
-      if body == "" do
-        {:error, :empty}
-      else
-        Hub.save(socket.assigns.current_user.id, socket.assigns.editing_note, %{
-          "kind" => "note",
-          "title" => title,
-          "body" => body,
-          "status" => "open"
-        })
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("open", %{"id" => id}, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{id}")}
+  end
+
+  def handle_event("back", _, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen")}
+  end
+
+  def handle_event("autosave_note", %{"body" => body} = params, socket) do
+    note = socket.assigns.note
+
+    if note do
+      title =
+        params
+        |> Map.get("title", note.title)
+        |> note_title(body)
+
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => title,
+             "body" => body || "",
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => note.tags || ""
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(note: updated, editor_status: "Kaydedildi", page_title: updated.title)
+           |> load_notes()}
+
+        {:error, _} ->
+          {:noreply, assign(socket, editor_status: "Kaydedilemedi")}
       end
-
-    case result do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(note_form: note_form(), editing_note: nil, view_note: nil)
-         |> put_flash(:info, "Not kaydedildi.")
-         |> load_notes()}
-
-      {:error, :empty} ->
-        {:noreply, put_flash(socket, :error, "Not boş olamaz.")}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Not kaydedilemedi.")}
+    else
+      {:noreply, socket}
     end
   end
 
-  def handle_event("edit_note", %{"id" => id}, socket) do
-    note = Hub.get!(socket.assigns.current_user.id, id)
+  def handle_event("update_meta", %{"note" => attrs}, socket) do
+    note = socket.assigns.note
 
-    {:noreply,
-     assign(socket,
-       editing_note: note.id,
-       view_note: nil,
-       note_form: to_form(%{"title" => note.title, "body" => note.body || ""}, as: :note)
-     )}
+    case Hub.save(socket.assigns.current_user.id, note.id, %{
+           "kind" => "note",
+           "title" => attrs["title"] || note.title,
+           "body" => note.body || "",
+           "status" => note.status || "open",
+           "pinned" => note.pinned,
+           "tags" => attrs["tags"] || ""
+         }) do
+      {:ok, updated} ->
+        {:noreply, socket |> assign(note: updated, page_title: updated.title) |> load_notes()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+    end
   end
 
-  def handle_event("view_note", %{"id" => id}, socket) do
-    {:noreply, assign(socket, view_note: Hub.get!(socket.assigns.current_user.id, id))}
-  end
+  def handle_event("toggle_pin", %{"id" => id}, socket) do
+    {:ok, _} = Hub.toggle_pin(socket.assigns.current_user.id, id)
 
-  def handle_event("close_note", _, socket) do
-    {:noreply, assign(socket, view_note: nil, editing_note: nil, note_form: note_form())}
+    socket =
+      if socket.assigns.note && to_string(socket.assigns.note.id) == to_string(id) do
+        assign(socket, note: Hub.get!(socket.assigns.current_user.id, id))
+      else
+        socket
+      end
+
+    {:noreply, load_notes(socket)}
   end
 
   def handle_event("delete_note", %{"id" => id}, socket) do
@@ -91,51 +133,87 @@ defmodule EAnyPanelWeb.HomeLive do
 
     {:noreply,
      socket
-     |> assign(view_note: nil)
      |> put_flash(:info, "Not silindi.")
-     |> load_notes()}
+     |> push_navigate(to: ~p"/admin/notingen")}
   end
 
-  def handle_event("save_password", %{"password" => attrs}, socket) do
-    case PersonalPasswords.create(socket.assigns.current_user.id, attrs) do
-      {:ok, _} ->
+  def handle_event("toggle_import", _, socket) do
+    {:noreply, assign(socket, import_open?: !socket.assigns.import_open?)}
+  end
+
+  def handle_event("ask_share", %{"visibility" => visibility}, socket)
+      when visibility in ~w(followers public) do
+    note = socket.assigns.note
+
+    audience =
+      case visibility do
+        "public" -> "Herkese açık bağlantı (internet)"
+        "followers" -> "Yalnızca sizi takip edenler"
+      end
+
+    {:noreply,
+     assign(socket, share_confirm: %{visibility: visibility, audience: audience, id: note.id})}
+  end
+
+  def handle_event("cancel_share", _, socket), do: {:noreply, assign(socket, share_confirm: nil)}
+
+  def handle_event("confirm_share", _, socket) do
+    %{visibility: visibility, id: id} = socket.assigns.share_confirm
+
+    case Sharing.share_note!(socket.assigns.current_user, id, visibility, true) do
+      {:ok, note} ->
         {:noreply,
          socket
-         |> assign(password_form: password_form())
-         |> put_flash(:info, "Şifre kaydedildi.")
-         |> load_passwords()}
+         |> assign(note: note, share_confirm: nil)
+         |> put_flash(:info, "Paylaşım açıldı. İstediğiniz zaman geri alabilirsiniz.")
+         |> load_notes()}
 
-      {:error, changeset} ->
-        {:noreply, assign(socket, password_form: to_form(changeset, as: :password))}
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Paylaşılamadı.")}
     end
   end
 
-  def handle_event("reveal_password", %{"id" => id}, socket) do
-    case PersonalPasswords.get(socket.assigns.current_user.id, id) do
-      nil ->
-        {:noreply, socket}
-
-      record ->
-        revealed = socket.assigns.revealed
-
-        revealed =
-          if MapSet.member?(revealed, record.id) do
-            MapSet.delete(revealed, record.id)
-          else
-            MapSet.put(revealed, record.id)
-          end
-
-        {:noreply, assign(socket, revealed: revealed)}
-    end
-  end
-
-  def handle_event("delete_password", %{"id" => id}, socket) do
-    PersonalPasswords.delete(socket.assigns.current_user.id, id)
+  def handle_event("unshare", _, socket) do
+    {:ok, note} = Sharing.unshare_note!(socket.assigns.current_user, socket.assigns.note.id)
 
     {:noreply,
      socket
-     |> put_flash(:info, "Şifre silindi.")
-     |> load_passwords()}
+     |> assign(note: note)
+     |> put_flash(:info, "Paylaşım kapatıldı.")
+     |> load_notes()}
+  end
+
+  def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
+
+  def handle_event("device_vault_index", %{"count" => count}, socket) do
+    {:noreply, assign(socket, device_count: count)}
+  end
+
+  def handle_event(
+        "import_markdown",
+        %{"markdown" => %{"body" => body, "title" => title}},
+        socket
+      ) do
+    body = body |> to_string() |> String.trim()
+    title = note_title(title, body)
+
+    if body == "" do
+      {:noreply, put_flash(socket, :error, "İçe aktarılacak metin boş.")}
+    else
+      {:ok, note} =
+        Hub.save(socket.assigns.current_user.id, nil, %{
+          "kind" => "note",
+          "title" => title,
+          "body" => body,
+          "status" => "open"
+        })
+
+      {:noreply,
+       socket
+       |> assign(import_open?: false)
+       |> put_flash(:info, "Not içe aktarıldı.")
+       |> push_navigate(to: ~p"/admin/notingen/n/#{note.id}")}
+    end
   end
 
   defp load_notes(socket) do
@@ -146,29 +224,19 @@ defmodule EAnyPanelWeb.HomeLive do
     )
   end
 
-  defp load_passwords(socket) do
-    assign(socket, :passwords, PersonalPasswords.list(socket.assigns.current_user.id))
-  end
-
-  defp note_form do
-    to_form(%{"title" => "", "body" => ""}, as: :note)
-  end
-
-  defp password_form do
-    to_form(PersonalPassword.changeset(%PersonalPassword{}, %{}), as: :password)
-  end
-
   defp note_title(title, body) do
     title = title |> to_string() |> String.trim()
 
-    if title == "" do
+    if title == "" or title == "Yeni not" do
       body
+      |> to_string()
       |> String.split("\n", parts: 2)
       |> hd()
       |> String.trim()
+      |> String.replace(~r/^#+\s*/, "")
       |> String.slice(0, 80)
       |> case do
-        "" -> "Not"
+        "" -> "Yeni not"
         value -> value
       end
     else
@@ -178,236 +246,287 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} hub={true}>
-      <div class="min-h-screen md:flex md:items-start">
-        <EAnyPanelWeb.PersonalNav.desktop_nav current="notingen" />
-        <div id="notingen-home" class="mx-auto min-w-0 max-w-5xl flex-1 px-4 py-6 pb-24">
-          <EAnyPanelWeb.PersonalNav.personal_nav current="notingen" />
-          <header class="mb-5">
-            <h1 class="text-3xl font-bold">NOTINGEN</h1>
-            <p class="mt-1 text-sm opacity-70">
-              Not yazın veya şifre ekleyin. Menü diğer işlere gider.
-            </p>
-          </header>
-
-          <section
-            :if={@due_reminders != []}
-            id="hub-due-reminders"
-            class="mb-4 rounded-xl border border-warning/40 bg-base-100 p-4"
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="notingen"
+      title={@page_title}
+      show_fab={is_nil(@note)}
+      fab_event="new"
+      fab_label="Yeni not"
+    >
+      <:actions>
+        <%= if @note do %>
+          <button id="back-notes" type="button" class="btn btn-ghost btn-sm" phx-click="back">
+            Liste
+          </button>
+          <button
+            id={"pin-note-#{@note.id}"}
+            type="button"
+            class="btn btn-outline btn-sm"
+            phx-click="toggle_pin"
+            phx-value-id={@note.id}
           >
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-semibold">Vadesi gelenler</h2>
-              <.link navigate={~p"/admin/reminders"} class="link text-sm">Anımsatıcılar</.link>
-            </div>
-            <ul class="mt-2 grid gap-1 text-sm">
-              <li :for={reminder <- @due_reminders}>{reminder.title}</li>
-            </ul>
-          </section>
-
-          <section
-            :if={@price_drops != []}
-            id="hub-price-drops"
-            class="mb-4 rounded-xl border border-success/40 bg-base-100 p-4"
+            {if @note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
+          </button>
+          <button
+            id={"delete-note-#{@note.id}"}
+            type="button"
+            class="btn btn-ghost btn-sm text-error"
+            phx-click="delete_note"
+            phx-value-id={@note.id}
+            data-confirm="Bu not silinsin mi?"
           >
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-semibold">Fiyatı düşenler</h2>
-              <.link navigate={~p"/admin/prices"} class="link text-sm">Fiyat takibi</.link>
+            Sil
+          </button>
+        <% else %>
+          <button
+            id="toggle-import"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            phx-click="toggle_import"
+          >
+            İçe aktar
+          </button>
+          <.link
+            navigate={~p"/admin/notingen/alan"}
+            class="btn btn-ghost btn-sm hidden md:inline-flex"
+          >
+            Eski alan
+          </.link>
+        <% end %>
+      </:actions>
+
+      <%= if @note do %>
+        <section id="note-editor-page" class="grid gap-3">
+          <.form
+            for={to_form(%{"title" => @note.title, "tags" => @note.tags || ""}, as: :note)}
+            id="note-meta-form"
+            phx-change="update_meta"
+            phx-submit="update_meta"
+            class="grid gap-2"
+          >
+            <.input name="note[title]" value={@note.title} label="Başlık" />
+            <.input
+              name="note[tags]"
+              value={@note.tags || ""}
+              label="Etiketler"
+              placeholder="iş, kişisel"
+            />
+          </.form>
+          <div class="flex items-center justify-between text-xs opacity-70">
+            <span>Otomatik kaydedilir · Markdown olarak saklanır</span>
+            <span id="editor-status" data-editor-status>{@editor_status}</span>
+          </div>
+          <div class="note-editor-wrap relative">
+            <div
+              id={"note-editor-#{@note.id}"}
+              phx-hook="NoteEditor"
+              phx-update="ignore"
+              data-markdown={@note.body || ""}
+              data-title={@note.title}
+              class="note-editor-host"
+            >
             </div>
-            <ul class="mt-2 grid gap-1 text-sm">
-              <li :for={product <- @price_drops}>{product.title}</li>
-            </ul>
-          </section>
-
-          <div class="grid gap-4 lg:grid-cols-2">
-            <section id="quick-note" class="rounded-xl border border-base-300 bg-base-100 p-4">
-              <h2 class="text-lg font-semibold">Not</h2>
-              <.form
-                for={@note_form}
-                id="quick-note-form"
-                phx-submit="save_note"
-                class="mt-3 grid gap-3"
-              >
-                <.input field={@note_form[:title]} label="Başlık" placeholder="İsteğe bağlı" />
-                <.input
-                  field={@note_form[:body]}
-                  type="textarea"
-                  label="Not"
-                  rows="6"
-                  placeholder="Yazmaya başlayın"
-                  required
-                />
-                <div class="flex flex-wrap gap-2">
-                  <button id="save-quick-note" type="submit" class="btn btn-primary">
-                    {if @editing_note, do: "Notu güncelle", else: "Notu kaydet"}
-                  </button>
-                  <button
-                    :if={@editing_note}
-                    id="cancel-note-edit"
-                    type="button"
-                    class="btn btn-ghost"
-                    phx-click="close_note"
-                  >
-                    Vazgeç
-                  </button>
-                </div>
-              </.form>
-            </section>
-
-            <section id="quick-password" class="rounded-xl border border-base-300 bg-base-100 p-4">
-              <h2 class="text-lg font-semibold">Şifre</h2>
-              <.form
-                for={@password_form}
-                id="quick-password-form"
-                phx-submit="save_password"
-                class="mt-3 grid gap-3"
-              >
-                <.input
-                  field={@password_form[:title]}
-                  label="Ad"
-                  placeholder="Örn. E-posta"
-                  required
-                />
-                <.input field={@password_form[:username]} label="Kullanıcı adı" />
-                <.input field={@password_form[:password]} type="password" label="Şifre" required />
-                <.input field={@password_form[:url]} type="url" label="Site" placeholder="https://" />
-                <button id="save-quick-password" type="submit" class="btn btn-primary w-fit">
-                  Şifreyi kaydet
-                </button>
-              </.form>
-            </section>
+            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
 
-          <section class="mt-6">
-            <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-              <h2 class="text-lg font-semibold">Notlarım</h2>
-              <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search">
-                <.input name="q" value={@query} label="Notlarda ara" phx-debounce="250" />
-              </.form>
-            </div>
-            <div id="simple-notes" class="grid gap-3">
-              <p :if={@notes == []} id="simple-notes-empty" class="text-sm opacity-60">
-                Henüz not yok.
-              </p>
-              <article
-                :for={note <- @notes}
-                id={"simple-note-#{note.id}"}
-                class="rounded-xl border border-base-300 bg-base-100 p-4"
+          <section id="note-share-box" class="rounded-xl border border-base-300 bg-base-100 p-4">
+            <p class="text-sm font-semibold">Paylaşım</p>
+            <p class="mt-1 text-xs opacity-70">
+              Varsayılan: gizli. Paylaşım yalnızca siz onaylarsanız açılır.
+            </p>
+            <p class="mt-2 text-sm">
+              Durum:
+              <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
+            </p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                id="share-followers"
+                type="button"
+                class="btn btn-sm btn-outline"
+                phx-click="ask_share"
+                phx-value-visibility="followers"
               >
+                Takipçilerle paylaş
+              </button>
+              <button
+                id="share-public"
+                type="button"
+                class="btn btn-sm btn-outline"
+                phx-click="ask_share"
+                phx-value-visibility="public"
+              >
+                Herkese açık yap
+              </button>
+              <button
+                :if={@note.visibility != "private"}
+                id="unshare-note"
+                type="button"
+                class="btn btn-sm btn-ghost"
+                phx-click="unshare"
+              >
+                Paylaşımı kapat
+              </button>
+            </div>
+            <div
+              :if={@share_confirm}
+              id="share-confirm"
+              class="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3"
+            >
+              <p class="text-sm">
+                Bu notu şununla paylaşmak üzeresiniz: <strong>{@share_confirm.audience}</strong>
+              </p>
+              <div class="mt-2 flex gap-2">
                 <button
-                  id={"view-note-#{note.id}"}
+                  id="confirm-share"
                   type="button"
-                  class="text-left font-semibold"
-                  phx-click="view_note"
-                  phx-value-id={note.id}
+                  class="btn btn-sm btn-primary"
+                  phx-click="confirm_share"
                 >
-                  {note.title}
+                  Onayla ve paylaş
                 </button>
-                <p class="mt-2 line-clamp-3 whitespace-pre-wrap text-sm opacity-80">{note.body}</p>
-                <div class="mt-3 flex gap-2">
-                  <button
-                    id={"edit-note-#{note.id}"}
-                    type="button"
-                    class="btn btn-sm btn-outline"
-                    phx-click="edit_note"
-                    phx-value-id={note.id}
-                  >
-                    Düzenle
-                  </button>
-                  <button
-                    id={"delete-note-#{note.id}"}
-                    type="button"
-                    class="btn btn-sm btn-ghost text-error"
-                    phx-click="delete_note"
-                    phx-value-id={note.id}
-                    data-confirm="Bu not silinsin mi?"
-                  >
-                    Sil
-                  </button>
-                </div>
-              </article>
+                <button
+                  id="cancel-share"
+                  type="button"
+                  class="btn btn-sm btn-ghost"
+                  phx-click="cancel_share"
+                >
+                  Vazgeç
+                </button>
+              </div>
             </div>
           </section>
+        </section>
+      <% else %>
+        <section id="notes-home" class="grid gap-4">
+          <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search" class="max-w-md">
+            <.input name="q" value={@query} label="Notlarda ara" phx-debounce="250" />
+          </.form>
 
-          <section class="mt-6">
-            <h2 class="mb-3 text-lg font-semibold">Şifrelerim</h2>
-            <div id="simple-passwords" class="grid gap-3">
-              <p :if={@passwords == []} id="simple-passwords-empty" class="text-sm opacity-60">
-                Henüz şifre yok.
-              </p>
-              <article
-                :for={item <- @passwords}
-                id={"simple-password-#{item.id}"}
-                class="rounded-xl border border-base-300 bg-base-100 p-4"
+          <section
+            id="device-vault-notes"
+            phx-hook="DeviceVault"
+            phx-update="ignore"
+            data-kind="note"
+            class="rounded-xl border border-warning/40 bg-base-100 p-4"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-semibold">🔒 Sadece bu cihazda</p>
+                <p class="mt-1 text-xs opacity-70">
+                  Bu notlar tarayıcınızda şifreli saklanır. Sunucu düz metni asla almaz.
+                  Tarayıcı verisini silerseniz ve yedeğiniz yoksa kaybolur.
+                </p>
+              </div>
+            </div>
+            <div data-vault-locked class="mt-3">
+              <form
+                data-vault-unlock
+                id="device-vault-unlock"
+                class="grid gap-2 sm:grid-cols-[1fr_auto]"
               >
-                <p class="font-semibold">{item.title}</p>
-                <p :if={item.username not in [nil, ""]} class="mt-1 text-sm opacity-80">
-                  {item.username}
-                </p>
-                <p class="mt-1 font-mono text-sm">
-                  {if MapSet.member?(@revealed, item.id), do: item.password, else: "••••••••"}
-                </p>
-                <a
-                  :if={item.url}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="link mt-1 block break-all text-sm"
-                >
-                  {item.url}
-                </a>
-                <div class="mt-3 flex gap-2">
-                  <button
-                    id={"reveal-password-#{item.id}"}
-                    type="button"
-                    class="btn btn-sm btn-outline"
-                    phx-click="reveal_password"
-                    phx-value-id={item.id}
-                  >
-                    {if MapSet.member?(@revealed, item.id), do: "Gizle", else: "Göster"}
+                <input
+                  class="input input-bordered w-full"
+                  type="password"
+                  name="passphrase"
+                  placeholder="Cihaz parolası"
+                  required
+                  autocomplete="off"
+                />
+                <button class="btn btn-outline" type="submit">Cihaz kasasını aç</button>
+              </form>
+            </div>
+            <div data-vault-open hidden class="mt-3 grid gap-3">
+              <div class="grid gap-2">
+                <input class="input input-bordered w-full" name="local_title" placeholder="Başlık" />
+                <textarea
+                  class="textarea textarea-bordered w-full"
+                  name="local_body"
+                  rows="4"
+                  placeholder="Yalnızca bu telefonda/bilgisayarda kalacak not"
+                ></textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-primary btn-sm" data-vault-add>
+                    Cihaza kaydet
                   </button>
-                  <button
-                    id={"delete-password-#{item.id}"}
-                    type="button"
-                    class="btn btn-sm btn-ghost text-error"
-                    phx-click="delete_password"
-                    phx-value-id={item.id}
-                    data-confirm="Bu şifre silinsin mi?"
-                  >
-                    Sil
+                  <button type="button" class="btn btn-ghost btn-sm" data-vault-export>
+                    Şifreli yedek indir
                   </button>
                 </div>
-              </article>
+              </div>
+              <div data-vault-list id="device-vault-list" class="grid gap-2"></div>
+              <div data-local-reader hidden class="rounded-lg border border-base-300 p-3">
+                <p data-local-title class="font-semibold"></p>
+                <pre data-local-body class="mt-2 whitespace-pre-wrap text-sm"></pre>
+              </div>
             </div>
           </section>
 
           <div
-            :if={@view_note}
-            id="simple-note-view"
-            class="hub-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Notu oku"
+            :if={@import_open?}
+            id="markdown-import-box"
+            class="rounded-xl border border-base-300 bg-base-100 p-4"
           >
-            <section class="hub-dialog-box">
-              <div class="mb-4 flex justify-between gap-3">
-                <h2 class="text-xl font-bold break-words">{@view_note.title}</h2>
+            <.form
+              for={to_form(%{"title" => "", "body" => ""}, as: :markdown)}
+              id="markdown-import-form"
+              phx-submit="import_markdown"
+              class="grid gap-3"
+            >
+              <.input name="markdown[title]" label="Başlık" placeholder="İsteğe bağlı" />
+              <.input
+                name="markdown[body]"
+                type="textarea"
+                label="Markdown"
+                rows="8"
+                placeholder="# Başlık"
+                required
+              />
+              <button type="submit" class="btn btn-primary w-fit">Not olarak aktar</button>
+            </.form>
+          </div>
+
+          <div id="simple-notes" class="grid gap-3">
+            <p :if={@notes == []} id="simple-notes-empty" class="text-sm opacity-60">
+              Henüz not yok. + ile yazmaya başlayın.
+            </p>
+            <article
+              :for={note <- @notes}
+              id={"simple-note-#{note.id}"}
+              class="rounded-xl border border-base-300 bg-base-100 p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
                 <button
-                  id="close-simple-note"
                   type="button"
-                  class="btn btn-outline"
-                  phx-click="close_note"
+                  id={"open-note-#{note.id}"}
+                  class="min-w-0 flex-1 text-left"
+                  phx-click="open"
+                  phx-value-id={note.id}
                 >
-                  Kapat
+                  <p class="font-semibold">
+                    <span :if={note.pinned} class="text-primary">📌 </span>{note.title}
+                  </p>
+                  <p class="mt-1 line-clamp-2 whitespace-pre-wrap text-sm opacity-70">
+                    {note.body}
+                  </p>
+                  <p :if={note.tags not in [nil, ""]} class="mt-2 text-xs opacity-60">{note.tags}</p>
+                </button>
+                <button
+                  id={"list-pin-#{note.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  phx-click="toggle_pin"
+                  phx-value-id={note.id}
+                >
+                  {if note.pinned, do: "Sabit", else: "Sabitle"}
                 </button>
               </div>
-              <div id="hub-note-body" class="prose max-w-none overflow-x-auto">
-                {raw(EAnyPanel.Documents.render_body("markdown", @view_note.body || ""))}
-              </div>
-            </section>
+            </article>
           </div>
-        </div>
-      </div>
-    </Layouts.app>
+        </section>
+      <% end %>
+    </EAnyPanelWeb.MobileShell.shell>
     """
   end
 end
