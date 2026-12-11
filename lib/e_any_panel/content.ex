@@ -168,7 +168,27 @@ defmodule EAnyPanel.Content do
 
   def toggle_block(user_id, id) do
     block = get_block!(user_id, id)
-    update_block(user_id, id, %{"checked" => !block.checked})
+    checked? = !block.checked
+
+    result = update_block(user_id, id, %{"checked" => checked?})
+
+    _ =
+      cond do
+        block.type == "todo" and checked? and block.legacy_table == "reminders" and block.legacy_id ->
+          EAnyPanel.Reminders.mark_done(user_id, block.legacy_id)
+
+        block.type == "todo" and checked? ->
+          case Map.get(block.attrs || %{}, "reminder_id") do
+            id when is_integer(id) -> EAnyPanel.Reminders.mark_done(user_id, id)
+            id when is_binary(id) -> EAnyPanel.Reminders.mark_done(user_id, id)
+            _ -> :ok
+          end
+
+        true ->
+          :ok
+      end
+
+    result
   end
 
   def delete_block(user_id, id) do
@@ -277,10 +297,32 @@ defmodule EAnyPanel.Content do
   def add_todo(user_id, title, due_at \\ nil, body \\ "") do
     {:ok, page} = ensure_collection_page(user_id, "Yapılacaklar", "yapilacaklar")
 
+    # Dual-write legacy reminders so Reminders.Scheduler still notifies after
+    # the shopping/reminders LiveViews were folded into NOTINGEN.
+    reminder_id =
+      if due_at do
+        case EAnyPanel.Reminders.create(user_id, %{
+               "title" => title,
+               "body" => body,
+               "due_at" => due_at,
+               "recurrence" => "none"
+             }) do
+          {:ok, rem} -> rem.id
+          _ -> nil
+        end
+      end
+
     insert_block(user_id, page.id, %{
       "type" => "todo",
-      "attrs" => %{"text" => title, "body" => body, "recurrence" => "none"},
-      "due_at" => due_at
+      "attrs" => %{
+        "text" => title,
+        "body" => body,
+        "recurrence" => "none",
+        "reminder_id" => reminder_id
+      },
+      "due_at" => due_at,
+      "legacy_table" => if(reminder_id, do: "reminders", else: nil),
+      "legacy_id" => reminder_id
     })
   end
 

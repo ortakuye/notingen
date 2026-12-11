@@ -12,3 +12,5 @@ Personal toolkit UI folded into mobile-first NOTINGEN. Source tables kept; Conte
 | `/admin/notingen/alan` HubLive | removed UI → `/admin/notingen` |
 | Passwords / auth / vault | **untouched** |
 | Api tokens / profile / feed / messages / match / approvals | kept |
+| Hub activity / OneNote import UI (`alan`) | **UI kaldırıldı** — `NotingenBridge` + `mix notingen.onenote_probe` duruyor; aktivite/OneNote UI yeniden istenirse Next |
+| Reminder / price schedulers | Hâlâ legacy tablolarda; NOTINGEN todo ekleme dual-write `reminders` (bildirim kırılmasın) |
