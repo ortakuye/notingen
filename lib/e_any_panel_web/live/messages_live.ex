@@ -17,12 +17,13 @@ defmodule EAnyPanelWeb.MessagesLive do
        current_scope: %{user: user},
        page_title: "Mesajlar",
        conversation: nil,
-       messages: [],
        peers: [],
        peer_query: "",
        composer: "",
        presence: %{},
        last_latency_ms: nil,
+       peer_last_read_at: nil,
+       peer_typing?: false,
        pending: %{}
      )
      |> stream(:messages, [])
@@ -33,6 +34,7 @@ defmodule EAnyPanelWeb.MessagesLive do
     user_id = socket.assigns.current_user.id
     conversation = Messaging.get_conversation!(user_id, id)
     messages = Messaging.list_messages(user_id, conversation.id)
+    peer_read = Messaging.peer_last_read_at(conversation, user_id)
 
     if connected?(socket) do
       Phoenix.PubSub.subscribe(EAnyPanel.PubSub, Messaging.topic(conversation.id))
@@ -40,7 +42,8 @@ defmodule EAnyPanelWeb.MessagesLive do
       {:ok, _} =
         Presence.track(self(), Messaging.topic(conversation.id), user_id, %{
           email: socket.assigns.current_user.email,
-          online_at: System.system_time(:second)
+          online_at: System.system_time(:second),
+          typing: false
         })
     end
 
@@ -51,14 +54,22 @@ defmodule EAnyPanelWeb.MessagesLive do
      |> assign(
        conversation: conversation,
        page_title: conversation.title_display,
-       presence: Presence.list(Messaging.topic(conversation.id))
+       presence: presence_map(conversation.id),
+       peer_last_read_at: peer_read,
+       peer_typing?: false
      )
      |> stream(:messages, messages, reset: true)
      |> refresh_inbox()}
   end
 
   def handle_params(_params, _uri, socket) do
-    {:noreply, assign(socket, conversation: nil, page_title: "Mesajlar")}
+    {:noreply,
+     assign(socket,
+       conversation: nil,
+       page_title: "Mesajlar",
+       peer_last_read_at: nil,
+       peer_typing?: false
+     )}
   end
 
   def handle_event("search_peers", %{"q" => q}, socket) do
@@ -88,7 +99,13 @@ defmodule EAnyPanelWeb.MessagesLive do
   end
 
   def handle_event("composer", %{"body" => body}, socket) do
-    {:noreply, assign(socket, composer: body)}
+    socket = assign(socket, composer: body)
+    socket = maybe_set_typing(socket, String.trim(to_string(body || "")) != "")
+    {:noreply, socket}
+  end
+
+  def handle_event("typing_stop", _, socket) do
+    {:noreply, maybe_set_typing(socket, false)}
   end
 
   def handle_event("send", params, socket) do
@@ -112,6 +129,7 @@ defmodule EAnyPanelWeb.MessagesLive do
 
       {:noreply,
        socket
+       |> maybe_set_typing(false)
        |> assign(composer: "", pending: Map.put(socket.assigns.pending, client_id, started))
        |> stream_insert(:messages, optimistic)
        |> push_event("msg:clear_composer", %{})}
@@ -160,27 +178,50 @@ defmodule EAnyPanelWeb.MessagesLive do
   end
 
   def handle_info({:new_message, payload}, socket) do
-    message = payload.message
+    message = normalize_message(payload[:message] || payload["message"])
     client_id = payload[:client_id] || payload["client_id"]
+    me = socket.assigns.current_user.id
 
     socket =
-      if client_id && Map.has_key?(socket.assigns.pending, client_id) do
-        socket
-      else
-        if message.user_id == socket.assigns.current_user.id and client_id do
+      cond do
+        client_id && Map.has_key?(socket.assigns.pending, client_id) ->
+          socket
+
+        message && message.user_id == me && client_id ->
           socket
           |> stream_delete(:messages, %{id: client_id})
           |> stream_insert(:messages, message)
-        else
+
+        message && socket.assigns.conversation ->
           stream_insert(socket, :messages, message)
-        end
+
+        true ->
+          socket
       end
 
-    if socket.assigns.conversation do
-      Messaging.mark_read(socket.assigns.current_user.id, socket.assigns.conversation.id)
+    if socket.assigns.conversation && message && message.user_id != me do
+      Messaging.mark_read(me, socket.assigns.conversation.id)
     end
 
     {:noreply, refresh_inbox(socket)}
+  end
+
+  def handle_info({:read_receipt, payload}, socket) do
+    peer_id = payload[:user_id] || payload["user_id"]
+    read_at = payload[:last_read_at] || payload["last_read_at"]
+    me = socket.assigns.current_user.id
+
+    if peer_id && peer_id != me && socket.assigns.conversation do
+      messages =
+        Messaging.list_messages(me, socket.assigns.conversation.id)
+
+      {:noreply,
+       socket
+       |> assign(peer_last_read_at: read_at)
+       |> stream(:messages, messages, reset: true)}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_info({:inbox_update, _payload}, socket) do
@@ -191,7 +232,13 @@ defmodule EAnyPanelWeb.MessagesLive do
     conv = socket.assigns.conversation
 
     if conv do
-      {:noreply, assign(socket, presence: Presence.list(Messaging.topic(conv.id)))}
+      presence = presence_map(conv.id)
+
+      {:noreply,
+       assign(socket,
+         presence: presence,
+         peer_typing?: peer_typing?(presence, socket.assigns.current_user.id)
+       )}
     else
       {:noreply, socket}
     end
@@ -202,6 +249,46 @@ defmodule EAnyPanelWeb.MessagesLive do
     unread = Enum.reduce(conversations, 0, &(&1.unread_count + &2))
     assign(socket, conversations: conversations, unread: unread)
   end
+
+  defp presence_map(conversation_id) do
+    Presence.list(Messaging.topic(conversation_id))
+  end
+
+  defp maybe_set_typing(socket, typing?) do
+    conv = socket.assigns.conversation
+    user_id = socket.assigns.current_user.id
+
+    if conv && connected?(socket) do
+      Presence.update(self(), Messaging.topic(conv.id), user_id, fn meta ->
+        Map.put(meta, :typing, typing?)
+      end)
+    end
+
+    socket
+  end
+
+  defp peer_typing?(presence, self_id) do
+    presence
+    |> Enum.any?(fn {key, %{metas: metas}} ->
+      to_string(key) != to_string(self_id) and Enum.any?(metas, &Map.get(&1, :typing))
+    end)
+  end
+
+  defp normalize_message(%Messaging.Message{} = m), do: m
+
+  defp normalize_message(%{} = m) do
+    %{
+      id: m[:id] || m["id"],
+      body: m[:body] || m["body"],
+      user_id: m[:user_id] || m["user_id"],
+      client_id: m[:client_id] || m["client_id"],
+      pending: m[:pending] || m["pending"] || false,
+      user_email: m[:user_email] || m["user_email"],
+      inserted_at: m[:inserted_at] || m["inserted_at"]
+    }
+  end
+
+  defp normalize_message(_), do: nil
 
   def render(assigns) do
     ~H"""
@@ -219,8 +306,9 @@ defmodule EAnyPanelWeb.MessagesLive do
           class="chat-thread flex flex-col"
           phx-hook="ChatThread"
           data-conversation-id={@conversation.id}
+          data-last-latency-ms={@last_latency_ms}
         >
-          <div class="mb-2 flex items-center justify-between gap-2">
+          <header id="chat-header" class="chat-header mb-2 flex items-center justify-between gap-2">
             <button
               id="chat-back"
               type="button"
@@ -232,10 +320,10 @@ defmodule EAnyPanelWeb.MessagesLive do
             <div class="min-w-0 text-right">
               <p class="truncate text-sm font-semibold">{@conversation.title_display}</p>
               <p id="chat-presence" class="text-xs opacity-60">
-                {presence_label(@presence, @current_user.id)}
+                {presence_label(@presence, @peer_typing?, @current_user.id)}
               </p>
             </div>
-          </div>
+          </header>
 
           <div
             id="chat-messages"
@@ -256,11 +344,20 @@ defmodule EAnyPanelWeb.MessagesLive do
                 msg_mine?(msg, @current_user.id) && "is-mine",
                 Map.get(msg, :pending) && "is-pending"
               ]}
+              data-receipt={receipt_state(msg, @current_user.id, @peer_last_read_at)}
             >
               <div class="chat-bubble">
                 <p class="whitespace-pre-wrap break-words text-sm">{msg.body}</p>
-                <p class="mt-1 text-[10px] opacity-60">
-                  {if Map.get(msg, :pending), do: "…", else: time_label(msg)}
+                <p class="chat-meta mt-1 flex items-center justify-end gap-1 text-[10px] opacity-60">
+                  <span>{if Map.get(msg, :pending), do: "…", else: time_label(msg)}</span>
+                  <span
+                    :if={msg_mine?(msg, @current_user.id)}
+                    id={"receipt-#{msg.id}"}
+                    class="chat-receipt"
+                    aria-label={receipt_label(msg, @current_user.id, @peer_last_read_at)}
+                  >
+                    {receipt_ticks(msg, @current_user.id, @peer_last_read_at)}
+                  </span>
                 </p>
               </div>
             </div>
@@ -283,6 +380,7 @@ defmodule EAnyPanelWeb.MessagesLive do
               placeholder="Mesaj"
               class="input input-bordered min-h-11 flex-1"
               aria-label="Mesaj"
+              phx-debounce="120"
             />
             <button
               id="chat-send"
@@ -360,12 +458,45 @@ defmodule EAnyPanelWeb.MessagesLive do
   defp time_label(%{inserted_at: %DateTime{} = dt}), do: Calendar.strftime(dt, "%H:%M")
   defp time_label(_), do: ""
 
-  defp presence_label(presence, self_id) do
-    others =
-      presence
-      |> Map.keys()
-      |> Enum.reject(&(to_string(&1) == to_string(self_id)))
+  defp receipt_state(msg, me, peer_read) do
+    cond do
+      not msg_mine?(msg, me) -> "none"
+      Map.get(msg, :pending) -> "pending"
+      Messaging.message_seen?(msg, peer_read) -> "seen"
+      true -> "sent"
+    end
+  end
 
-    if others == [], do: "çevrimdışı", else: "çevrimiçi"
+  defp receipt_ticks(msg, me, peer_read) do
+    case receipt_state(msg, me, peer_read) do
+      "pending" -> "·"
+      "seen" -> "✓✓"
+      "sent" -> "✓"
+      _ -> ""
+    end
+  end
+
+  defp receipt_label(msg, me, peer_read) do
+    case receipt_state(msg, me, peer_read) do
+      "pending" -> "gönderiliyor"
+      "seen" -> "görüldü"
+      "sent" -> "iletildi"
+      _ -> ""
+    end
+  end
+
+  defp presence_label(presence, typing?, self_id) do
+    cond do
+      typing? -> "yazıyor…"
+      online?(presence, self_id) -> "çevrimiçi"
+      true -> "çevrimdışı"
+    end
+  end
+
+  defp online?(presence, self_id) do
+    presence
+    |> Map.keys()
+    |> Enum.reject(&(to_string(&1) == to_string(self_id)))
+    |> Enum.any?()
   end
 end

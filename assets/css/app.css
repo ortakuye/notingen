@@ -584,6 +584,24 @@ body {
   opacity: 0.7;
 }
 
+.chat-receipt {
+  letter-spacing: -0.08em;
+  font-weight: 600;
+}
+
+.chat-bubble-row[data-receipt="seen"] .chat-receipt {
+  color: color-mix(in oklab, var(--color-primary) 70%, var(--color-base-content));
+}
+
+.chat-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  backdrop-filter: blur(6px);
+  padding-top: 0.15rem;
+}
+
 .chat-composer {
   position: sticky;
   bottom: calc(4.5rem + env(safe-area-inset-bottom));
