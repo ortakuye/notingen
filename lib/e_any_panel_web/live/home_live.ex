@@ -638,7 +638,7 @@ defmodule EAnyPanelWeb.HomeLive do
                     <span :if={note.pinned} class="text-primary">📌 </span>{note.title}
                   </p>
                   <p class="mt-1 line-clamp-2 whitespace-pre-wrap text-sm opacity-70">
-                    {note.body}
+                    {note.body |> to_string() |> String.replace("\n", " ") |> String.slice(0, 140)}
                   </p>
                   <p :if={note.tags not in [nil, ""]} class="mt-2 text-xs opacity-60">{note.tags}</p>
                 </button>

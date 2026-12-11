@@ -22,10 +22,10 @@ defmodule EAnyPanelWeb.MobileShell do
   def shell(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
-      <div class="min-h-screen md:flex md:items-start">
+      <div class="min-h-screen overflow-x-hidden md:flex md:items-start">
         <.desktop_nav current={@current} unread={@unread} />
         <div class={[
-          "mx-auto min-w-0 max-w-5xl flex-1 px-4 pt-4",
+          "mx-auto min-w-0 max-w-5xl flex-1 overflow-x-hidden px-4 pt-4",
           "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
         ]}>
           <header class="mb-4 flex flex-wrap items-center justify-between gap-3">

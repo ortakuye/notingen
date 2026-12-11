@@ -25,43 +25,46 @@ defmodule EAnyPanelWeb.SessionLive do
   @impl true
   def render(%{live_action: :new} = assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="mx-auto max-w-md">
-        <h1 class="text-2xl font-semibold mb-6">Sign in to e-any panel</h1>
+    <Layouts.app flash={@flash} hub={true}>
+      <div class="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-8">
+        <p class="text-sm font-semibold text-primary">NOTINGEN</p>
+        <h1 class="mt-1 text-2xl font-bold">Giriş</h1>
+        <p class="mt-1 text-sm opacity-70">e-any paneline bağlanın.</p>
 
         <%= if @setup_needed? do %>
-          <div class="alert alert-warning mb-4">
-            <span>First-time setup: create an admin with</span>
-            <code class="ml-2">mix e_any_panel.create_admin you@e-any.online password</code>
+          <div class="alert alert-warning mt-4">
+            <span>İlk kurulum: yönetici oluşturun.</span>
           </div>
         <% end %>
 
-        <.form for={@form} id="login-form" phx-submit="login">
+        <.form for={@form} id="login-form" phx-submit="login" class="mt-6 grid gap-3">
           <.input
             field={@form[:email]}
             type="email"
-            label="Email"
+            label="E-posta"
             required
             autocomplete="username"
             autocapitalize="off"
             autocorrect="off"
             spellcheck="false"
             inputmode="email"
+            class="input input-bordered w-full min-h-11"
           />
           <.input
             field={@form[:password]}
             type="password"
-            label="Password"
+            label="Şifre"
             required
             autocomplete="current-password"
+            class="input input-bordered w-full min-h-11"
           />
-          <div class="mt-4">
-            <button type="submit" class="btn btn-primary">Login</button>
-          </div>
+          <button type="submit" id="login-submit" class="btn btn-primary min-h-11 w-full">
+            Giriş yap
+          </button>
         </.form>
 
         <%= if @error do %>
-          <p class="mt-2 text-error">{@error}</p>
+          <p id="login-error" class="mt-3 text-error">{@error}</p>
         <% end %>
       </div>
     </Layouts.app>
@@ -72,21 +75,26 @@ defmodule EAnyPanelWeb.SessionLive do
     assigns = assign(assigns, :totp_form, to_form(%{"code" => ""}))
 
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="mx-auto max-w-md">
-        <h1 class="text-2xl font-semibold mb-6">Two-factor verification</h1>
-        <p>Enter the TOTP code from your authenticator app.</p>
+    <Layouts.app flash={@flash} hub={true}>
+      <div class="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-8">
+        <h1 class="text-2xl font-bold">Doğrulama</h1>
+        <p class="mt-1 text-sm opacity-70">Authenticator uygulamasındaki kodu girin.</p>
 
-        <.form for={@totp_form} id="totp-form" phx-submit="verify_totp">
-          <.input field={@totp_form[:code]} type="text" label="TOTP Code" required />
+        <.form for={@totp_form} id="totp-form" phx-submit="verify_totp" class="mt-6 grid gap-3">
+          <.input
+            field={@totp_form[:code]}
+            type="text"
+            label="Kod"
+            required
+            inputmode="numeric"
+            class="input input-bordered w-full min-h-11"
+          />
           <input type="hidden" name="token" value={@token} />
-          <div class="mt-4">
-            <button type="submit" class="btn btn-primary">Verify</button>
-          </div>
+          <button type="submit" class="btn btn-primary min-h-11 w-full">Doğrula</button>
         </.form>
 
         <%= if @error do %>
-          <p class="mt-2 text-error">{@error}</p>
+          <p class="mt-3 text-error">{@error}</p>
         <% end %>
       </div>
     </Layouts.app>
@@ -133,7 +141,7 @@ defmodule EAnyPanelWeb.SessionLive do
 
         form = to_form(%{"email" => email, "password" => ""})
 
-        {:noreply, assign(socket, form: form, error: "Invalid email or password")}
+        {:noreply, assign(socket, form: form, error: "E-posta veya şifre hatalı")}
     end
   end
 
