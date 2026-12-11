@@ -37,7 +37,7 @@ Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı
 `/admin/links/save` başlık ve açıklamayı Open Graph / `<title>` / description meta üzerinden okur. PWA `share_target` bu adrese GET ile gelir. Sayfadaki yer imi düğmesi aynı adresi açar.
 
 ### Anımsatıcılar
-Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Açık olanlar sayfada listelenir. `EAnyPanel.Reminders.Scheduler` GenServer’ı vadesi geleni `reminders:<user_id>` PubSub konusuyla bildirir ve `notified_at` yazar. E-posta ve web push yok. `REMINDER_WEBHOOK_URL` doluysa `{id,title,due_at}` JSON POST edilir; bu, sonraki e-posta/push bağının yeridir.
+Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Formdaki saat Türkiye saatidir (UTC+3) ve UTC olarak saklanır. Açık olanlar sayfada listelenir. `EAnyPanel.Reminders.Scheduler` GenServer’ı vadesi geleni `reminders:<user_id>` PubSub konusuyla bildirir ve `notified_at` yazar. E-posta ve web push yok. `REMINDER_WEBHOOK_URL` doluysa `{id,title,due_at}` JSON POST edilir; bu, sonraki e-posta/push bağının yeridir.
 
 ### Alışveriş
 Birden fazla liste, adet (metin) ve işaret.

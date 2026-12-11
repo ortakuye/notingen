@@ -172,7 +172,7 @@ defmodule EAnyPanelWeb.PricesLive do
           </thead>
           <tbody>
             <tr :for={snapshot <- @history}>
-              <td>{Calendar.strftime(snapshot.fetched_at, "%Y-%m-%d %H:%M")}</td>
+              <td>{EAnyPanel.LocalTime.format(snapshot.fetched_at)} Türkiye</td>
               <td>{money(snapshot.amount)} {snapshot.currency}</td>
               <td>{snapshot.source}</td>
             </tr>

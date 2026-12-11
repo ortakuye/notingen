@@ -66,12 +66,13 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     user_id = conn.assigns.current_user_id
     {:ok, view, _} = live(conn, "/admin/reminders")
     past = DateTime.utc_now() |> DateTime.add(-7200, :second)
+    local_input = past |> DateTime.add(3 * 3600, :second) |> Calendar.strftime("%Y-%m-%dT%H:%M")
 
     view
     |> form("#reminder-form", %{
       reminder: %{
         title: "Toplantı",
-        due_at: Calendar.strftime(past, "%Y-%m-%dT%H:%M"),
+        due_at: local_input,
         recurrence: "none",
         body: "kısa"
       }
@@ -79,6 +80,9 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     |> render_submit()
 
     assert has_element?(view, "#due-reminders", "Toplantı")
+    assert has_element?(view, "#reminders", "Türkiye")
+    [stored] = Reminders.list_open(user_id)
+    assert abs(DateTime.diff(stored.due_at, DateTime.truncate(past, :second))) < 120
     [reminder] = Reminders.list_open(user_id)
     view |> element("#done-#{reminder.id}") |> render_click()
     assert Reminders.list_open(user_id) == []

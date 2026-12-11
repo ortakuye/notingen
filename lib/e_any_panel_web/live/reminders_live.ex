@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.RemindersLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.Reminders
+  alias EAnyPanel.{LocalTime, Reminders}
   alias EAnyPanel.Reminders.Reminder
 
   def mount(_params, _session, socket) do
@@ -34,6 +34,8 @@ defmodule EAnyPanelWeb.RemindersLive do
   end
 
   def handle_event("save", %{"reminder" => attrs}, socket) do
+    attrs = put_utc_due_at(attrs)
+
     case Reminders.create(socket.assigns.current_user.id, attrs) do
       {:ok, _} ->
         {:noreply,
@@ -57,6 +59,13 @@ defmodule EAnyPanelWeb.RemindersLive do
   def handle_event("delete", %{"id" => id}, socket) do
     Reminders.delete(socket.assigns.current_user.id, id)
     {:noreply, reload(socket)}
+  end
+
+  defp put_utc_due_at(attrs) do
+    case LocalTime.from_istanbul_input(attrs["due_at"]) do
+      {:ok, utc} -> Map.put(attrs, "due_at", utc)
+      :error -> attrs
+    end
   end
 
   defp reload(socket) do
@@ -91,7 +100,7 @@ defmodule EAnyPanelWeb.RemindersLive do
         class="mb-6 grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4"
       >
         <.input field={@form[:title]} label="Başlık" required />
-        <.input field={@form[:due_at]} type="datetime-local" label="Zaman (UTC)" required />
+        <.input field={@form[:due_at]} type="datetime-local" label="Zaman (Türkiye)" required />
         <.input
           field={@form[:recurrence]}
           type="select"
@@ -122,7 +131,7 @@ defmodule EAnyPanelWeb.RemindersLive do
             <div>
               <h2 class="font-semibold">{reminder.title}</h2>
               <p class="text-sm opacity-70">
-                {Calendar.strftime(reminder.due_at, "%Y-%m-%d %H:%M")} UTC · {reminder.recurrence}
+                {LocalTime.format(reminder.due_at)} Türkiye · {reminder.recurrence}
               </p>
               <p :if={reminder.body} class="mt-2 text-sm">{reminder.body}</p>
             </div>

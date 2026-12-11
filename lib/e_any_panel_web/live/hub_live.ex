@@ -8,7 +8,7 @@ defmodule EAnyPanelWeb.HubLive do
     user = socket.assigns.current_user
 
     if user.role == "admin" do
-      month = Date.utc_today() |> Date.to_iso8601() |> String.slice(0, 7)
+      month = EAnyPanel.LocalTime.current_month()
 
       {:ok,
        socket
