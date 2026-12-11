@@ -34,6 +34,18 @@ defmodule EAnyPanel.Audit do
     )
   end
 
+  @doc "Control Center: vault / broker / approval trail only (never includes secrets)."
+  def vault_recent(user_id, limit \\ 40) do
+    Repo.all(
+      from e in Event,
+        where:
+          e.user_id == ^user_id and
+            (like(e.action, "vault_%") or e.resource_type == "vault_request"),
+        order_by: [desc: e.inserted_at],
+        limit: ^limit
+    )
+  end
+
   defp stringify(map) when is_map(map) do
     Map.new(map, fn {k, v} -> {to_string(k), v} end)
   end

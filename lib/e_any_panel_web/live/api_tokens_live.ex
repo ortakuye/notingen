@@ -8,17 +8,27 @@ defmodule EAnyPanelWeb.ApiTokensLive do
     {:ok,
      socket
      |> assign(:page_title, "API belirteçleri")
-     |> assign(:form, to_form(Token.changeset(%Token{}, %{}), as: :token))
+     |> assign(
+       :form,
+       to_form(Token.changeset(%Token{}, %{"scopes_text" => "vault,cards"}), as: :token)
+     )
      |> assign(:fresh_token, nil)
      |> reload()}
   end
 
   def handle_event("save", %{"token" => attrs}, socket) do
+    attrs =
+      Map.put_new(attrs, "scopes_text", Map.get(attrs, "scopes") || "vault,cards")
+
     case ApiTokens.create(socket.assigns.current_user.id, attrs) do
       {:ok, _token, raw} ->
         {:noreply,
          socket
-         |> assign(form: to_form(Token.changeset(%Token{}, %{}), as: :token), fresh_token: raw)
+         |> assign(
+           form:
+             to_form(Token.changeset(%Token{}, %{"scopes_text" => "vault,cards"}), as: :token),
+           fresh_token: raw
+         )
          |> reload()}
 
       {:error, changeset} ->
@@ -39,13 +49,20 @@ defmodule EAnyPanelWeb.ApiTokensLive do
     assign(socket, :tokens, ApiTokens.list(socket.assigns.current_user.id))
   end
 
+  defp scopes_display(nil), do: "vault,cards"
+  defp scopes_display(""), do: "vault,cards"
+  defp scopes_display([]), do: "vault,cards"
+  defp scopes_display(list) when is_list(list), do: Enum.join(list, ",")
+  defp scopes_display(other), do: to_string(other)
+
   def render(assigns) do
     ~H"""
     <.toolkit flash={@flash} scope={@current_scope} current="api-tokens" title="API belirteçleri">
       <p class="mb-4 text-sm opacity-70">
-        Belirteç kullanıcıya aittir ve yalnızca özeti saklanır. İsteklerde
-        <code>Authorization: Bearer eany_…</code>
-        gönderin.
+        Belirteç ajan kimliğidir; yalnızca özeti saklanır. <code>Authorization: Bearer eany_…</code>
+        · AI kasa için kapsamda <code>vault</code>
+        olmalı ( <code>vault_request</code>
+        ). Boş kapsam = tüm araçlar (önerilmez).
       </p>
       <div
         :if={@fresh_token}
@@ -69,8 +86,19 @@ defmodule EAnyPanelWeb.ApiTokensLive do
         phx-submit="save"
         class="mb-6 flex flex-wrap items-end gap-2"
       >
-        <.input field={@form[:name]} label="Ad" placeholder="Asistan" required />
-        <button class="btn btn-primary" type="submit">Oluştur</button>
+        <.input field={@form[:name]} label="Ad" placeholder="claude-agent" required />
+        <div class="form-control">
+          <label class="label" for="token_scopes"><span class="label-text">Kapsam</span></label>
+          <input
+            id="token_scopes"
+            type="text"
+            name="token[scopes_text]"
+            value={scopes_display(@form[:scopes_text].value || @form[:scopes].value)}
+            placeholder="vault,cards"
+            class="input input-bordered min-h-11"
+          />
+        </div>
+        <button class="btn btn-primary min-h-11" type="submit">Oluştur</button>
       </.form>
       <ul id="api-tokens" class="grid gap-2">
         <li
@@ -81,6 +109,9 @@ defmodule EAnyPanelWeb.ApiTokensLive do
           <div>
             <p class="font-medium">{token.name}</p>
             <p class="font-mono text-xs opacity-70">{token.token_prefix}…</p>
+            <p class="text-xs opacity-70">
+              kapsam: {if token.scopes in [nil, []], do: "tümü", else: Enum.join(token.scopes, ", ")}
+            </p>
             <p :if={token.revoked_at} class="text-xs text-error">İptal edildi</p>
           </div>
           <button

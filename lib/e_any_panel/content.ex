@@ -174,7 +174,8 @@ defmodule EAnyPanel.Content do
 
     _ =
       cond do
-        block.type == "todo" and checked? and block.legacy_table == "reminders" and block.legacy_id ->
+        block.type == "todo" and checked? and block.legacy_table == "reminders" and
+            block.legacy_id ->
           EAnyPanel.Reminders.mark_done(user_id, block.legacy_id)
 
         block.type == "todo" and checked? ->

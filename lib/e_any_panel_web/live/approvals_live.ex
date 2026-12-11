@@ -2,7 +2,7 @@ defmodule EAnyPanelWeb.ApprovalsLive do
   @moduledoc "NOTINGEN Onaylar — vault / secret request approval inbox."
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.VaultRequests
+  alias EAnyPanel.{Audit, VaultRequests}
   alias EAnyPanel.VaultRequests.ApprovalPin
 
   def mount(_params, _session, socket) do
@@ -19,6 +19,7 @@ defmodule EAnyPanelWeb.ApprovalsLive do
        page_title: "Onaylar · NOTINGEN",
        pending: VaultRequests.list_pending(user.id),
        recent: VaultRequests.list_recent(user.id, 30),
+       audit: Audit.vault_recent(user.id, 25),
        pin_configured?: ApprovalPin.configured?(user.id),
        selected: nil,
        pin: "",
@@ -140,6 +141,7 @@ defmodule EAnyPanelWeb.ApprovalsLive do
     assign(socket,
       pending: VaultRequests.list_pending(uid),
       recent: VaultRequests.list_recent(uid, 30),
+      audit: Audit.vault_recent(uid, 25),
       pin_configured?: ApprovalPin.configured?(uid)
     )
   end
@@ -156,6 +158,7 @@ defmodule EAnyPanelWeb.ApprovalsLive do
       <section id="approvals-home" class="grid gap-4">
         <p class="text-sm opacity-70">
           NOTINGEN kasa istekleri. Yapay zekâ şifreyi yanıtta asla almaz; siz onaylamadan işlem olmaz.
+          Onayda PIN gerekir (passkey/WebAuthn sonraki adım).
         </p>
 
         <div
@@ -298,6 +301,25 @@ defmodule EAnyPanelWeb.ApprovalsLive do
                 İptal
               </button>
             </div>
+          </article>
+        </section>
+
+        <section id="vault-audit" class="grid gap-2">
+          <h2 class="font-semibold">Kontrol Merkezi · kasa auditi</h2>
+          <p class="text-xs opacity-60">Secret değerler burada yok — yalnızca kim / ne / ne zaman.</p>
+          <p :if={@audit == []} id="vault-audit-empty" class="text-sm opacity-60">Kayıt yok.</p>
+          <article
+            :for={e <- @audit}
+            id={"audit-#{e.id}"}
+            class="rounded-xl border border-base-300/50 bg-base-100 p-3 text-sm"
+          >
+            <p class="font-medium">{e.action}</p>
+            <p class="text-xs opacity-60">
+              {e.actor_kind} · {e.tool} · {e.resource_type}:{e.resource_id}
+              <%= if e.inserted_at do %>
+                · {Calendar.strftime(e.inserted_at, "%d.%m %H:%M")}
+              <% end %>
+            </p>
           </article>
         </section>
       </section>

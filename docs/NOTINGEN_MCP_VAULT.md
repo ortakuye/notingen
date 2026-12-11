@@ -4,7 +4,7 @@ NOTINGEN ürün adıdır. Card motoru, MCP gateway ve kasa onay akışı NOTINGE
 
 ## Bağlantı (ChatGPT / Claude / Grok / OpenCode)
 
-1. Panelde **API** → token oluştur. Scope örneği: `vault`, `cards`, `write` (veya boş = tümü).
+1. Panelde **API** → token oluştur. Varsayılan kapsam: `vault,cards`. AI kasa için `vault` zorunlu; boş kapsam tüm araçlara açar (önerilmez).
 2. MCP / HTTP istemcisinde:
    - Base: `https://panel.e-any.online`
    - `POST /mcp` — `Authorization: Bearer <token>`

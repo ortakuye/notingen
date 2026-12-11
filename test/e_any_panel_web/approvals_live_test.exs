@@ -35,6 +35,7 @@ defmodule EAnyPanelWeb.ApprovalsLiveTest do
     {:ok, view, html} = live(conn, "/admin/approvals")
     refute html =~ "TOP-SECRET-XYZ"
     assert has_element?(view, "#approvals-home")
+    assert has_element?(view, "#vault-audit")
     assert has_element?(view, "#approval-#{req.id}")
 
     view |> element("#approval-#{req.id} button") |> render_click()
