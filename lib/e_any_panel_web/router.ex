@@ -78,6 +78,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/messages/:id", MessagesLive, :show
       live "/admin/lists", ListsLive, :index
       live "/admin/match", MatchLive, :index
+      live "/admin/approvals", ApprovalsLive, :index
       live "/admin/profile", ProfileLive, :index
       live "/admin/documents", DocumentsLive, :index
       live "/admin/bookmarks", BookmarksLive, :index
@@ -112,9 +113,11 @@ defmodule EAnyPanelWeb.Router do
     post "/prices", ApiController, :create_price
     get "/prices/:id", ApiController, :show_price
     post "/prices/:id/check", ApiController, :check_price
+
+    post "/broker/http", BrokerController, :http
   end
 
-  # MCP JSON-RPC for humans and AI clients (scoped Bearer token).
+  # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
   scope "/", EAnyPanelWeb do
     pipe_through :api_authenticated
 

@@ -11,7 +11,7 @@ Hard rules korunur: private-by-default; şifreler asla paylaşılmaz / AI contex
 | Extensible blocks | Pluggable `BlockType` + şablonlar + görünümler | Uyumlu; Capability registry’ye evrilecek |
 | Native-first | Notlar, görev/alışveriş, bağlantı, fiyat, mesaj, cihaz kasası, Vaultwarden linki | Kısmi Native; harici adapter yok |
 | Provider adapters | Yok (yalnızca OneNote probe, Vaultwarden URL, Infisical stub) | Eksik |
-| MCP / AI gateway | Bearer `/api/*` (notes/links/reminders/shopping/prices) | Eksik MCP şeması; vault_request yok |
+| MCP / AI gateway | `POST /mcp` + scoped Bearer; vault_request → Onaylar | Uyumlu (brokered/sealed; secret yok) |
 | Universal memory | Yok | Eksik |
 | Control center | MobileShell sekmeleri + dashboard | Kısmi |
 | Security first | Cloak, Privacy, password `shareable: false`, device vault | Uyumlu — AI yolları açılırken sıkı tutulmalı |
@@ -27,7 +27,7 @@ Canlı imaj (doğrulandı): `e-any-panel:notingen-social2-20261211` — #7+#8+#9
 - AI’ya açık MCP yok → harici modeller workspace’i kullanamıyor.
 - Provider seçimi kullanıcı/workspace/kart seviyesinde yok.
 - Hafıza katmanı ve denetim (kim/ne/ne zaman/hangi araç) yok.
-- Şifreler için `vault_request` onay akışı yok (şimdilik yalnızca UI + Vaultwarden link).
+- Web push fanout hâlâ iskelet; Onaylar inbox + PubSub anlık. WebAuthn PIN yerine geçebilir.
 
 ## Geri dönüşü zor değişiklikler
 
@@ -42,13 +42,9 @@ Migrasyon kuralı: kaynak satırları silme; `legacy_table`/`legacy_id` + DB dum
 ### Faz 0 — tamamlandı
 Login normalize, mobile shell, blocks+messaging, social/match, canlı E2E, #7/#8/#9 merge.
 
-### Faz 1 — foundation (bu PR)
-- Card facade (`EAnyPanel.Cards`) = mevcut hub sayfası
-- Capability registry (BlockType üzerine)
-- Provider Adapter behaviour + Native providers
-- MCP JSON-RPC: card_*, note_save, bookmark_save, task_*, reminder_create, memory_*, vault_request
-- Scoped API token + audit log
-- Dokümantasyon (bu dosya + AGENTS/README)
+### Faz 1 — foundation (tamam)
+- Card facade + Capability + Native providers + MCP + audit/memory
+- NOTINGEN vault_request / Onaylar / brokered+sealed+plain + PIN re-auth (`docs/NOTINGEN_MCP_VAULT.md`)
 
 ### Faz 2
 - Memory semantik/FTS, çelişki, hassasiyet sınıfı

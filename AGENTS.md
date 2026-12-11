@@ -300,12 +300,14 @@ And **never** do this:
 <!-- phoenix:liveview-end -->
 <!-- usage-rules-end -->
 
-## Universal Digital Workspace (north star)
-- Product vision: provider-independent personal workspace for humans and AI (“Everything is a Card”). See `docs/UNIVERSAL_WORKSPACE.md`.
-- Evolve `EAnyPanel.Content` / `BlockType` into Card + Capability; do not rebuild parallel models.
-- Provider Adapter behaviour with Native providers first; external providers only after official API/license validation.
-- MCP/REST tools route through user permissions and chosen providers. `vault_request` is approval-only — never return secrets to AI context.
-- Privacy hard rules unchanged: private-by-default; passwords never shareable; device-only vault plaintext never hits the server.
+## NOTINGEN = the product (north star)
+- **NOTINGEN matters.** Card engine, MCP gateway, and vault approval are NOTINGEN’s foundation — not a separate app. Do not rename or demote NOTINGEN behind other sections.
+- Never regress notes, blocks, messaging, prices, bookmarklet, or existing `/api` routes.
+- Vision detail: `docs/UNIVERSAL_WORKSPACE.md`. Vault/MCP for AI: `docs/NOTINGEN_MCP_VAULT.md`.
+- Evolve `Content` / `BlockType` into Card + Capability; Native providers first.
+- `vault_request`: AI never gets secrets in the tool response; owner approves in `/admin/approvals` (PIN); prefer brokered use, then sealed delivery; plain only for non-secrets.
+- Privacy: private-by-default; passwords never shareable / never in AI context, logs, memory, or embeddings.
+- Every deploy: run NOTINGEN test suite + live smoke (`/admin/notingen` + approvals).
 
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
