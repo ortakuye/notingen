@@ -162,7 +162,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"feed", ~p"/admin/feed", "Akış", "hero-rss"},
       {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
-      {"match", ~p"/admin/match", "Eşleşme", "hero-user-group"}
+      {"approvals", ~p"/admin/approvals", "Onaylar", "hero-shield-check"}
     ]
   end
 
@@ -173,6 +173,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
       {"passwords", ~p"/admin/passwords", "Şifreler"},
+      {"match", ~p"/admin/match", "Eşleşme"},
       {"documents", ~p"/admin/documents", "Dosyalar"},
       {"profile", ~p"/admin/profile", "Profil"},
       {"legacy-links", ~p"/admin/bookmarks", "Eski yer imleri"},
@@ -187,12 +188,12 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp desktop_groups do
     [
-      {"Ana",
+      {"NOTINGEN",
        [
-         {"feed", ~p"/admin/feed", "Akış"},
-         {"messages", ~p"/admin/messages", "Mesajlar"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"match", ~p"/admin/match", "Eşleşme"}
+         {"approvals", ~p"/admin/approvals", "Onaylar"},
+         {"messages", ~p"/admin/messages", "Mesajlar"},
+         {"feed", ~p"/admin/feed", "Akış"}
        ]},
       {"Daha", more_links()}
     ]

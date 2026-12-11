@@ -1,8 +1,10 @@
 # EAnyPanel / NOTINGEN
 
-Phoenix personal workspace on the path to a **Universal Digital Workspace** (cards, native-first providers, MCP for humans and AI). Product assessment and phased backlog: [`docs/UNIVERSAL_WORKSPACE.md`](docs/UNIVERSAL_WORKSPACE.md). NOTINGEN ops: [`docs/NOTINGEN.md`](docs/NOTINGEN.md).
+Phoenix personal workspace on the path to a **Universal Digital Workspace** (cards, native-first providers, MCP for humans and AI). Product assessment and phased backlog: [`docs/UNIVERSAL_WORKSPACE.md`](docs/UNIVERSAL_WORKSPACE.md). Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md). NOTINGEN ops: [`docs/NOTINGEN.md`](docs/NOTINGEN.md).
 
 Hard rules: private-by-default; passwords never shareable and never sent to AI context; device-only vault stays in the browser.
+
+**Current priority:** secure `vault_request` / Onaylar. **Future (not building yet):** [Universal Human Gateway](docs/roadmap/universal-human-gateway.md) — builds on Card/Capability, vault approval, MCP, audit, Control Center.
 
 ## Develop
 
