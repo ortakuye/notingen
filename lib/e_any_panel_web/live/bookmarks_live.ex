@@ -97,15 +97,24 @@ defmodule EAnyPanelWeb.BookmarksLive do
 
   def render(assigns) do
     ~H"""
-    <.toolkit flash={@flash} scope={@current_scope} current="bookmarks" title="Yer imleri">
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="links"
+      title="Bağlantılar"
+      show_fab={false}
+    >
       <:actions>
         <button id="bookmark-export" type="button" class="btn btn-sm" phx-click="export">
           Dışa aktar
         </button>
         <a class="btn btn-sm" href={~p"/admin/bookmarks/export"}>HTML indir</a>
+        <.link navigate={~p"/admin/links/save"} class="btn btn-sm btn-outline">
+          Sayfadan kaydet
+        </.link>
       </:actions>
       <p class="mb-4 text-sm opacity-70">
-        Paneldeki yer imleri aynı tabloda. Klasör, etiket, arama ve tarayıcı HTML dosyası eklendi.
+        Yer imleri ve bağlantı kaydetme burada. Adres yapıştırın veya paylaşım hedefinden gelin.
       </p>
       <form
         id="quick-add-form"
@@ -232,7 +241,7 @@ defmodule EAnyPanelWeb.BookmarksLive do
           </div>
         </article>
       </div>
-    </.toolkit>
+    </EAnyPanelWeb.MobileShell.shell>
     """
   end
 end

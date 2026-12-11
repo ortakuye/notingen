@@ -163,7 +163,8 @@ defmodule EAnyPanelWeb.CoreComponents do
   attr :error_class, :string, default: nil, doc: "the input error class to use over defaults"
 
   attr :rest, :global,
-    include: ~w(accept autocomplete autocapitalize autocorrect capture cols disabled form inputmode
+    include:
+      ~w(accept autocomplete autocapitalize autocorrect capture cols disabled form inputmode
                 list max maxlength min minlength multiple pattern placeholder readonly required rows
                 size spellcheck step)
 

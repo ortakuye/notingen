@@ -76,6 +76,13 @@ defmodule EAnyPanelWeb.PasswordsLive do
     end
   end
 
+  def handle_event("share_password", _params, socket) do
+    {:noreply, put_flash(socket, :error, "Şifreler paylaşılamaz.")}
+  end
+
+  def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
+  def handle_event("device_vault_index", _payload, socket), do: {:noreply, socket}
+
   defp load_passwords(socket) do
     passwords =
       if socket.assigns.current_user.role == "admin" do
@@ -98,12 +105,64 @@ defmodule EAnyPanelWeb.PasswordsLive do
   def render(assigns) do
     ~H"""
     <.toolkit flash={@flash} scope={@current_scope} current="passwords" title="Şifreler">
+      <p id="passwords-privacy-note" class="mb-4 text-sm opacity-70">
+        Şifreler paylaşılamaz, akışa düşmez, sohbete eklenmez. Cihaz kasası sunucuya düz metin göndermez.
+      </p>
+
+      <section
+        id="device-vault-passwords"
+        phx-hook="DeviceVault"
+        phx-update="ignore"
+        data-kind="password"
+        class="mb-6 rounded-xl border border-warning/40 bg-base-100 p-4"
+      >
+        <p class="font-semibold">🔒 Sadece bu cihazda</p>
+        <p class="mt-1 text-xs opacity-70">
+          İsterseniz şifreyi yalnızca bu telefon/bilgisayarda tutun. Sunucu içeriği görmez.
+        </p>
+        <div data-vault-locked class="mt-3">
+          <form
+            data-vault-unlock
+            id="device-password-unlock"
+            class="grid gap-2 sm:grid-cols-[1fr_auto]"
+          >
+            <input
+              class="input input-bordered w-full min-h-11"
+              type="password"
+              name="passphrase"
+              placeholder="Cihaz parolası"
+              required
+              autocomplete="off"
+            />
+            <button class="btn btn-outline min-h-11" type="submit">Aç</button>
+          </form>
+        </div>
+        <div data-vault-open hidden class="mt-3 grid gap-3">
+          <input class="input input-bordered w-full min-h-11" name="local_title" placeholder="Ad" />
+          <textarea
+            class="textarea textarea-bordered w-full"
+            name="local_body"
+            rows="3"
+            placeholder="kullanıcı / şifre (yalnızca cihazda)"
+          ></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm min-h-11" data-vault-add>
+              Cihaza kaydet
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm min-h-11" data-vault-export>
+              Şifreli yedek
+            </button>
+          </div>
+          <div data-vault-list id="device-password-list" class="grid gap-2"></div>
+        </div>
+      </section>
+
       <section
         :if={@admin?}
         id="saved-passwords"
         class="mb-6 rounded-xl border border-base-300 bg-base-100 p-5"
       >
-        <h2 class="text-lg font-semibold">Şifre ekle</h2>
+        <h2 class="text-lg font-semibold">Sunucuda (hesaba özel, paylaşılamaz)</h2>
         <.form
           for={@password_form}
           id="password-page-form"

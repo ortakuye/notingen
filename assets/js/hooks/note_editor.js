@@ -1,0 +1,206 @@
+import {Editor} from "@tiptap/core"
+import StarterKit from "@tiptap/starter-kit"
+import Placeholder from "@tiptap/extension-placeholder"
+import TaskList from "@tiptap/extension-task-list"
+import TaskItem from "@tiptap/extension-task-item"
+import Link from "@tiptap/extension-link"
+import Image from "@tiptap/extension-image"
+import {marked} from "marked"
+import TurndownService from "turndown"
+
+marked.setOptions({gfm: true, breaks: true})
+
+const turndown = new TurndownService({headingStyle: "atx", codeBlockStyle: "fenced"})
+turndown.addRule("taskItem", {
+  filter: (node) => node.nodeName === "LI" && node.getAttribute("data-checked") != null,
+  replacement: (content, node) => {
+    const checked = node.getAttribute("data-checked") === "true"
+    return `- [${checked ? "x" : " "}] ${content.trim()}\n`
+  },
+})
+
+const SLASH_ITEMS = [
+  {key: "h1", label: "Başlık 1", run: (ed) => ed.chain().focus().toggleHeading({level: 1}).run()},
+  {key: "h2", label: "Başlık 2", run: (ed) => ed.chain().focus().toggleHeading({level: 2}).run()},
+  {key: "todo", label: "Yapılacak", run: (ed) => ed.chain().focus().toggleTaskList().run()},
+  {key: "bullet", label: "Madde listesi", run: (ed) => ed.chain().focus().toggleBulletList().run()},
+  {key: "number", label: "Numaralı liste", run: (ed) => ed.chain().focus().toggleOrderedList().run()},
+  {key: "quote", label: "Alıntı", run: (ed) => ed.chain().focus().toggleBlockquote().run()},
+  {key: "code", label: "Kod", run: (ed) => ed.chain().focus().toggleCodeBlock().run()},
+  {key: "hr", label: "Ayırıcı", run: (ed) => ed.chain().focus().setHorizontalRule().run()},
+  {
+    key: "image",
+    label: "Görsel URL",
+    run: (ed) => {
+      const url = window.prompt("Görsel adresi (https://)")
+      if (url) ed.chain().focus().setImage({src: url}).run()
+    },
+  },
+]
+
+function markdownToHtml(md) {
+  const source = (md || "").trim()
+  if (!source) return "<p></p>"
+  return marked.parse(source)
+}
+
+function htmlToMarkdown(html) {
+  return turndown.turndown(html || "").trim()
+}
+
+const NoteEditor = {
+  mounted() {
+    this.saving = false
+    this.pending = null
+    this.slashOpen = false
+    this.slashFilter = ""
+    this.slashIndex = 0
+
+    this.menu = this.el.parentElement.querySelector("[data-slash-menu]")
+    this.statusEl = this.el.parentElement.querySelector("[data-editor-status]")
+
+    const initial = this.el.dataset.markdown || ""
+
+    this.editor = new Editor({
+      element: this.el,
+      extensions: [
+        StarterKit.configure({heading: {levels: [1, 2, 3]}}),
+        Placeholder.configure({placeholder: "Yazmaya başlayın. / ile komut açın."}),
+        TaskList,
+        TaskItem.configure({nested: true}),
+        Link.configure({openOnClick: false, autolink: true}),
+        Image,
+      ],
+      content: markdownToHtml(initial),
+      editorProps: {
+        attributes: {
+          class: "note-editor-prose",
+          "data-testid": "note-editor-surface",
+        },
+        handleKeyDown: (_view, event) => this.onKeyDown(event),
+      },
+      onUpdate: ({editor}) => {
+        this.scheduleSave(editor)
+        this.maybeOpenSlash(editor)
+      },
+    })
+
+    this.handleEvent("note-editor:set", ({markdown}) => {
+      if (!this.editor) return
+      const current = htmlToMarkdown(this.editor.getHTML())
+      if ((markdown || "").trim() === current) return
+      this.editor.commands.setContent(markdownToHtml(markdown || ""), false)
+    })
+
+    this.el.addEventListener("click", () => this.hideSlash())
+  },
+
+  destroyed() {
+    if (this.timer) clearTimeout(this.timer)
+    this.editor?.destroy()
+  },
+
+  scheduleSave(editor) {
+    if (this.statusEl) this.statusEl.textContent = "Kaydediliyor…"
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.save(editor), 700)
+  },
+
+  save(editor) {
+    const markdown = htmlToMarkdown(editor.getHTML())
+    const title = this.el.dataset.title || ""
+    this.pushEvent("autosave_note", {body: markdown, title})
+    if (this.statusEl) this.statusEl.textContent = "Kaydedildi"
+  },
+
+  maybeOpenSlash(editor) {
+    const {state} = editor
+    const {from} = state.selection
+    const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
+    const match = textBefore.match(/(?:^|\s)\/([^\s]*)$/)
+    if (!match) {
+      this.hideSlash()
+      return
+    }
+    this.slashFilter = match[1].toLowerCase()
+    this.slashIndex = 0
+    this.showSlash()
+  },
+
+  filteredSlash() {
+    return SLASH_ITEMS.filter((item) => item.label.toLowerCase().includes(this.slashFilter) || item.key.includes(this.slashFilter))
+  },
+
+  showSlash() {
+    if (!this.menu) return
+    const items = this.filteredSlash()
+    if (!items.length) {
+      this.hideSlash()
+      return
+    }
+    this.slashOpen = true
+    this.menu.hidden = false
+    this.menu.innerHTML = items
+      .map(
+        (item, idx) =>
+          `<button type="button" class="slash-item ${idx === this.slashIndex ? "is-active" : ""}" data-slash="${item.key}">${item.label}</button>`,
+      )
+      .join("")
+    this.menu.querySelectorAll("[data-slash]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        this.runSlash(btn.dataset.slash)
+      })
+    })
+  },
+
+  hideSlash() {
+    this.slashOpen = false
+    if (this.menu) this.menu.hidden = true
+  },
+
+  runSlash(key) {
+    const item = SLASH_ITEMS.find((x) => x.key === key)
+    if (!item || !this.editor) return
+    const {state} = this.editor
+    const {from} = state.selection
+    const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
+    const match = textBefore.match(/(?:^|\s)(\/[^\s]*)$/)
+    if (match) {
+      const deleteFrom = from - match[1].length
+      this.editor.chain().focus().deleteRange({from: deleteFrom, to: from}).run()
+    }
+    item.run(this.editor)
+    this.hideSlash()
+  },
+
+  onKeyDown(event) {
+    if (!this.slashOpen) return false
+    const items = this.filteredSlash()
+    if (event.key === "Escape") {
+      this.hideSlash()
+      return true
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      this.slashIndex = (this.slashIndex + 1) % items.length
+      this.showSlash()
+      return true
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault()
+      this.slashIndex = (this.slashIndex - 1 + items.length) % items.length
+      this.showSlash()
+      return true
+    }
+    if (event.key === "Enter") {
+      event.preventDefault()
+      const item = items[this.slashIndex]
+      if (item) this.runSlash(item.key)
+      return true
+    }
+    return false
+  },
+}
+
+export default NoteEditor
