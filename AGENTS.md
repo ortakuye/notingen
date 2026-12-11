@@ -309,14 +309,10 @@ And **never** do this:
 - Privacy: private-by-default; passwords never shareable / never in AI context, logs, memory, or embeddings.
 - Every deploy: run NOTINGEN test suite + live smoke (`/admin/notingen` + approvals).
 
-## ROADMAP / Future Features (priority order)
-1. **Now:** finish secure vault_request / Onaylar (#12). Do not start Human Gateway implementation until that is done.
-2. **Near:** Onaylar web push + WebAuthn; Control Center audit UI; social/match polish.
-3. **Future — Universal Human Gateway** (roadmap only): `docs/roadmap/universal-human-gateway.md`.
-   - Principle: *AI executes. Human authorizes. NOTINGEN connects them.*
-   - **Builds on:** Card/Capability engine, vault_request approval flow, MCP gateway, Audit log, Onaylar Control Center seed.
-   - **Reserved (no build yet):** `EAnyPanel.HumanGateway` statuses/tool families; Capability ids `human_action`, `approval`, `credential_request`, `access_request`, …
-   - Phases later: HAP foundation → AI identity/policy → secure execution (SSH/…) → payment/signature/… → marketplace.
+## ROADMAP (single source)
+- Prioritized Now / Next / Later: `docs/ROADMAP.md` (TR özet + acceptance).
+- Human Gateway vision (Later only): `docs/roadmap/universal-human-gateway.md` — do not build until Now/Next and İlker say so.
+- Legacy fold record: `docs/LEGACY_CLEANUP.md`.
 
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
