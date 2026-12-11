@@ -27,7 +27,7 @@ defmodule EAnyPanelWeb.SessionLiveTest do
       |> form("#login-form", %{email: "mobile@example.com", password: "wrong-pass"})
       |> render_submit()
 
-    assert html =~ "Invalid email or password"
+    assert html =~ "E-posta veya şifre hatalı"
     refute html =~ "bad_password"
     refute html =~ "unknown_email"
   end

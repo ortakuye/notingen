@@ -22,8 +22,10 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#tab-notingen")
     assert has_element?(view, "#tab-match")
     assert has_element?(view, "#desktop-nav-feed")
-    assert has_element?(view, "#more-lists")
+    assert has_element?(view, "#more-shopping")
+    assert has_element?(view, "#view-todos")
     assert has_element?(view, "#more-passwords")
+    assert has_element?(view, "#quick-switcher")
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
 
@@ -88,6 +90,14 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
   test "lists messages feed and match stubs are reachable", %{conn: conn} do
     admin = user("admin")
+
+    peer =
+      Accounts.create_user!(%{
+        email: "peer#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "admin"
+      })
+
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
 
     {:ok, lists, _} = live(conn, "/admin/lists")
@@ -95,6 +105,14 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     {:ok, messages, _} = live(conn, "/admin/messages")
     assert has_element?(messages, "#messages-home")
+    assert has_element?(messages, "#peer-search")
+    messages |> form("#peer-search", %{q: peer.email}) |> render_change()
+    assert has_element?(messages, "#peer-#{peer.id}")
+    messages |> element("#peer-#{peer.id}") |> render_click()
+    path = assert_patch(messages)
+    assert path =~ ~r|/admin/messages/\d+|
+    assert has_element?(messages, "#chat-thread")
+    assert has_element?(messages, "#chat-composer")
 
     {:ok, feed, _} = live(conn, "/admin/feed")
     assert has_element?(feed, "#feed-home")

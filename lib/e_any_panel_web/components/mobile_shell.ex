@@ -22,10 +22,10 @@ defmodule EAnyPanelWeb.MobileShell do
   def shell(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
-      <div class="min-h-screen md:flex md:items-start">
+      <div class="min-h-screen overflow-x-hidden md:flex md:items-start">
         <.desktop_nav current={@current} unread={@unread} />
         <div class={[
-          "mx-auto min-w-0 max-w-5xl flex-1 px-4 pt-4",
+          "mx-auto min-w-0 max-w-5xl flex-1 overflow-x-hidden px-4 pt-4",
           "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
         ]}>
           <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -52,6 +52,27 @@ defmodule EAnyPanelWeb.MobileShell do
         <.icon name="hero-plus" class="size-7" />
       </button>
       <div :if={@fab != []} class="mobile-fab">{render_slot(@fab)}</div>
+
+      <div
+        id="quick-switcher"
+        phx-hook="QuickSwitcher"
+        class="quick-switcher"
+        hidden
+        role="dialog"
+        aria-label="Hızlı geçiş"
+      >
+        <div class="quick-switcher-panel">
+          <input
+            data-switcher-input
+            type="search"
+            class="input input-bordered min-h-11 w-full"
+            placeholder="Git… (Ctrl/Cmd+K)"
+            aria-label="Hızlı geçiş ara"
+          />
+          <div data-switcher-results class="quick-switcher-results"></div>
+          <p class="mt-2 text-xs opacity-50">Ctrl/Cmd+K · Esc kapatır</p>
+        </div>
+      </div>
     </Layouts.app>
     """
   end
@@ -147,12 +168,15 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp more_links do
     [
-      {"lists", ~p"/admin/lists", "Listeler"},
-      {"links", ~p"/admin/bookmarks", "Bağlantılar"},
-      {"prices", ~p"/admin/prices", "Fiyatlar"},
+      {"todos", ~p"/admin/notingen?view=todos", "Yapılacaklar"},
+      {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
+      {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
+      {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
       {"passwords", ~p"/admin/passwords", "Şifreler"},
       {"documents", ~p"/admin/documents", "Dosyalar"},
       {"profile", ~p"/admin/profile", "Profil"},
+      {"legacy-links", ~p"/admin/bookmarks", "Eski yer imleri"},
+      {"legacy-prices", ~p"/admin/prices", "Eski fiyat sayfası"},
       {"alan", ~p"/admin/notingen/alan", "Eski çalışma alanı"},
       {"api-tokens", ~p"/admin/api-tokens", "API"},
       {"admin", ~p"/admin", "Panel"}

@@ -22,7 +22,7 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert has_element?(hub, "#desktop-nav")
     assert has_element?(hub, "#desktop-nav-feed")
     assert has_element?(hub, "#desktop-nav-messages")
-    assert has_element?(hub, "#more-lists")
+    assert has_element?(hub, "#more-shopping")
     assert has_element?(hub, "#more-prices")
     assert has_element?(hub, "#more-alan")
     assert has_element?(hub, "#mobile-fab")

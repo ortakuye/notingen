@@ -16,6 +16,8 @@ defmodule EAnyPanel.Privacy do
 
   def never_shareable?(%PersonalPassword{}), do: true
   def never_shareable?(%Secret{}), do: true
+  def never_shareable?(%EAnyPanel.Content.Block{type: "password"}), do: true
+  def never_shareable?(%EAnyPanel.Content.Block{shareable: false}), do: true
   def never_shareable?({:password, _}), do: true
   def never_shareable?({:secret, _}), do: true
   def never_shareable?("password"), do: true

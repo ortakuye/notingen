@@ -1,12 +1,18 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Hub, Sharing}
+  alias EAnyPanel.{Content, Hub, Sharing, Social}
+  alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
     if user.role == "admin" do
+      if connected?(socket) do
+        Content.ensure_builtins!()
+        Migrate.run_for_user(user.id)
+      end
+
       {:ok,
        socket
        |> assign(
@@ -14,9 +20,13 @@ defmodule EAnyPanelWeb.HomeLive do
          page_title: "Notlar",
          query: "",
          note: nil,
+         view: "all",
+         view_blocks: [],
+         templates: Templates.list(user.id),
          editor_status: "",
          import_open?: false,
          share_confirm: nil,
+         note_has_password?: false,
          device_count: 0
        )
        |> load_notes()}
@@ -30,31 +40,54 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_params(%{"id" => id}, _uri, socket) do
     note = Hub.get!(socket.assigns.current_user.id, id)
+    has_password? = note_has_password?(socket.assigns.current_user.id, note.id)
 
     {:noreply,
      socket
-     |> assign(note: note, page_title: note.title, editor_status: "")
+     |> assign(
+       note: note,
+       note_has_password?: has_password?,
+       page_title: note.title,
+       editor_status: "",
+       view: "all",
+       share_confirm: nil
+     )
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
   end
 
-  def handle_params(_params, _uri, socket) do
-    {:noreply, assign(socket, note: nil, page_title: "Notlar")}
+  def handle_params(params, _uri, socket) do
+    view = Map.get(params, "view", "all")
+    view = if Map.has_key?(Content.views(), view), do: view, else: "all"
+
+    {:noreply,
+     socket
+     |> assign(note: nil, view: view, page_title: Content.view_label(view))
+     |> load_view()}
   end
 
   def handle_event("search", %{"q" => query}, socket) do
-    {:noreply, socket |> assign(:query, query) |> load_notes()}
+    {:noreply, socket |> assign(:query, query) |> load_notes() |> load_view()}
+  end
+
+  def handle_event("set_view", %{"view" => view}, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen?view=#{view}")}
   end
 
   def handle_event("new", _, socket) do
     {:ok, note} =
-      Hub.save(socket.assigns.current_user.id, nil, %{
-        "kind" => "note",
-        "title" => "Yeni not",
-        "body" => "",
-        "status" => "open"
-      })
+      Content.create_page(socket.assigns.current_user.id, %{"title" => "Yeni not"})
 
     {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("new_from_template", %{"slug" => slug}, socket) do
+    {:ok, note} = Content.create_from_template(socket.assigns.current_user.id, slug)
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("toggle_block", %{"id" => id}, socket) do
+    {:ok, _} = Content.toggle_block(socket.assigns.current_user.id, id)
+    {:noreply, load_view(socket)}
   end
 
   def handle_event("open", %{"id" => id}, socket) do
@@ -145,14 +178,19 @@ defmodule EAnyPanelWeb.HomeLive do
       when visibility in ~w(followers public) do
     note = socket.assigns.note
 
-    audience =
-      case visibility do
-        "public" -> "Herkese açık bağlantı (internet)"
-        "followers" -> "Yalnızca sizi takip edenler"
-      end
+    if socket.assigns[:note_has_password?] ||
+         note_has_password?(socket.assigns.current_user.id, note.id) do
+      {:noreply, put_flash(socket, :error, "Şifre bloğu içeren notlar paylaşılamaz.")}
+    else
+      audience =
+        case visibility do
+          "public" -> "Herkese açık bağlantı (internet)"
+          "followers" -> "Yalnızca sizi takip edenler"
+        end
 
-    {:noreply,
-     assign(socket, share_confirm: %{visibility: visibility, audience: audience, id: note.id})}
+      {:noreply,
+       assign(socket, share_confirm: %{visibility: visibility, audience: audience, id: note.id})}
+    end
   end
 
   def handle_event("cancel_share", _, socket), do: {:noreply, assign(socket, share_confirm: nil)}
@@ -162,6 +200,8 @@ defmodule EAnyPanelWeb.HomeLive do
 
     case Sharing.share_note!(socket.assigns.current_user, id, visibility, true) do
       {:ok, note} ->
+        _ = Social.publish_from_note!(socket.assigns.current_user, note.id)
+
         {:noreply,
          socket
          |> assign(note: note, share_confirm: nil)
@@ -175,12 +215,23 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("unshare", _, socket) do
     {:ok, note} = Sharing.unshare_note!(socket.assigns.current_user, socket.assigns.note.id)
+    Social.revoke_for_note!(socket.assigns.current_user, note.id)
 
     {:noreply,
      socket
      |> assign(note: note)
      |> put_flash(:info, "Paylaşım kapatıldı.")
      |> load_notes()}
+  end
+
+  def handle_event("add_due_todo", %{"text" => text}, socket) do
+    due =
+      DateTime.utc_now()
+      |> DateTime.add(3 * 3600, :second)
+      |> DateTime.truncate(:second)
+
+    {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
+    {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
   end
 
   def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
@@ -222,6 +273,19 @@ defmodule EAnyPanelWeb.HomeLive do
       :notes,
       Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
     )
+  end
+
+  defp load_view(socket) do
+    view = socket.assigns[:view] || "all"
+
+    blocks =
+      if view == "all" do
+        []
+      else
+        Content.list_view(socket.assigns.current_user.id, view)
+      end
+
+    assign(socket, view_blocks: blocks, page_title: Content.view_label(view))
   end
 
   defp note_title(title, body) do
@@ -318,57 +382,55 @@ defmodule EAnyPanelWeb.HomeLive do
             <span>Otomatik kaydedilir · Markdown olarak saklanır</span>
             <span id="editor-status" data-editor-status>{@editor_status}</span>
           </div>
-          <div class="note-editor-wrap relative">
-            <div
-              id={"note-editor-#{@note.id}"}
-              phx-hook="NoteEditor"
-              phx-update="ignore"
-              data-markdown={@note.body || ""}
-              data-title={@note.title}
-              class="note-editor-host"
-            >
-            </div>
-            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
-          </div>
 
-          <section id="note-share-box" class="rounded-xl border border-base-300 bg-base-100 p-4">
-            <p class="text-sm font-semibold">Paylaşım</p>
-            <p class="mt-1 text-xs opacity-70">
-              Varsayılan: gizli. Paylaşım yalnızca siz onaylarsanız açılır.
-            </p>
-            <p class="mt-2 text-sm">
-              Durum:
-              <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
-            </p>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button
-                id="share-followers"
-                type="button"
-                class="btn btn-sm btn-outline"
-                phx-click="ask_share"
-                phx-value-visibility="followers"
-              >
-                Takipçilerle paylaş
-              </button>
-              <button
-                id="share-public"
-                type="button"
-                class="btn btn-sm btn-outline"
-                phx-click="ask_share"
-                phx-value-visibility="public"
-              >
-                Herkese açık yap
-              </button>
-              <button
-                :if={@note.visibility != "private"}
-                id="unshare-note"
-                type="button"
-                class="btn btn-sm btn-ghost"
-                phx-click="unshare"
-              >
-                Paylaşımı kapat
-              </button>
+          <section id="note-share-box" class="rounded-xl border border-base-300 bg-base-100 p-3">
+            <div :if={@note_has_password?} id="password-unshareable" class="text-sm opacity-80">
+              Bu notta şifre bloğu var — paylaşım kapalı.
             </div>
+            <div :if={!@note_has_password?} class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm">
+                <span class="opacity-70">Paylaşım:</span>
+                <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  id="share-followers"
+                  type="button"
+                  class="btn btn-sm btn-outline min-h-11"
+                  phx-click="ask_share"
+                  phx-value-visibility="followers"
+                >
+                  Takipçiler
+                </button>
+                <button
+                  id="share-public"
+                  type="button"
+                  class="btn btn-sm btn-outline min-h-11"
+                  phx-click="ask_share"
+                  phx-value-visibility="public"
+                >
+                  Herkese açık
+                </button>
+                <button
+                  :if={@note.visibility != "private"}
+                  id="unshare-note"
+                  type="button"
+                  class="btn btn-sm btn-ghost min-h-11"
+                  phx-click="unshare"
+                >
+                  Kapat
+                </button>
+              </div>
+            </div>
+            <p
+              :if={@note.visibility == "public" and @note.public_slug}
+              id="note-public-url"
+              class="mt-2 break-all text-xs"
+            >
+              <a class="link" href={~p"/p/#{@note.public_slug}"} target="_blank">
+                /p/{@note.public_slug}
+              </a>
+            </p>
             <div
               :if={@share_confirm}
               id="share-confirm"
@@ -381,7 +443,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button
                   id="confirm-share"
                   type="button"
-                  class="btn btn-sm btn-primary"
+                  class="btn btn-sm btn-primary min-h-11"
                   phx-click="confirm_share"
                 >
                   Onayla ve paylaş
@@ -389,7 +451,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button
                   id="cancel-share"
                   type="button"
-                  class="btn btn-sm btn-ghost"
+                  class="btn btn-sm btn-ghost min-h-11"
                   phx-click="cancel_share"
                 >
                   Vazgeç
@@ -397,14 +459,134 @@ defmodule EAnyPanelWeb.HomeLive do
               </div>
             </div>
           </section>
+
+          <div class="note-editor-wrap relative">
+            <div
+              id={"note-editor-#{@note.id}"}
+              phx-hook="NoteEditor"
+              phx-update="ignore"
+              data-markdown={@note.body || ""}
+              data-title={@note.title}
+              class="note-editor-host"
+            >
+            </div>
+            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
+          </div>
         </section>
       <% else %>
         <section id="notes-home" class="grid gap-4">
+          <div
+            id="notes-views"
+            class="flex gap-2 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Görünümler"
+          >
+            <button
+              :for={{key, meta} <- Content.views()}
+              id={"view-" <> key}
+              type="button"
+              role="tab"
+              aria-selected={@view == key}
+              class={[
+                "btn btn-sm min-h-11 shrink-0",
+                @view == key && "btn-primary",
+                @view != key && "btn-ghost"
+              ]}
+              phx-click="set_view"
+              phx-value-view={key}
+            >
+              {meta.label}
+            </button>
+          </div>
+
+          <div id="notes-templates" class="flex flex-wrap gap-2">
+            <button
+              :for={tpl <- @templates}
+              id={"tpl-" <> tpl.slug}
+              type="button"
+              class="btn btn-outline btn-sm min-h-11"
+              phx-click="new_from_template"
+              phx-value-slug={tpl.slug}
+            >
+              {tpl.title}
+            </button>
+          </div>
+
           <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search" class="max-w-md">
             <.input name="q" value={@query} label="Notlarda ara" phx-debounce="250" />
           </.form>
 
+          <section :if={@view != "all"} id="view-blocks" class="grid gap-2">
+            <form
+              :if={@view in ["todos", "due"]}
+              id="add-due-todo"
+              phx-submit="add_due_todo"
+              class="flex gap-2"
+            >
+              <input
+                name="text"
+                class="input input-bordered min-h-11 flex-1"
+                placeholder="Yeni yapılacak (bugün vadeli)"
+                required
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
+            <p :if={@view_blocks == []} class="py-6 text-center text-sm opacity-60">
+              Bu görünümde öğe yok.
+            </p>
+            <article
+              :for={block <- @view_blocks}
+              id={"view-block-#{block.id}"}
+              class="rounded-xl border border-base-300 bg-base-100 p-3"
+            >
+              <div class="flex items-start gap-3">
+                <button
+                  :if={block.type in ["todo", "checklist_item"]}
+                  type="button"
+                  id={"toggle-block-#{block.id}"}
+                  class="btn btn-ghost btn-sm min-h-11 min-w-11"
+                  phx-click="toggle_block"
+                  phx-value-id={block.id}
+                  aria-label="İşaretle"
+                >
+                  {if block.checked, do: "✓", else: "○"}
+                </button>
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">
+                    {Map.get(block.attrs || %{}, "text") || Map.get(block.attrs || %{}, "title") ||
+                      block.type}
+                  </p>
+                  <p class="text-xs opacity-60">
+                    {(block.page && block.page.title) || "Sayfa"}
+                    <%= if block.due_at do %>
+                      · {Calendar.strftime(block.due_at, "%d.%m %H:%M")}
+                    <% end %>
+                  </p>
+                  <p
+                    :if={block.type == "link"}
+                    class="truncate text-xs text-primary"
+                  >
+                    {Map.get(block.attrs || %{}, "url")}
+                  </p>
+                  <p :if={block.type == "price_watch"} class="text-xs">
+                    {Map.get(block.attrs || %{}, "last_price") || "—"}
+                    {Map.get(block.attrs || %{}, "currency")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  phx-click="open"
+                  phx-value-id={block.page_id}
+                >
+                  Aç
+                </button>
+              </div>
+            </article>
+          </section>
+
           <section
+            :if={@view == "all"}
             id="device-vault-notes"
             phx-hook="DeviceVault"
             phx-update="ignore"
@@ -464,7 +646,7 @@ defmodule EAnyPanelWeb.HomeLive do
           </section>
 
           <div
-            :if={@import_open?}
+            :if={@view == "all" and @import_open?}
             id="markdown-import-box"
             class="rounded-xl border border-base-300 bg-base-100 p-4"
           >
@@ -487,7 +669,7 @@ defmodule EAnyPanelWeb.HomeLive do
             </.form>
           </div>
 
-          <div id="simple-notes" class="grid gap-3">
+          <div :if={@view == "all"} id="simple-notes" class="grid gap-3">
             <p :if={@notes == []} id="simple-notes-empty" class="text-sm opacity-60">
               Henüz not yok. + ile yazmaya başlayın.
             </p>
@@ -508,7 +690,7 @@ defmodule EAnyPanelWeb.HomeLive do
                     <span :if={note.pinned} class="text-primary">📌 </span>{note.title}
                   </p>
                   <p class="mt-1 line-clamp-2 whitespace-pre-wrap text-sm opacity-70">
-                    {note.body}
+                    {note.body |> to_string() |> String.replace("\n", " ") |> String.slice(0, 140)}
                   </p>
                   <p :if={note.tags not in [nil, ""]} class="mt-2 text-xs opacity-60">{note.tags}</p>
                 </button>
@@ -528,5 +710,10 @@ defmodule EAnyPanelWeb.HomeLive do
       <% end %>
     </EAnyPanelWeb.MobileShell.shell>
     """
+  end
+
+  defp note_has_password?(user_id, note_id) do
+    Content.list_blocks(user_id, note_id)
+    |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
   end
 end
