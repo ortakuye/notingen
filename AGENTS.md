@@ -300,6 +300,13 @@ And **never** do this:
 <!-- phoenix:liveview-end -->
 <!-- usage-rules-end -->
 
+## Universal Digital Workspace (north star)
+- Product vision: provider-independent personal workspace for humans and AI (“Everything is a Card”). See `docs/UNIVERSAL_WORKSPACE.md`.
+- Evolve `EAnyPanel.Content` / `BlockType` into Card + Capability; do not rebuild parallel models.
+- Provider Adapter behaviour with Native providers first; external providers only after official API/license validation.
+- MCP/REST tools route through user permissions and chosen providers. `vault_request` is approval-only — never return secrets to AI context.
+- Privacy hard rules unchanged: private-by-default; passwords never shareable; device-only vault plaintext never hits the server.
+
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
 - Notes, daily activities and links share hub_entries; activity dates and minutes drive filtered monthly reports. Existing panel notes/bookmarks remain in their existing tables.

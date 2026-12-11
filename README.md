@@ -1,18 +1,15 @@
-# EAnyPanel
+# EAnyPanel / NOTINGEN
 
-To start your Phoenix server:
+Phoenix personal workspace on the path to a **Universal Digital Workspace** (cards, native-first providers, MCP for humans and AI). Product assessment and phased backlog: [`docs/UNIVERSAL_WORKSPACE.md`](docs/UNIVERSAL_WORKSPACE.md). NOTINGEN ops: [`docs/NOTINGEN.md`](docs/NOTINGEN.md).
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+Hard rules: private-by-default; passwords never shareable and never sent to AI context; device-only vault stays in the browser.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+## Develop
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+* Run `mix setup` then `mix phx.server` (or `iex -S mix phx.server`)
+* Visit [`localhost:4000`](http://localhost:4000)
+* Before finishing changes: `mix precommit`
 
-## Learn more
+## MCP (AI tools)
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://hexdocs.pm/phoenix/overview.html
-* Docs: https://hexdocs.pm/phoenix
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+Authenticated JSON-RPC at `POST /mcp` with `Authorization: Bearer <api_token>`. Tools include `card_*`, `note_save`, `bookmark_save`, `task_create`/`task_complete`, `reminder_create`, `memory_save`/`memory_recall`, `vault_request` (approval only), `provider_list`, `capability_list`. See `docs/UNIVERSAL_WORKSPACE.md`.

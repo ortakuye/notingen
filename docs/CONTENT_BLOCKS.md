@@ -2,6 +2,10 @@
 
 Notion benzeri tek model: her şey sayfa (`hub_entries` not) + yeniden kullanılabilir bloklar.
 
+Universal Workspace dilinde sayfa = **Card**; blok türleri = **Capability** örnekleri.
+Facade: `EAnyPanel.Cards` + `EAnyPanel.Cards.Capability`. Sağlayıcılar: `EAnyPanel.Providers`.
+MCP: `POST /mcp` (bkz. `docs/UNIVERSAL_WORKSPACE.md`).
+
 ## Blok türleri (registry)
 `paragraph`, `heading`, `todo` (anımsatıcı/due), `checklist_item` (alışveriş), `link`, `price_watch`, `password` (asla paylaşılamaz), `image`, `file`, `divider`.
 

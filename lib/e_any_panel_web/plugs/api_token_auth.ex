@@ -10,8 +10,10 @@ defmodule EAnyPanelWeb.ApiTokenAuth do
 
   def call(conn, _opts) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
-         {:ok, user, _token} <- EAnyPanel.ApiTokens.verify(token) do
-      assign(conn, :current_user, user)
+         {:ok, user, api_token} <- EAnyPanel.ApiTokens.verify(token) do
+      conn
+      |> assign(:current_user, user)
+      |> assign(:api_token, api_token)
     else
       _ ->
         conn
