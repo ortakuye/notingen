@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.12-android-apk",
+  "title": "Android APK + Deneme sihirbazı",
+  "released_at": "2026-12-12",
+  "summary": "APK kurulum, giriş ve temel NOTINGEN akışları. Gerçek şifre/secret kullanmayın.",
+  "steps": [
+    {
+      "id": "apk-install",
+      "title": "APK kur",
+      "what": "GitHub Release’dan APK’yı indirip telefona kurun (online.eany.notingen).",
+      "path": "/admin/notingen/deneme",
+      "anchor": "#wizard-home",
+      "expect": "NOTINGEN uygulaması açılır; package online.eany.notingen.",
+      "safe_note": "İndirme: releases/tag/notingen-android-v0.1.0"
+    },
+    {
+      "id": "apk-login",
+      "title": "APK ile giriş",
+      "what": "Uygulamada panel hesabınızla giriş yapın.",
+      "path": "/login",
+      "anchor": "#login-form",
+      "expect": "/admin/notingen veya hub açılır.",
+      "safe_note": "Üretim şifrenizi bu forma yazarsınız; ekran görüntüsü paylaşmayın."
+    },
+    {
+      "id": "apk-wizard-banner",
+      "title": "Deneme banner",
+      "what": "Notlar ana sayfasında «Yenilikleri dene» kartını görün.",
+      "path": "/admin/notingen",
+      "anchor": "#wizard-banner",
+      "expect": "#wizard-banner görünür ve sihirbaza gider.",
+      "safe_note": "Önceki sihirbaz tamamlandıysa banner gizlenmiş olabilir — Deneme menüsünden açın."
+    },
+    {
+      "id": "apk-notes-open",
+      "title": "Notlar",
+      "what": "Notlar sekmesinde bir not açın veya FAB ile yeni not.",
+      "path": "/admin/notingen",
+      "anchor": "#mobile-fab",
+      "expect": "Editör açılır; toolbar görünür.",
+      "safe_note": "Test notunu silebilirsiniz."
+    },
+    {
+      "id": "apk-approvals",
+      "title": "Onaylar",
+      "what": "Onaylar sekmesine gidin; audit bölümünü kontrol edin.",
+      "path": "/admin/approvals",
+      "anchor": "#vault-audit",
+      "expect": "#vault-audit görünür; secret değeri yok.",
+      "safe_note": "Gerçek PIN/secret gerekmez."
+    },
+    {
+      "id": "apk-messages",
+      "title": "Mesajlar",
+      "what": "Mesajlar’da sohbet listesini veya bir thread’i açın.",
+      "path": "/admin/messages",
+      "anchor": "#messages-home",
+      "expect": "Liste veya sohbet UI yüklenir.",
+      "safe_note": "İsteğe bağlı kısa ping."
+    }
+  ]
+}

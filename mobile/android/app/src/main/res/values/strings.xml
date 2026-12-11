@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NOTINGEN</string>
+    <string name="title_activity_main">NOTINGEN</string>
+    <string name="package_name">online.eany.notingen</string>
+    <string name="custom_url_scheme">online.eany.notingen</string>
+</resources>

@@ -41,6 +41,11 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 - **Goal:** Capability + Native provider genişlemesi; harici provider sadece lisanslı API sonrası.
 - **Acceptance:** MCP card_* kararlı; yeni capability kırmaz; marketplace yok (Later).
 
+### X4 — Android APK (Capacitor shell) ✅
+- **Goal:** İlker’in telefonuna kurulabilir imzalı APK; kalıcı package id.
+- **Acceptance:** Release APK + Deneme sihirbazı adımları; keystore git dışı.
+- **Done:** `online.eany.notingen` · tag `notingen-android-v0.1.0` · docs/MOBILE.md.
+
 ---
 
 ## Later
