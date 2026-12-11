@@ -43,7 +43,9 @@ Vade, tekrar (`none|daily|weekly|monthly`) ve tamamlanma. Formdaki saat Türkiye
 Birden fazla liste, adet (metin) ve işaret. “İşaretlileri sil” seçili listedeki işaretli ürünleri kaldırır.
 
 ### Fiyat takibi
-Ürün URL’si, hedef fiyat, anlık görüntü geçmişi. Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir.
+Ürün adresi sepete alınır ve zamanla izlenir. Başlık boşsa adres veya sayfa başlığı kullanılır. “Her siteden sepete at” yer imi, açık sayfanın adresini `/admin/prices?url=` formuna taşır. İlk eklemede fiyat okunur; okunamazsa ürün sepette kalır ve `last_error` görünür. Görülen fiyat elle de kaydedilebilir.
+
+Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. İşaret yoksa ve anahtar varsa Grok (`XAI_API_KEY`) veya OpenAI (`OPENAI_API_KEY`) sayfa metninden fiyat okur. `PRICE_AI_PROVIDER` değeri `grok`, `openai` veya `auto` olabilir. ChatGPT ve Grok sohbet üyelikleri sunucu kimliği değildir; oturum çerezi alınmaz. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir. Ajanlar `POST /api/prices` ile ürün ekler, `watch=true` ilk fiyatı okur, `GET /api/prices/:id` geçmişi döner.
 
 ### Parolalar
 Yeni kripto yok. Kasa Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`). Panel yalnızca bağlantı verir. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
@@ -55,7 +57,7 @@ Yeni kripto yok. Kasa Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault
 - `GET/POST /api/links`
 - `GET/POST /api/reminders`
 - `GET/POST /api/shopping_items`
-- `GET/POST /api/prices`, `POST /api/prices/:id/check`
+- `GET/POST /api/prices`, `GET /api/prices/:id`, `POST /api/prices/:id/check`
 
 Oturum çerezi API’de geçmez. Not, anımsatıcı, alışveriş ve fiyat isteği belirtecin kullanıcısına yazılır. Yer imleri mevcut ortak tablodadır.
 
@@ -70,6 +72,11 @@ Oturum çerezi API’de geçmez. Not, anımsatıcı, alışveriş ve fiyat iste�
 | `REMINDER_WEBHOOK_URL` | İsteğe bağlı vade POST’u. Boş bırakın. |
 | `PRICE_SCHEDULER` | `false` ise fiyat tick’i kapalı. |
 | `PRICE_CHECK_INTERVAL_MS` | Varsayılan `21600000` (6 saat). |
+| `XAI_API_KEY` | İsteğe bağlı Grok API anahtarı. Sohbet üyeliği yerine geçer. |
+| `OPENAI_API_KEY` | İsteğe bağlı OpenAI API anahtarı. ChatGPT üyeliği yerine geçer. |
+| `PRICE_AI_PROVIDER` | `auto`, `grok` veya `openai`. |
+| `PRICE_GROK_MODEL` | Varsayılan `grok-3-mini`. |
+| `PRICE_OPENAI_MODEL` | Varsayılan `gpt-4o-mini`. |
 
 Mevcut `DATABASE_URL`, `SECRET_KEY_BASE`, `CLOAK_KEY` zorunluluğu değişmedi. Gizli değer commit edilmez.
 

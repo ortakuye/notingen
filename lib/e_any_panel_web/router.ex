@@ -98,6 +98,7 @@ defmodule EAnyPanelWeb.Router do
 
     get "/prices", ApiController, :index_prices
     post "/prices", ApiController, :create_price
+    get "/prices/:id", ApiController, :show_price
     post "/prices/:id/check", ApiController, :check_price
   end
 end

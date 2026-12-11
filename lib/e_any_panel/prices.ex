@@ -6,7 +6,7 @@ defmodule EAnyPanel.Prices do
 
   import Ecto.Query, warn: false
   alias EAnyPanel.Repo
-  alias EAnyPanel.Prices.{Extractor, Product, Snapshot}
+  alias EAnyPanel.Prices.{AiReader, Extractor, Product, Snapshot}
 
   def list(user_id) do
     Repo.all(
@@ -46,6 +46,47 @@ defmodule EAnyPanel.Prices do
     end
   end
 
+  @doc """
+  Adds a public product URL to the watch list and records the first price.
+  A failed first read keeps the product so a later check can try again.
+  """
+  def watch(user_id, attrs, opts \\ []) do
+    case create(user_id, attrs) do
+      {:ok, product} ->
+        case refresh(product, opts) do
+          {:ok, updated} -> {:ok, updated}
+          {:error, _reason} -> {:ok, get!(user_id, product.id)}
+        end
+
+      other ->
+        other
+    end
+  end
+
+  def record_seen(user_id, id, amount, currency \\ nil) do
+    case get(user_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      product ->
+        case Extractor.parse_amount(amount) do
+          {:ok, decimal} ->
+            if Decimal.compare(decimal, 0) == :gt do
+              record(product, %{
+                amount: decimal,
+                currency: blank_currency(currency) || product.currency,
+                source: "manual"
+              })
+            else
+              {:error, :invalid_amount}
+            end
+
+          :error ->
+            {:error, :invalid_amount}
+        end
+    end
+  end
+
   def delete(user_id, id) do
     case get(user_id, id) do
       nil -> {:error, :not_found}
@@ -62,14 +103,109 @@ defmodule EAnyPanel.Prices do
         end
       end)
 
-    with {:ok, body} <- fetcher.(product.url),
-         {:ok, extracted} <- Extractor.extract(body, extractor(product.extractor)) do
-      record(product, extracted)
-    else
-      :error -> {:error, :price_not_found}
-      {:error, reason} -> {:error, reason}
+    case fetcher.(product.url) do
+      {:ok, body} ->
+        case extract_price(body, product) do
+          {:ok, extracted} ->
+            product = maybe_title(product, body, extracted)
+            record(product, extracted)
+
+          :error ->
+            mark_error(product, :price_not_found)
+            {:error, :price_not_found}
+        end
+
+      {:error, reason} ->
+        mark_error(product, reason)
+        {:error, reason}
+
+      :error ->
+        mark_error(product, :price_not_found)
+        {:error, :price_not_found}
     end
   end
+
+  defp extract_price(body, product) do
+    case Extractor.extract(body, extractor(product.extractor)) do
+      {:ok, extracted} -> {:ok, extracted}
+      _ -> ai_price(body)
+    end
+  end
+
+  defp ai_price(body) do
+    case AiReader.read(body) do
+      {:ok, extracted} -> {:ok, extracted}
+      _ -> :error
+    end
+  end
+
+  defp maybe_title(product, body, extracted) do
+    derived = product.title == title_fallback(product.url)
+    page_title = Map.get(extracted, :title) || page_title(body)
+
+    if derived and is_binary(page_title) and String.trim(page_title) != "" do
+      case product
+           |> Ecto.Changeset.change(title: String.slice(String.trim(page_title), 0, 200))
+           |> Repo.update() do
+        {:ok, updated} -> updated
+        _ -> product
+      end
+    else
+      product
+    end
+  end
+
+  defp title_fallback(url) when is_binary(url) do
+    uri = URI.parse(url)
+    host = uri.host || "ürün"
+    path = uri.path || ""
+    String.slice(String.trim("#{host}#{path}"), 0, 200)
+  end
+
+  defp title_fallback(_), do: "ürün"
+
+  defp page_title(html) when is_binary(html) do
+    og =
+      case Regex.run(
+             ~r/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i,
+             html
+           ) do
+        [_, value] -> value
+        _ -> nil
+      end
+
+    title =
+      case Regex.run(~r/<title[^>]*>(.*?)<\/title>/is, html) do
+        [_, value] -> value
+        _ -> nil
+      end
+
+    (og || title)
+    |> case do
+      nil -> nil
+      value -> value |> String.replace(~r/\s+/, " ") |> String.trim()
+    end
+  end
+
+  defp page_title(_), do: nil
+
+  defp mark_error(product, reason) do
+    product
+    |> Ecto.Changeset.change(last_error: error_text(reason), last_checked_at: now())
+    |> Repo.update()
+  end
+
+  defp error_text(:price_not_found), do: "Fiyat okunamadı"
+  defp error_text(:fetch_failed), do: "Sayfa alınamadı"
+  defp error_text(:blocked_url), do: "Adres engellendi"
+  defp error_text(reason), do: reason |> to_string() |> String.slice(0, 120)
+
+  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
+
+  defp blank_currency(nil), do: nil
+  defp blank_currency(""), do: nil
+  defp blank_currency(value) when is_binary(value), do: value |> String.trim() |> String.upcase()
+  defp blank_currency(_), do: nil
 
   def check_stale(limit \\ 10) do
     interval =
@@ -120,7 +256,8 @@ defmodule EAnyPanel.Prices do
           last_price: extracted.amount,
           last_checked_at: now,
           price_drop: drop?,
-          drop_reason: reason
+          drop_reason: reason,
+          last_error: nil
         })
         |> Repo.update()
 

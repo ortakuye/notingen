@@ -115,6 +115,27 @@ defmodule EAnyPanelWeb.ApiController do
     json(conn, %{prices: Enum.map(products, &price_json/1)})
   end
 
+  def show_price(conn, %{"id" => id}) do
+    case Prices.get(current_user(conn).id, id) do
+      nil ->
+        not_found(conn)
+
+      product ->
+        json(conn, %{
+          price: price_json(product),
+          history:
+            Enum.map(Prices.snapshots(product, 50), fn snapshot ->
+              %{
+                amount: decimal(snapshot.amount),
+                currency: snapshot.currency,
+                source: snapshot.source,
+                fetched_at: iso(snapshot.fetched_at)
+              }
+            end)
+        })
+    end
+  end
+
   def create_price(conn, params) do
     attrs = %{
       "url" => params["url"],
@@ -124,7 +145,14 @@ defmodule EAnyPanelWeb.ApiController do
       "extractor" => params["extractor"] || "auto"
     }
 
-    case Prices.create(current_user(conn).id, attrs) do
+    result =
+      if params["watch"] in [true, "true", "1"] do
+        Prices.watch(current_user(conn).id, attrs)
+      else
+        Prices.create(current_user(conn).id, attrs)
+      end
+
+    case result do
       {:ok, product} -> conn |> put_status(:created) |> json(%{price: price_json(product)})
       {:error, %Ecto.Changeset{} = changeset} -> unprocessable(conn, changeset)
       {:error, reason} -> conn |> put_status(:unprocessable_entity) |> json(%{error: reason})
@@ -233,6 +261,7 @@ defmodule EAnyPanelWeb.ApiController do
       price_drop: product.price_drop,
       drop_reason: product.drop_reason,
       extractor: product.extractor,
+      last_error: product.last_error,
       last_checked_at: iso(product.last_checked_at)
     }
   end

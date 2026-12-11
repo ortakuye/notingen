@@ -1,5 +1,5 @@
 defmodule EAnyPanel.PricesTest do
-  use EAnyPanel.DataCase, async: true
+  use EAnyPanel.DataCase, async: false
 
   alias EAnyPanel.{Accounts, Prices}
   alias EAnyPanel.Prices.Extractor
@@ -66,6 +66,42 @@ defmodule EAnyPanel.PricesTest do
     {:ok, checked} = Prices.refresh(product, fetch: fn _ -> {:ok, html} end)
     refute checked.price_drop
     assert checked.drop_reason == "currency"
+  end
+
+  test "watch keeps the product and can use an AI price when markup has none" do
+    user = user()
+
+    Application.put_env(:e_any_panel, :price_ai_fun, fn _html ->
+      {:ok, %{"amount" => "42,50", "currency" => "TRY", "title" => "AI ürün"}}
+    end)
+
+    on_exit(fn -> Application.delete_env(:e_any_panel, :price_ai_fun) end)
+
+    {:ok, product} =
+      Prices.watch(
+        user.id,
+        %{"url" => "https://shop.example/ai", "currency" => "TRY"},
+        fetch: fn _ -> {:ok, "<html><title>Mağaza</title><p>fiyat yok</p></html>"} end
+      )
+
+    assert product.title == "AI ürün" or Decimal.equal?(product.last_price, Decimal.new("42.50"))
+    assert Decimal.equal?(product.last_price, Decimal.new("42.50"))
+    assert [%{source: "ai"}] = Prices.snapshots(product)
+  end
+
+  test "a seen price is stored in the history" do
+    user = user()
+
+    {:ok, product} =
+      Prices.create(user.id, %{
+        "url" => "https://shop.example/elle",
+        "title" => "Elle",
+        "currency" => "TRY"
+      })
+
+    {:ok, updated} = Prices.record_seen(user.id, product.id, "18,90")
+    assert Decimal.equal?(updated.last_price, Decimal.new("18.90"))
+    assert [%{source: "manual"}] = Prices.snapshots(updated)
   end
 
   test "refuses a private product url" do

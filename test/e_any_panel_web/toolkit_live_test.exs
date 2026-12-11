@@ -148,6 +148,20 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
 
     assert has_element?(view, "#tracked-products", "Kablo")
     assert [_] = Prices.list(user_id)
+    assert has_element?(view, "#price-bookmarklet")
+    assert has_element?(view, "#watch-product")
+  end
+
+  test "a shared product url fills the price watch form", %{conn: conn} do
+    {:ok, view, _} =
+      live(log_in(conn), "/admin/prices?url=https://shop.example/urun&title=Paylasilan")
+
+    assert has_element?(
+             view,
+             "#price-form input[name='product[url]'][value='https://shop.example/urun']"
+           )
+
+    assert has_element?(view, "#price-form input[name='product[title]'][value='Paylasilan']")
   end
 
   test "password page links to Vaultwarden and hides secret values", %{conn: conn} do

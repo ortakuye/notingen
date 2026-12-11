@@ -2,7 +2,7 @@ defmodule EAnyPanelWeb.PricesLive do
   use EAnyPanelWeb, :live_view
 
   alias EAnyPanel.Prices
-  alias EAnyPanel.Prices.Product
+  alias EAnyPanel.Prices.{AiReader, Product}
 
   def mount(_params, _session, socket) do
     {:ok,
@@ -11,7 +11,35 @@ defmodule EAnyPanelWeb.PricesLive do
      |> assign(:form, empty_form())
      |> assign(:history, [])
      |> assign(:history_title, nil)
+     |> assign(:bookmarklet, bookmarklet())
+     |> assign(:ai_providers, AiReader.providers())
      |> reload()}
+  end
+
+  def handle_params(params, _uri, socket) do
+    url = params["url"] |> to_string() |> String.trim()
+    title = params["title"] |> to_string() |> String.trim()
+
+    socket =
+      if url == "" do
+        socket
+      else
+        assign(socket,
+          form:
+            to_form(
+              %{
+                "url" => url,
+                "title" => title,
+                "target_price" => "",
+                "currency" => "TRY",
+                "extractor" => "auto"
+              },
+              as: :product
+            )
+        )
+      end
+
+    {:noreply, socket}
   end
 
   def handle_event("validate", %{"product" => attrs}, socket) do
@@ -25,10 +53,21 @@ defmodule EAnyPanelWeb.PricesLive do
   end
 
   def handle_event("save", %{"product" => attrs}, socket) do
-    case Prices.create(socket.assigns.current_user.id, attrs) do
-      {:ok, _} ->
+    case Prices.watch(socket.assigns.current_user.id, attrs) do
+      {:ok, product} ->
+        message =
+          cond do
+            product.last_price -> "Ürün sepete alındı ve fiyat okundu."
+            product.last_error -> "Ürün sepete alındı. #{product.last_error}."
+            true -> "Ürün sepete alındı."
+          end
+
         {:noreply,
-         socket |> assign(form: empty_form()) |> put_flash(:info, "Ürün izleniyor.") |> reload()}
+         socket
+         |> assign(form: empty_form())
+         |> put_flash(:info, message)
+         |> push_patch(to: ~p"/admin/prices")
+         |> reload()}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :product))}
@@ -47,13 +86,30 @@ defmodule EAnyPanelWeb.PricesLive do
         {:noreply, socket |> put_flash(:info, message) |> reload()}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Fiyat okunamadı.")}
+        {:noreply, socket |> put_flash(:error, "Fiyat okunamadı.") |> reload()}
+    end
+  end
+
+  def handle_event("seen", %{"product_id" => id, "amount" => amount} = params, socket) do
+    case Prices.record_seen(
+           socket.assigns.current_user.id,
+           id,
+           amount,
+           params["currency"]
+         ) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, "Görülen fiyat kaydedildi.") |> reload()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Fiyat sayı olmalı.")}
     end
   end
 
   def handle_event("history", %{"id" => id}, socket) do
     product = Prices.get!(socket.assigns.current_user.id, id)
-    {:noreply, assign(socket, history: Prices.snapshots(product), history_title: product.title)}
+
+    {:noreply,
+     assign(socket, history: Prices.snapshots(product, 50), history_title: product.title)}
   end
 
   def handle_event("delete", %{"id" => id}, socket) do
@@ -69,14 +125,38 @@ defmodule EAnyPanelWeb.PricesLive do
     stream(socket, :tracked_products, Prices.list(socket.assigns.current_user.id), reset: true)
   end
 
+  defp bookmarklet do
+    base = EAnyPanelWeb.Endpoint.url() <> "/admin/prices"
+
+    "javascript:(function(){var u=encodeURIComponent(location.href);var t=encodeURIComponent(document.title);window.open(" <>
+      Jason.encode!(base) <> "+'?url='+u+'&title='+t);})();"
+  end
+
   defp money(nil), do: "—"
   defp money(value), do: Decimal.to_string(value)
+
+  defp ai_label([]),
+    do: "Grok ve OpenAI API anahtarı yok. Sayfa işaretinden okunamayan fiyat elle kaydedilebilir."
+
+  defp ai_label(providers) do
+    names =
+      Enum.map_join(providers, " ve ", fn
+        :grok -> "Grok"
+        :openai -> "OpenAI"
+      end)
+
+    "#{names} API, sayfada fiyat işareti yoksa okumayı dener."
+  end
 
   def render(assigns) do
     ~H"""
     <.toolkit flash={@flash} scope={@current_scope} current="prices" title="Fiyat takibi">
       <p class="mb-4 text-sm opacity-70">
-        Fiyat önce JSON-LD, sonra Open Graph, sonra meta etiketinden okunur. Hedefin veya son fiyatın altına inince işaretlenir.
+        Herkese açık bir ürün adresini sepete alın. Fiyat önce JSON-LD, sonra Open Graph, sonra meta etiketinden okunur.
+        Zamanlayıcı fiyatı aralıklarla yeniden kontrol eder. Hedefin veya son fiyatın altına inince işaretlenir.
+      </p>
+      <p id="price-ai-status" class="mb-4 text-sm opacity-70">
+        {ai_label(@ai_providers)} ChatGPT ve Grok sohbet üyelikleri sunucuya bağlanmaz; resmi API anahtarı gerekir.
       </p>
       <.form
         for={@form}
@@ -86,7 +166,7 @@ defmodule EAnyPanelWeb.PricesLive do
         class="mb-6 grid gap-3 rounded-xl border border-base-300 bg-base-100 p-4 sm:grid-cols-2"
       >
         <.input field={@form[:url]} type="url" label="Ürün adresi" required />
-        <.input field={@form[:title]} label="Başlık" required />
+        <.input field={@form[:title]} label="Başlık" />
         <.input field={@form[:target_price]} label="Hedef fiyat" />
         <.input field={@form[:currency]} label="Para birimi" />
         <.input
@@ -101,15 +181,27 @@ defmodule EAnyPanelWeb.PricesLive do
           ]}
         />
         <div class="sm:col-span-2">
-          <button class="btn btn-primary" type="submit">İzle</button>
+          <button id="watch-product" class="btn btn-primary" type="submit">Sepete at</button>
         </div>
       </.form>
+      <section class="mb-6 rounded-xl border border-base-300 p-4">
+        <h2 class="font-semibold">Her siteden sepete at</h2>
+        <p class="mt-1 text-sm opacity-70">
+          Bu adresi yer imi çubuğuna sürükleyin. Açık ürün sayfasında tıklayınca adres bu forma gelir.
+        </p>
+        <textarea
+          id="price-bookmarklet"
+          class="textarea textarea-bordered mt-3 w-full font-mono text-xs"
+          rows="4"
+          readonly
+        >{@bookmarklet}</textarea>
+      </section>
       <div id="tracked-products" phx-update="stream" class="grid gap-3">
         <div
           id="tracked-products-empty"
           class="hidden only:block rounded-xl border border-dashed border-base-300 p-6 text-center opacity-70"
         >
-          İzlenen ürün yok.
+          Sepette izlenen ürün yok.
         </div>
         <article
           :for={{dom_id, product} <- @streams.tracked_products}
@@ -121,15 +213,30 @@ defmodule EAnyPanelWeb.PricesLive do
           ]}
         >
           <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 class="font-semibold">{product.title}</h2>
-              <a href={product.url} class="link text-xs" target="_blank" rel="noopener noreferrer">
+            <div class="min-w-0">
+              <h2 class="font-semibold break-words">{product.title}</h2>
+              <a
+                href={product.url}
+                class="link text-xs break-all"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {product.url}
               </a>
               <p class="mt-2 text-sm">
                 Son: {money(product.last_price)} {product.currency} · önceki: {money(
                   product.previous_price
                 )} · hedef: {money(product.target_price)}
+              </p>
+              <p :if={product.last_checked_at} class="text-xs opacity-60">
+                Son kontrol: {EAnyPanel.LocalTime.format(product.last_checked_at)} Türkiye
+              </p>
+              <p
+                :if={product.last_error}
+                id={"price-error-#{product.id}"}
+                class="mt-1 text-sm text-error"
+              >
+                {product.last_error}
               </p>
               <p
                 :if={product.price_drop}
@@ -139,7 +246,7 @@ defmodule EAnyPanelWeb.PricesLive do
                 Düşüş: {product.drop_reason}
               </p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button
                 id={"check-#{product.id}"}
                 class="btn btn-sm"
@@ -148,7 +255,14 @@ defmodule EAnyPanelWeb.PricesLive do
               >
                 Şimdi bak
               </button>
-              <button class="btn btn-sm" phx-click="history" phx-value-id={product.id}>Geçmiş</button>
+              <button
+                id={"history-#{product.id}"}
+                class="btn btn-sm"
+                phx-click="history"
+                phx-value-id={product.id}
+              >
+                Geçmiş
+              </button>
               <button
                 class="btn btn-sm btn-ghost text-error"
                 phx-click="delete"
@@ -158,9 +272,27 @@ defmodule EAnyPanelWeb.PricesLive do
               </button>
             </div>
           </div>
+          <form
+            id={"seen-#{product.id}"}
+            phx-submit="seen"
+            class="mt-3 flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="product_id" value={product.id} />
+            <input type="hidden" name="currency" value={product.currency} />
+            <label class="form-control">
+              <span class="label-text text-xs">Gördüğüm fiyat</span>
+              <input
+                class="input input-bordered input-sm w-32"
+                name="amount"
+                inputmode="decimal"
+                placeholder="0,00"
+              />
+            </label>
+            <button class="btn btn-sm" type="submit">Kaydet</button>
+          </form>
         </article>
       </div>
-      <section :if={@history_title} id="price-history" class="mt-6">
+      <section :if={@history_title} id="price-history" class="mt-6 overflow-x-auto">
         <h2 class="mb-2 font-semibold">{@history_title}</h2>
         <table class="table table-sm">
           <thead>
