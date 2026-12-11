@@ -104,10 +104,160 @@
 
 /* This file is for your main application CSS */
 
-.hub-source { display:block; padding:1rem; border:1px solid var(--color-base-300); border-radius:.75rem; background:var(--color-base-100); font-weight:600; }
-.hub-source:hover { border-color:var(--color-primary); }
-.hub-dialog { position:fixed; inset:0; z-index:60; background:#0009; display:flex; align-items:center; justify-content:center; padding:1rem; }
-.hub-dialog-box { width:min(100%,52rem); max-height:92dvh; overflow:auto; background:var(--color-base-100); border-radius:1rem; padding:1.5rem; }
-#notingen input, #notingen textarea, #notingen select { font-size:1rem; }
-#notingen textarea { min-height:16rem; }
-@media(max-width:640px) { .hub-dialog { padding:.5rem; } .hub-dialog-box { padding:1rem; } }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.hub-source {
+  display: block;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.75rem;
+  background: var(--color-base-100);
+  font-weight: 600;
+  min-height: 2.75rem;
+}
+
+.hub-source:hover {
+  border-color: var(--color-primary);
+}
+
+.hub-source-meta {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.hub-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0009;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.hub-dialog-box {
+  width: 100%;
+  max-height: min(92dvh, 100%);
+  overflow: auto;
+  background: var(--color-base-100);
+  border-radius: 1rem 1rem 0 0;
+  padding: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+#notingen {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+#notingen input,
+#notingen textarea,
+#notingen select {
+  font-size: 1rem;
+  max-width: 100%;
+}
+
+#notingen textarea {
+  min-height: 12rem;
+}
+
+#notingen .btn {
+  min-height: 2.75rem;
+}
+
+#hub-mobile-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  border-top: 1px solid var(--color-base-300);
+  backdrop-filter: blur(8px);
+}
+
+#hub-mobile-actions .btn {
+  flex: 1;
+}
+
+#notingen-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--color-base-200);
+  padding-top: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+
+.panel-mobile-search {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .hub-dialog {
+    align-items: center;
+    padding: 1rem;
+  }
+
+  .hub-dialog-box {
+    width: min(100%, 52rem);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    max-height: 92dvh;
+  }
+
+  #notingen {
+    padding-bottom: 1.5rem;
+  }
+
+  #notingen textarea {
+    min-height: 16rem;
+  }
+
+  #hub-mobile-actions {
+    display: none;
+  }
+
+  #notingen-tabs {
+    position: static;
+    background: transparent;
+    padding: 0;
+  }
+
+  .panel-mobile-search {
+    width: 16rem;
+  }
+}
+
+@media (max-width: 639px) {
+  #notingen header h1 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  #hub-filter {
+    width: 100%;
+  }
+
+  #hub-filter > * {
+    width: 100%;
+  }
+
+  #new-entry,
+  #export-entries {
+    display: none;
+  }
+}

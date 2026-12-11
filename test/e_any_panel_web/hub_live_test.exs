@@ -90,6 +90,56 @@ defmodule EAnyPanelWeb.HubLiveTest do
     assert {:error, _} = Hub.save(admin.id, nil, %{kind: "activity", title: "Bad", minutes: -1})
   end
 
+  test "mobile chrome and Bitwarden vault link stay external", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, view, html} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+
+    assert has_element?(view, "#hub-mobile-actions")
+    assert has_element?(view, "#bitwarden-link")
+    assert has_element?(view, "#notingen-motto", "NOTINGEN matters")
+    assert html =~ "vault.e-any.online"
+    refute html =~ "vault.bitwarden.com"
+  end
+
+  test "DURUM.md bridge imports new activity ids without silent overwrite", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, view, html} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+
+    assert html =~ "notingen-customers"
+    assert has_element?(view, "#customer-Gratis")
+
+    md = """
+    | Kayıt ID | Tarih | Yapılan iş | Süre (saat) | Sonuç | Sonraki adım |
+    | --- | --- | --- | --- | --- | --- |
+    | GRA-20261203-001 | 2026-12-03 | KE5Z talebi | Belirtilmedi | Talep | İncele |
+    """
+
+    view
+    |> form("#durum-form")
+    |> render_submit(%{durum: %{customer: "Gratis", body: md}})
+
+    assert has_element?(view, "#bridge-preview")
+    view |> element("#bridge-import") |> render_click()
+
+    assert [%{external_id: "GRA-20261203-001", category: "Gratis"}] =
+             Hub.list(admin.id, "activity", "", "")
+
+    changed = String.replace(md, "KE5Z talebi", "KE5Z değişti")
+
+    view
+    |> form("#durum-form")
+    |> render_submit(%{durum: %{customer: "Gratis", body: changed}})
+
+    view |> element("#bridge-import") |> render_click()
+    assert has_element?(view, "#bridge-conflicts")
+    assert [%{title: title}] = Hub.list(admin.id, "activity", "", "")
+    assert title =~ "KE5Z talebi"
+  end
+
   test "Markdown uploads become editable notes", %{conn: conn} do
     admin = user("admin")
 

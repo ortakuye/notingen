@@ -1,5 +1,6 @@
 defmodule EAnyPanel.Repo.Migrations.AddInfisicalFieldsToSecrets do
   use Ecto.Migration
+
   def change do
     alter table(:secrets) do
       add :infisical_path, :string, default: "/"

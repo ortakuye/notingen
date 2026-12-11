@@ -6,12 +6,14 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
   alias EAnyPanel.Accounts
 
   defp create_admin(conn) do
-    user = Accounts.create_user!(%{
-      email: "enhance_#{System.unique_integer([:positive])}@test.local",
-      password: "TestSifre123!",
-      role: "admin",
-      allowed_tabs: "[]"
-    })
+    user =
+      Accounts.create_user!(%{
+        email: "enhance_#{System.unique_integer([:positive])}@test.local",
+        password: "TestSifre123!",
+        role: "admin",
+        allowed_tabs: "[]"
+      })
+
     conn = log_in_user(conn, user)
     {conn, user}
   end
@@ -25,7 +27,9 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
     # Yeni sekmeler + arama
     assert html =~ ~s(href="/admin?tab=notes")
     assert html =~ ~s(href="/admin?tab=tools")
-    assert html =~ "Ara (bookmark, not, secret, araç)"
+    assert html =~ "placeholder=\"Ara"
+    assert html =~ "bitwarden-vault-link"
+    assert html =~ "vault.e-any.online"
     # Kişisel grup başlığı
     assert html =~ "Kişisel"
 

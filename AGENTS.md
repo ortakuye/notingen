@@ -303,11 +303,12 @@ And **never** do this:
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
 - Notes, daily activities and links share hub_entries; activity dates and minutes drive filtered monthly reports. Existing panel notes/bookmarks remain in their existing tables.
-- Markdown import/export is explicit and manual. OneNote, OneDrive, Google Drive and Bitwarden links do not imply synchronization or credential access.
-- Keep private passwords in Bitwarden. Do not import secrets into notes or commit runtime credentials.
+- Markdown import/export is explicit and manual. OneDrive, Google Drive and Bitwarden links do not imply synchronization or credential access.
+- OneNote Graph access is on-demand only (`EAnyPanel.Integrations.OneNote`, `EAnyPanel.Hub.NotingenBridge`, `mix notingen.onenote_probe`). Import creates hub activities by `external_id`; conflicts are returned to the UI. No background sync and no silent overwrite of OneNote, hub rows, or `NOTINGEN-DURUM.md`.
+- Password vault: Vaultwarden at https://vault.e-any.online (stack `/mnt/data/stacks/vaultwarden`, data `/mnt/data/volumes/vaultwarden`). Panel links only — never host Bitwarden MCP or BW_SESSION on the public app. After first user signup set SIGNUPS_ALLOWED=false. Do not import secrets into notes or commit .env / admin tokens.
 - Work in an isolated worktree; test against a dedicated disposable database, never the production database.
 - Verify with mix precommit and assets.build, then authenticated desktop/mobile checks when available.
-- Owner files: lib/e_any_panel/hub.ex, hub_entry.ex; lib/e_any_panel_web/live/hub_live.ex; test/e_any_panel_web/hub_live_test.exs.
+- Owner files: lib/e_any_panel/hub.ex, hub_entry.ex, hub/notingen_bridge.ex; lib/e_any_panel/integrations/one_note.ex; lib/e_any_panel_web/live/hub_live.ex; test/e_any_panel_web/hub_live_test.exs; test/e_any_panel/hub/notingen_bridge_test.exs; test/e_any_panel/integrations/one_note_test.exs.
 
 ## Child DOX Index
 - Root owns the Phoenix application, shared assets, database migrations and tests. No child DOX boundaries yet.
@@ -315,3 +316,4 @@ And **never** do this:
 - NOTINGEN operation and verification record: docs/NOTINGEN.md. Restricted deployment backups live under tmp/deploy-backup and are excluded from Git/Docker.
 
 - PWA contract: manifest starts at /admin/notingen in standalone mode. Service worker is network-only with a generic offline page; never cache authenticated HTML, note bodies, credentials or API responses. Installation is an explicit browser/user action.
+- OneNote Graph: optional `MICROSOFT_GRAPH_CLIENT_ID` / `MICROSOFT_GRAPH_ACCESS_TOKEN` / `MICROSOFT_GRAPH_TENANT` (default consumers). Probe only until write and conflict policy are approved.

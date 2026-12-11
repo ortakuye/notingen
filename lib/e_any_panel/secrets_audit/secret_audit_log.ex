@@ -3,11 +3,16 @@ defmodule EAnyPanel.SecretsAudit.SecretAuditLog do
   import Ecto.Changeset
 
   schema "secret_audit_logs" do
-    field :actor, :string       # user_id | agent_id
-    field :action, :string      # list | create | reveal | update | delete | use
-    field :secret_ref, :string  # "env/path/name" — değil, sadece anahtar
-    field :source, :string      # "ui" | "agent" | "cron"
-    field :result, :string      # "success" | "denied" | "error"
+    # user_id | agent_id
+    field :actor, :string
+    # list | create | reveal | update | delete | use
+    field :action, :string
+    # "env/path/name" — değil, sadece anahtar
+    field :secret_ref, :string
+    # "ui" | "agent" | "cron"
+    field :source, :string
+    # "success" | "denied" | "error"
+    field :result, :string
     field :ip, :string
 
     timestamps()

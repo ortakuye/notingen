@@ -1,6 +1,8 @@
 defmodule EAnyPanelWeb.HubLive do
   use EAnyPanelWeb, :live_view
   alias EAnyPanel.{Hub, HubEntry}
+  alias EAnyPanel.Hub.NotingenBridge
+  alias EAnyPanel.Integrations.OneNote
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -20,7 +22,14 @@ defmodule EAnyPanelWeb.HubLive do
          preview: "",
          totals: [],
          count: 0,
-         view_entry: nil
+         view_entry: nil,
+         customers: NotingenBridge.customers(),
+         onenote_ready: OneNote.configured?(),
+         bridge_customer: nil,
+         bridge_preview: nil,
+         bridge_rows: [],
+         bridge_conflicts: [],
+         durum_text: ""
        )
        |> allow_upload(:markdown,
          accept: ~w(.md .markdown .txt),
@@ -143,6 +152,77 @@ defmodule EAnyPanelWeb.HubLive do
      push_event(socket, "hub-download", %{name: "NOTINGEN-#{socket.assigns.kind}.md", body: body})}
   end
 
+  def handle_event("onenote_preview", %{"customer" => customer}, socket) do
+    case NotingenBridge.fetch_customer_html(customer) do
+      {:ok, html} ->
+        rows = NotingenBridge.parse_onenote_html(html, customer)
+
+        {:noreply,
+         assign(socket,
+           bridge_customer: customer,
+           bridge_preview: OneNote.html_preview(html, 800),
+           bridge_rows: rows,
+           bridge_conflicts: []
+         )}
+
+      {:error, :not_configured} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "OneNote Graph token yok. MICROSOFT_GRAPH_ACCESS_TOKEN tanımlayın veya DURUM.md yapıştırın."
+         )}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "OneNote okunamadı: #{inspect(reason)}")}
+    end
+  end
+
+  def handle_event(
+        "durum_validate",
+        %{"durum" => %{"customer" => customer, "body" => body}},
+        socket
+      ) do
+    {:noreply, assign(socket, bridge_customer: customer, durum_text: body)}
+  end
+
+  def handle_event("durum_parse", %{"durum" => %{"customer" => customer, "body" => body}}, socket) do
+    rows = NotingenBridge.parse_durum_markdown(body || "", customer)
+
+    {:noreply,
+     assign(socket,
+       bridge_customer: customer,
+       durum_text: body,
+       bridge_preview: "DURUM.md satır sayısı: #{length(rows)}",
+       bridge_rows: rows,
+       bridge_conflicts: []
+     )}
+  end
+
+  def handle_event("bridge_import", _, socket) do
+    result = NotingenBridge.reconcile(socket.assigns.current_user.id, socket.assigns.bridge_rows)
+
+    message =
+      "İçe alınan: #{length(result.created)}; aynı: #{length(result.skipped_same)}; çakışma: #{length(result.conflicts)}"
+
+    {:noreply,
+     socket
+     |> assign(bridge_conflicts: result.conflicts, bridge_rows: [])
+     |> put_flash(:info, message)
+     |> reload()}
+  end
+
+  def handle_event("bridge_close", _, socket) do
+    {:noreply,
+     assign(socket,
+       bridge_customer: nil,
+       bridge_preview: nil,
+       bridge_rows: [],
+       bridge_conflicts: [],
+       durum_text: ""
+     )}
+  end
+
   defp reload(socket) do
     rows =
       Hub.list(
@@ -166,39 +246,52 @@ defmodule EAnyPanelWeb.HubLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} hub={true}>
       <div id="notingen" class="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-        <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div>
+        <header class="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+          <div class="min-w-0">
             <p class="text-sm text-primary font-semibold">Kişisel çalışma alanı</p>
-            <h1 class="text-3xl font-bold">NOTINGEN</h1>
-            <p class="mt-2 opacity-70">Notların, günlük çalışmaların ve bağlantıların.</p>
+            <h1 class="text-3xl font-bold tracking-tight">NOTINGEN</h1>
+            <p id="notingen-motto" class="mt-1 text-sm sm:text-base font-medium italic opacity-80">
+              Nothing matters?
+              <span class="not-italic font-semibold text-primary">NOTINGEN matters.</span>
+            </p>
+            <p class="mt-2 text-sm sm:text-base opacity-70">
+              Notların, günlük çalışmaların ve bağlantıların.
+            </p>
           </div>
-          <a href="/admin" class="btn btn-outline">Yönetim paneli</a>
+          <a href="/admin" class="btn btn-outline btn-sm sm:btn-md">Yönetim paneli</a>
         </header>
-        <nav class="flex flex-wrap gap-2 mb-6" aria-label="NOTINGEN bölümleri">
+        <nav
+          id="notingen-tabs"
+          class="flex flex-wrap gap-2 mb-6"
+          aria-label="NOTINGEN bölümleri"
+        >
           <button
             :for={
               {kind, label} <- [
                 {"note", "Notlar"},
-                {"activity", "Günlük ve rapor"},
+                {"activity", "Günlük"},
                 {"link", "Bağlantılar"}
               ]
             }
             id={"tab-#{kind}"}
             phx-click="tab"
             phx-value-kind={kind}
-            class={["btn", if(@kind == kind, do: "btn-primary", else: "btn-ghost")]}
+            class={[
+              "btn flex-1 sm:flex-none",
+              if(@kind == kind, do: "btn-primary", else: "btn-ghost")
+            ]}
           >
             {label}
           </button>
         </nav>
-        <section class="grid gap-3 sm:grid-cols-4 mb-6" aria-label="Kaynaklar">
+        <section class="grid gap-3 grid-cols-2 sm:grid-cols-4 mb-4" aria-label="Kaynaklar">
           <a
             href="https://onenote.cloud.microsoft/notebooks"
             target="_blank"
             rel="noopener noreferrer"
             class="hub-source"
           >
-            OneNote · Defterler
+            OneNote <span class="hub-source-meta">Defterler</span>
           </a>
           <a
             href="https://onedrive.live.com/"
@@ -206,7 +299,7 @@ defmodule EAnyPanelWeb.HubLive do
             rel="noopener noreferrer"
             class="hub-source"
           >
-            OneDrive · Belgeler
+            OneDrive <span class="hub-source-meta">Belgeler</span>
           </a>
           <a
             href="https://drive.google.com/"
@@ -214,34 +307,161 @@ defmodule EAnyPanelWeb.HubLive do
             rel="noopener noreferrer"
             class="hub-source"
           >
-            Google Drive
+            Google Drive <span class="hub-source-meta">Dosyalar</span>
           </a>
           <a
-            href="https://vault.bitwarden.com/"
+            id="bitwarden-link"
+            href="https://vault.e-any.online"
             target="_blank"
             rel="noopener noreferrer"
             class="hub-source"
           >
-            Bitwarden · Şifreler
+            Bitwarden <span class="hub-source-meta">Self-host · vault.e-any.online</span>
           </a>
         </section>
-        <p class="text-sm opacity-70 mb-6">
-          Bu kaynaklar bağlantıyla açılır; otomatik eşitleme henüz bağlı değil. Şifreleri Bitwarden’da saklayın.
+        <p class="text-sm opacity-70 mb-3">
+          Şifre kasası Vaultwarden (`vault.e-any.online`). Panele şifre alınmaz; sunucuda Bitwarden MCP yok.
         </p>
+        <details id="bitwarden-help" class="mb-6 rounded-xl border border-base-300 p-4 text-sm">
+          <summary class="cursor-pointer font-medium">Bitwarden istemci bağlantısı</summary>
+          <ul class="mt-3 list-disc pl-5 space-y-1 opacity-80">
+            <li>
+              Sunucu URL’si: <code class="text-xs">https://vault.e-any.online</code>
+            </li>
+            <li>Mobil/laptop Bitwarden uygulamasında self-hosted / kendi sunucum seç.</li>
+            <li>İlk hesap: web kasada Create account; sonra kayıtları kapatacağız.</li>
+            <li>Şifreyi NOTINGEN’e yapıştırma. Laptop AI MCP yalnızca lokal kalır.</li>
+            <li>
+              Uygulama indir:
+              <a
+                class="link"
+                href="https://bitwarden.com/download/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                bitwarden.com/download
+              </a>
+            </li>
+          </ul>
+        </details>
+        <section
+          id="notingen-customers"
+          class="grid gap-3 sm:grid-cols-3 mb-6"
+          aria-label="Müşteri OneNote köprüsü"
+        >
+          <article
+            :for={customer <- @customers}
+            id={"customer-#{customer.name}"}
+            class="rounded-xl bg-base-100 border border-base-300 p-5"
+          >
+            <h2 class="font-semibold">{customer.name}</h2>
+            <p class="text-sm opacity-70 mt-1">
+              Günlük asıl: OneNote · özet: {customer.markdown_hint}
+            </p>
+            <div class="flex flex-wrap gap-2 mt-4">
+              <a
+                href={customer.onenote_web_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-sm btn-outline"
+              >
+                OneNote aç
+              </a>
+              <button
+                :if={@onenote_ready}
+                id={"onenote-preview-#{customer.name}"}
+                phx-click="onenote_preview"
+                phx-value-customer={customer.name}
+                class="btn btn-sm btn-primary"
+              >
+                OneNote oku
+              </button>
+            </div>
+          </article>
+        </section>
+        <details id="durum-import" class="mb-6 rounded-xl border border-base-300 p-4">
+          <summary class="cursor-pointer font-medium">NOTINGEN-DURUM.md yapıştır / içe al</summary>
+          <.form
+            for={
+              to_form(
+                %{"customer" => @bridge_customer || "Gratis", "body" => @durum_text},
+                as: :durum
+              )
+            }
+            id="durum-form"
+            phx-change="durum_validate"
+            phx-submit="durum_parse"
+            class="mt-4 grid gap-3"
+          >
+            <.input
+              name="durum[customer]"
+              type="select"
+              label="Müşteri"
+              value={@bridge_customer || "Gratis"}
+              options={Enum.map(@customers, &{&1.name, &1.name})}
+            />
+            <.input
+              name="durum[body]"
+              type="textarea"
+              label="DURUM.md içeriği"
+              value={@durum_text}
+              rows="8"
+              placeholder="Aktivite tablosunu yapıştırın"
+            />
+            <button id="durum-parse" type="submit" class="btn btn-outline w-fit">
+              Satırları çöz
+            </button>
+          </.form>
+        </details>
+        <section
+          :if={@bridge_preview}
+          id="bridge-preview"
+          class="mb-6 rounded-xl border border-base-300 p-5"
+        >
+          <div class="flex flex-wrap justify-between gap-3 mb-3">
+            <h2 class="font-semibold">{@bridge_customer} · köprü önizleme</h2>
+            <button phx-click="bridge_close" class="btn btn-ghost btn-sm">Kapat</button>
+          </div>
+          <p class="text-sm whitespace-pre-wrap break-words opacity-80">{@bridge_preview}</p>
+          <p class="text-sm mt-3">{length(@bridge_rows)} aday aktivite</p>
+          <button
+            :if={@bridge_rows != []}
+            id="bridge-import"
+            phx-click="bridge_import"
+            class="btn btn-primary btn-sm mt-3"
+          >
+            Yeni kayıtları hub’a al
+          </button>
+          <p class="text-sm opacity-70 mt-2">
+            Çakışan kayıt kimlikleri sessizce ezilmez; aşağıda listelenir.
+          </p>
+        </section>
+        <section :if={@bridge_conflicts != []} id="bridge-conflicts" class="mb-6">
+          <h2 class="font-semibold mb-2">Çakışmalar</h2>
+          <article
+            :for={conflict <- @bridge_conflicts}
+            class="rounded-xl border border-warning p-4 mb-2"
+          >
+            <p class="font-medium">{conflict.existing.external_id || conflict.existing.title}</p>
+            <p class="text-sm mt-1">Hub: {conflict.existing.title}</p>
+            <p class="text-sm">Gelen: {conflict.incoming["title"]}</p>
+          </article>
+        </section>
         <div class="flex flex-wrap items-end gap-3 mb-6">
           <.form
             for={to_form(%{"q" => @query, "month" => @month})}
             id="hub-filter"
             phx-change="filter"
-            class="flex flex-wrap gap-3 flex-1"
+            class="flex flex-col sm:flex-row flex-wrap gap-3 flex-1 w-full"
           >
             <.input
               name="q"
               value={@query}
-              label="Başlık, içerik, müşteri veya kategori"
+              label="Ara"
+              placeholder="Başlık, içerik, müşteri…"
               phx-debounce="300"
             />
-            <.input name="month" value={@month} type="month" label="Rapor ayı (günlük)" />
+            <.input name="month" value={@month} type="month" label="Rapor ayı" />
           </.form>
           <button id="new-entry" phx-click="new" class="btn btn-primary">Yeni kayıt</button>
           <button id="export-entries" phx-click="export" class="btn btn-outline">
@@ -401,7 +621,9 @@ defmodule EAnyPanelWeb.HubLive do
                 rows="12"
                 phx-debounce="300"
               />
-              <button id="save-entry" type="submit" class="btn btn-primary mt-4">Kaydet</button>
+              <button id="save-entry" type="submit" class="btn btn-primary mt-4 w-full sm:w-auto">
+                Kaydet
+              </button>
             </.form>
           </section>
         </div>
@@ -414,12 +636,47 @@ defmodule EAnyPanelWeb.HubLive do
         >
           <section class="hub-dialog-box">
             <div class="flex justify-between gap-3 mb-6">
-              <h2 class="text-2xl font-bold">{@view_entry.title}</h2>
-              <button phx-click="close" class="btn btn-outline">Kapat</button>
+              <h2 class="text-2xl font-bold break-words">{@view_entry.title}</h2>
+              <button phx-click="close" class="btn btn-outline shrink-0">Kapat</button>
             </div>
             <pre class="whitespace-pre-wrap break-words font-sans leading-relaxed">{@view_entry.body}</pre>
           </section>
         </div>
+        <div id="hub-mobile-actions" class="sm:hidden">
+          <button id="mobile-new-entry" type="button" phx-click="new" class="btn btn-primary">
+            Yeni
+          </button>
+          <button
+            id="mobile-export-entries"
+            type="button"
+            phx-click="export"
+            class="btn btn-outline"
+          >
+            İndir
+          </button>
+        </div>
+        <aside id="pwa-install" class="mt-8 text-sm opacity-90">
+          <button
+            id="pwa-install-button"
+            type="button"
+            class="btn btn-outline w-full sm:w-auto"
+            hidden
+          >
+            NOTINGEN’i yükle
+          </button>
+          <details class="mt-2">
+            <summary class="cursor-pointer">Telefona uygulama olarak ekle</summary>
+            <p class="mt-2">
+              Android: Chrome menüsünden “Uygulamayı yükle” veya “Ana ekrana ekle”.
+            </p>
+            <p class="mt-2">
+              iPhone: Safari’de Paylaş → Ana Ekrana Ekle.
+            </p>
+            <p class="mt-2 opacity-70">
+              Okuma/yazma için internet gerekir; şifreler Bitwarden’da kalır.
+            </p>
+          </details>
+        </aside>
       </div>
     </Layouts.app>
     """

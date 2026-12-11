@@ -24,8 +24,17 @@ defmodule EAnyPanelWeb.SecretsAudit do
     ip = Map.get(attrs, :ip)
 
     %SecretAuditLog{}
-    |> cast(%{actor: actor, action: action, secret_ref: secret_ref, source: source, result: result, ip: ip},
-      [:actor, :action, :secret_ref, :source, :result, :ip])
+    |> cast(
+      %{
+        actor: actor,
+        action: action,
+        secret_ref: secret_ref,
+        source: source,
+        result: result,
+        ip: ip
+      },
+      [:actor, :action, :secret_ref, :source, :result, :ip]
+    )
     |> Repo.insert()
     |> case do
       {:ok, _} = ok ->

@@ -433,6 +433,16 @@ defmodule EAnyPanelWeb.DashboardLive do
             <li :if={@current_user.role == "admin"}>
               <a href="/admin/notingen" id="notingen-link">NOTINGEN</a>
             </li>
+            <li :if={@current_user.role == "admin"}>
+              <a
+                id="bitwarden-vault-link"
+                href="https://vault.e-any.online"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Bitwarden kasa
+              </a>
+            </li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
                 <a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a>
@@ -526,17 +536,17 @@ defmodule EAnyPanelWeb.DashboardLive do
               <button class="btn btn-ghost btn-sm lg:hidden" phx-click="toggle_sidebar">☰</button>
               <h1 class="text-xl sm:text-2xl font-semibold">{@tabs[@tab]}</h1>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
               <!-- Global search -->
-              <.form for={%{}} phx-submit="search" class="flex items-center gap-2">
+              <.form for={%{}} phx-submit="search" class="flex items-center gap-2 min-w-0">
                 <input
                   type="search"
                   name="q"
                   value={@search_term}
-                  placeholder="Ara (bookmark, not, secret, araç)…"
-                  class="input input-sm input-bordered w-48 sm:w-64"
+                  placeholder="Ara…"
+                  class="input input-sm input-bordered panel-mobile-search max-w-[55vw] sm:max-w-none"
                 />
-                <button class="btn btn-sm btn-outline" type="submit">🔍</button>
+                <button class="btn btn-sm btn-outline shrink-0" type="submit">Ara</button>
               </.form>
               <button class="btn btn-sm btn-outline" phx-click="refresh">Yenile</button>
             </div>

@@ -127,3 +127,9 @@ config :e_any_panel, EAnyPanel.SecretsService,
   client_id: System.get_env("INFISICAL_CLIENT_ID"),
   client_secret: System.get_env("INFISICAL_CLIENT_SECRET"),
   token_auth_token: System.get_env("INFISICAL_TOKEN_AUTH_TOKEN")
+
+# Microsoft Graph OneNote — optional, on-demand reads only. Never commit tokens.
+config :e_any_panel, EAnyPanel.Integrations.OneNote,
+  client_id: System.get_env("MICROSOFT_GRAPH_CLIENT_ID"),
+  access_token: System.get_env("MICROSOFT_GRAPH_ACCESS_TOKEN"),
+  tenant: System.get_env("MICROSOFT_GRAPH_TENANT", "consumers")

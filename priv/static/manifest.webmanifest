@@ -2,7 +2,7 @@
   "id": "/admin/notingen",
   "name": "NOTINGEN",
   "short_name": "NOTINGEN",
-  "description": "Notlar, günlük çalışmalar ve bağlantılar",
+  "description": "Nothing matters? NOTINGEN matters. Notlar, günlük çalışmalar ve bağlantılar",
   "lang": "tr",
   "start_url": "/admin/notingen",
   "scope": "/",

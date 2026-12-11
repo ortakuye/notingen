@@ -21,7 +21,18 @@ defmodule EAnyPanel.Panel.Secret do
 
   def changeset(secret, attrs) do
     secret
-    |> cast(attrs, [:title, :username, :password, :url, :notes, :is_critical, :infisical_path, :infisical_env, :infisical_id, :use_external])
+    |> cast(attrs, [
+      :title,
+      :username,
+      :password,
+      :url,
+      :notes,
+      :is_critical,
+      :infisical_path,
+      :infisical_env,
+      :infisical_id,
+      :use_external
+    ])
     |> validate_required([:title])
   end
 end

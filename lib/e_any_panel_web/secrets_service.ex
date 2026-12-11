@@ -17,8 +17,20 @@ defmodule EAnyPanelWeb.SecretsService do
       request(:get, "/api/v4/secrets", token, params: query)
       |> map_response(fn body ->
         secrets = body["secrets"] || []
+
         Enum.map(secrets, fn s ->
-          Map.take(s, ["id", "_id", "secretKey", "secretPath", "environment", "type", "version", "createdAt", "updatedAt", "secretComment"])
+          Map.take(s, [
+            "id",
+            "_id",
+            "secretKey",
+            "secretPath",
+            "environment",
+            "type",
+            "version",
+            "createdAt",
+            "updatedAt",
+            "secretComment"
+          ])
           |> Map.put("value", nil)
         end)
       end)
@@ -28,7 +40,14 @@ defmodule EAnyPanelWeb.SecretsService do
   def get_secret_value(name, env \\ @default_environment, secret_path \\ @default_path) do
     with {:ok, token} <- access_token() do
       request(:get, "/api/v4/secrets/#{URI.encode(name)}", token,
-        params: %{projectId: cfg(:project_id), environment: env, secretPath: secret_path, type: "shared", viewSecretValue: "true"})
+        params: %{
+          projectId: cfg(:project_id),
+          environment: env,
+          secretPath: secret_path,
+          type: "shared",
+          viewSecretValue: "true"
+        }
+      )
       |> map_response(fn body -> get_in(body, ["secret", "secretValue"]) end)
     end
   end
@@ -36,6 +55,7 @@ defmodule EAnyPanelWeb.SecretsService do
   def create_secret(attrs) when is_map(attrs) do
     with {:ok, token} <- access_token() do
       name = attrs["secretKey"] || attrs[:secret_key]
+
       body = %{
         projectId: cfg(:project_id),
         environment: attrs["environment"] || attrs[:environment] || @default_environment,
@@ -44,18 +64,25 @@ defmodule EAnyPanelWeb.SecretsService do
         secretComment: attrs["secretComment"] || attrs[:description] || "",
         type: "shared"
       }
+
       request(:post, "/api/v4/secrets/#{URI.encode(name || "")}", token, json: body)
-      |> map_response(fn _ -> %{name: name, environment: body.environment, secret_path: body.secretPath} end)
+      |> map_response(fn _ ->
+        %{name: name, environment: body.environment, secret_path: body.secretPath}
+      end)
     end
   end
 
   def update_secret(name, attrs, env \\ @default_environment, secret_path \\ @default_path) do
     with {:ok, token} <- access_token() do
       body = %{
-        projectId: cfg(:project_id), environment: env, secretPath: secret_path,
-        type: "shared", secretValue: attrs["secretValue"] || attrs[:secret_value] || "",
+        projectId: cfg(:project_id),
+        environment: env,
+        secretPath: secret_path,
+        type: "shared",
+        secretValue: attrs["secretValue"] || attrs[:secret_value] || "",
         secretComment: attrs["secretComment"] || attrs[:description] || ""
       }
+
       request(:patch, "/api/v4/secrets/#{URI.encode(name)}", token, json: body)
       |> map_response(fn _ -> :ok end)
     end
@@ -63,7 +90,13 @@ defmodule EAnyPanelWeb.SecretsService do
 
   def delete_secret(name, env \\ @default_environment, secret_path \\ @default_path) do
     with {:ok, token} <- access_token() do
-      body = %{projectId: cfg(:project_id), environment: env, secretPath: secret_path, type: "shared"}
+      body = %{
+        projectId: cfg(:project_id),
+        environment: env,
+        secretPath: secret_path,
+        type: "shared"
+      }
+
       request(:delete, "/api/v4/secrets/#{URI.encode(name)}", token, json: body)
       |> map_response(fn _ -> :ok end)
     end
@@ -71,10 +104,22 @@ defmodule EAnyPanelWeb.SecretsService do
 
   def healthcheck do
     case access_token() do
-      {:ok, token} -> request(:get, "/api/v4/secrets", token,
-        params: %{projectId: cfg(:project_id), environment: @default_environment, secretPath: @default_path, viewSecretValue: "false"})
-        |> case do {:ok, _} -> :ok; {:error, _} = e -> e end
-      {:error, _} = e -> e
+      {:ok, token} ->
+        request(:get, "/api/v4/secrets", token,
+          params: %{
+            projectId: cfg(:project_id),
+            environment: @default_environment,
+            secretPath: @default_path,
+            viewSecretValue: "false"
+          }
+        )
+        |> case do
+          {:ok, _} -> :ok
+          {:error, _} = e -> e
+        end
+
+      {:error, _} = e ->
+        e
     end
   end
 
@@ -83,11 +128,14 @@ defmodule EAnyPanelWeb.SecretsService do
   defp universal_auth_login do
     client_id = cfg(:client_id)
     client_secret = cfg(:client_secret)
+
     if blank?(client_id) or blank?(client_secret) do
       {:error, :not_configured}
     else
       case Req.post(api_url() <> "/api/v1/auth/universal-auth/login",
-             form: [clientId: client_id, clientSecret: client_secret], receive_timeout: 8_000) do
+             form: [clientId: client_id, clientSecret: client_secret],
+             receive_timeout: 8_000
+           ) do
         {:ok, %{status: s, body: %{"accessToken" => token}}} when s in 200..299 -> {:ok, token}
         {:ok, %{status: s}} -> {:error, {:infisical_auth, s}}
         {:error, _} -> {:error, :unavailable}
@@ -97,8 +145,15 @@ defmodule EAnyPanelWeb.SecretsService do
 
   defp request(method, path, token, opts) do
     url = api_url() <> path
-    opts = Keyword.merge([headers: [{"authorization", "Bearer " <> token}], receive_timeout: 8_000], opts)
+
+    opts =
+      Keyword.merge(
+        [headers: [{"authorization", "Bearer " <> token}], receive_timeout: 8_000],
+        opts
+      )
+
     result = apply(Req, method, [url, opts])
+
     case result do
       {:ok, %{status: s, body: body}} when s in 200..299 -> {:ok, body}
       {:ok, %{status: s}} -> {:error, {:infisical_api, s}}

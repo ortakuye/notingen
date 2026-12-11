@@ -1,6 +1,6 @@
 services:
   e_any_panel:
-    image: e-any-panel:notingen-pwa-20261203
+    image: e-any-panel:notingen-vault-20261203
     build:
       context: .
       dockerfile: Dockerfile

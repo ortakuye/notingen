@@ -21,19 +21,24 @@ defmodule EAnyPanel.Accounts do
   @doc "Role'a göre erişilebilir sekmeler. admin her şeyi görür, diğerleri sadece allowed_tabs'takileri."
   def allowed_tabs_for(%User{} = user) do
     cond do
-      user.role == "admin" -> @all_tabs
+      user.role == "admin" ->
+        @all_tabs
+
       is_binary(user.allowed_tabs) and user.allowed_tabs != "" ->
         case Jason.decode(user.allowed_tabs) do
           {:ok, tabs} when is_list(tabs) -> tabs
           _ -> []
         end
-      true -> []
+
+      true ->
+        []
     end
   end
 
   @doc "Kullanıcı belirli bir sekmeye erişebilir mi?"
   def can_access_tab?(%User{role: "admin"}, _tab), do: true
   def can_access_tab?(%User{}, "dashboard"), do: true
+
   def can_access_tab?(%User{} = user, tab) do
     tab in allowed_tabs_for(user)
   end

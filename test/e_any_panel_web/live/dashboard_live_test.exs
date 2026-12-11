@@ -5,7 +5,11 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
 
   test "dashboard sidebar renders all NPM-style nav items", %{conn: conn} do
     user =
-      EAnyPanel.Accounts.create_user!(%{email: "dash@e-any.online", password: "SuperSecret123!", role: "admin"})
+      EAnyPanel.Accounts.create_user!(%{
+        email: "dash@e-any.online",
+        password: "SuperSecret123!",
+        role: "admin"
+      })
 
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
 
@@ -22,7 +26,11 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
 
   test "dashboard proxy_hosts tab renders card grid container and refresh button", %{conn: conn} do
     user =
-      EAnyPanel.Accounts.create_user!(%{email: "dash2@e-any.online", password: "SuperSecret123!", role: "admin"})
+      EAnyPanel.Accounts.create_user!(%{
+        email: "dash2@e-any.online",
+        password: "SuperSecret123!",
+        role: "admin"
+      })
 
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
 

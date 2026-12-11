@@ -1,5 +1,6 @@
 defmodule EAnyPanel.Repo.Migrations.CreateSecretAuditLogs do
   use Ecto.Migration
+
   def change do
     create table(:secret_audit_logs) do
       add :actor, :string, null: false
@@ -10,6 +11,7 @@ defmodule EAnyPanel.Repo.Migrations.CreateSecretAuditLogs do
       add :ip, :string
       timestamps()
     end
+
     create index(:secret_audit_logs, [:actor])
     create index(:secret_audit_logs, [:inserted_at])
   end
