@@ -320,6 +320,12 @@ And **never** do this:
 - Steps are Turkish, test-safe (no real secrets), with `path` deep link + expected result.
 - Progress/results stored per user in `test_wizard_step_results` (Oldu ✅ / Olmadı ❌ + optional note).
 
+## Mobile / APK
+- Architecture: `docs/ARCHITECTURE.md`. Mobile: `docs/MOBILE.md`. Build: `docs/BUILD.md`. ADRs: `docs/adr/`.
+- Android package id (**permanent**): `online.eany.notingen` (Capacitor shell in `mobile/`).
+- Never commit `*.jks` / keystore passwords. CI secrets: `ANDROID_KEYSTORE_*` (see MOBILE.md).
+- Do not rewrite LiveView for mobile shells; Capacitor/Tauri wrap or native plugins only.
+
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
 - Notes, daily activities and links share hub_entries; activity dates and minutes drive filtered monthly reports. Existing panel notes/bookmarks remain in their existing tables.
