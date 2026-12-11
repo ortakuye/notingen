@@ -314,6 +314,12 @@ And **never** do this:
 - Human Gateway vision (Later only): `docs/roadmap/universal-human-gateway.md` — do not build until Now/Next and İlker say so.
 - Legacy fold record: `docs/LEGACY_CLEANUP.md`.
 
+## Deneme sihirbazı (mandatory per PR)
+- After each release İlker tests via in-app **Deneme sihirbazı** (`/admin/notingen/deneme`).
+- **Every PR MUST add wizard steps** for the user-visible change: append to `priv/test_wizards/<version>.json` or create a new version file (see `priv/test_wizards/README.md`).
+- Steps are Turkish, test-safe (no real secrets), with `path` deep link + expected result.
+- Progress/results stored per user in `test_wizard_step_results` (Oldu ✅ / Olmadı ❌ + optional note).
+
 ## NOTINGEN ownership and workflow
 - /admin/notingen is the authenticated admin-only personal hub. Hub entries are owner-scoped, and body content uses Cloak encryption.
 - Notes, daily activities and links share hub_entries; activity dates and minutes drive filtered monthly reports. Existing panel notes/bookmarks remain in their existing tables.

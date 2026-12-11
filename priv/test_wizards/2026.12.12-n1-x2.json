@@ -1,0 +1,98 @@
+{
+  "version": "2026.12.12-n1-x2",
+  "title": "N1–X2 yenilikleri",
+  "released_at": "2026-12-12",
+  "summary": "Kasa onayı, mobil not editörü, mesajlaşma, paylaşım ve eşleşme. Gerçek şifre/secret kullanmayın.",
+  "steps": [
+    {
+      "id": "n1-approvals-audit",
+      "title": "N1 · Onaylar auditi",
+      "what": "Onaylar ekranında «Kontrol Merkezi · kasa auditi» listesini açın. Secret değeri görünmemeli.",
+      "path": "/admin/approvals",
+      "anchor": "#vault-audit",
+      "expect": "#vault-audit görünür; ekranda gerçek şifre/secret yok.",
+      "safe_note": "Test için gerçek kasa şifresi girmeyin; yalnızca UI’yi kontrol edin."
+    },
+    {
+      "id": "n1-api-token-vault-scope",
+      "title": "N1 · API token vault scope",
+      "what": "API token formunda varsayılan scope örneğinde «vault» geçtiğini doğrulayın.",
+      "path": "/admin/api-tokens",
+      "anchor": null,
+      "expect": "Token oluşturma formunda vault (ve cards) scope örneği görünür.",
+      "safe_note": "Yeni token üretmek zorunda değilsiniz; formu kontrol etmek yeterli."
+    },
+    {
+      "id": "n2-editor-toolbar",
+      "title": "N2 · Mobil editör toolbar",
+      "what": "Yeni veya mevcut bir not açın. H1/H2/B/I/Todo/Liste/Link araç çubuğunu görün.",
+      "path": "/admin/notingen",
+      "anchor": "#mobile-fab",
+      "expect": "Not editöründe sticky toolbar (H1, H2, B, I, Todo…) görünür.",
+      "safe_note": "İsterseniz boş bir deneme notu açıp silin."
+    },
+    {
+      "id": "n2-slash-menu",
+      "title": "N2 · Slash menü",
+      "what": "Not gövdesine / yazın; Başlık / Yapılacak / Liste menüsü açılsın.",
+      "path": "/admin/notingen",
+      "anchor": null,
+      "expect": "Slash menü açılır; bir komut seçilebilir.",
+      "safe_note": "Gerçek içerik gerekmez."
+    },
+    {
+      "id": "n3-seen-ticks",
+      "title": "N3 · Okundu tikleri",
+      "what": "Mesajlar’da bir sohbet açın. Kendi mesajınızda ✓ veya ✓✓ görün.",
+      "path": "/admin/messages",
+      "anchor": "#messages-home",
+      "expect": "Gönderilen balonda iletildi/görüldü tikleri (✓ / ✓✓) var.",
+      "safe_note": "Test hesabıyla kısa «ping» yazabilirsiniz."
+    },
+    {
+      "id": "n3-typing-presence",
+      "title": "N3 · Yazıyor / çevrimiçi",
+      "what": "Sohbet başlığında çevrimiçi/çevrimdışı veya «yazıyor…» satırını görün.",
+      "path": "/admin/messages",
+      "anchor": "#chat-presence",
+      "expect": "#chat-presence satırı durum gösterir (çevrimiçi / çevrimdışı / yazıyor…).",
+      "safe_note": "İkinci cihaz şart değil; satırın varlığını doğrulayın."
+    },
+    {
+      "id": "x1-share-followers",
+      "title": "X1 · Takipçilere paylaş",
+      "what": "Bir notta Paylaşım kutusundan «Takipçiler»e tıklayın; onay diyaloğu gelsin.",
+      "path": "/admin/notingen",
+      "anchor": "#note-share-box",
+      "expect": "#share-confirm veya paylaşım onay diyaloğu görünür; iptal edilebilir.",
+      "safe_note": "Onaylamadan iptal edebilirsiniz."
+    },
+    {
+      "id": "x1-unshare-404",
+      "title": "X1 · Unshare → 404",
+      "what": "Herkese açık bir notun /p/… linkini açıp paylaşımı kapatın; aynı link 404 olmalı. Yoksa bu adımı «Olmadı» + not ile geçin.",
+      "path": "/admin/notingen",
+      "anchor": "#unshare-note",
+      "expect": "Unshare sonrası eski /p/:slug → Not Found (404).",
+      "safe_note": "Gizli not içeriği kullanmayın; kısa deneme notu yeterli."
+    },
+    {
+      "id": "x1-password-unshareable",
+      "title": "X1 · Şifreli not paylaşılamaz",
+      "what": "Şifre bloğu olan bir notta paylaşımın kapalı olduğunu doğrulayın (#password-unshareable).",
+      "path": "/admin/notingen",
+      "anchor": "#password-unshareable",
+      "expect": "Şifre içeren notta «paylaşılamaz» uyarısı; Takipçiler/Herkes kapalı.",
+      "safe_note": "Gerçek şifre yazmayın; boş/test başlıklı password bloğu yeter."
+    },
+    {
+      "id": "x2-match-closed",
+      "title": "X2 · Kapalı eşleşme",
+      "what": "Eşleşme’de «Keşfedilebilir ol» kapalıyken öneri gelmediğini ve kapalı uyarısını görün.",
+      "path": "/admin/match",
+      "anchor": "#match-closed",
+      "expect": "Keşfedilebilirlik kapalıysa #match-closed bandı veya öneri listesi boş.",
+      "safe_note": "Profil alanlarına gerçek kişisel veri koymayın."
+    }
+  ]
+}

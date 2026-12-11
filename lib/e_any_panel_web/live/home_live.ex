@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, Prices, Sharing, Social}
+  alias EAnyPanel.{Content, Hub, Prices, Sharing, Social, TestWizards}
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
@@ -29,7 +29,8 @@ defmodule EAnyPanelWeb.HomeLive do
          note_has_password?: false,
          device_count: 0,
          draft_url: "",
-         draft_title: ""
+         draft_title: "",
+         wizard_banner: wizard_banner(user.id)
        )
        |> load_notes()}
     else
@@ -37,6 +38,28 @@ defmodule EAnyPanelWeb.HomeLive do
        socket
        |> put_flash(:error, "Bu kişisel alana yalnızca yönetici erişebilir.")
        |> redirect(to: "/admin/dashboard")}
+    end
+  end
+
+  defp wizard_banner(user_id) do
+    case TestWizards.current_wizard() do
+      nil ->
+        nil
+
+      wizard ->
+        progress = TestWizards.progress(user_id, wizard)
+
+        if progress.complete? do
+          nil
+        else
+          %{
+            version: wizard.version,
+            title: wizard.title,
+            remaining: progress.remaining,
+            total: progress.total,
+            href: "/admin/notingen/deneme/#{wizard.version}"
+          }
+        end
     end
   end
 
@@ -567,6 +590,24 @@ defmodule EAnyPanelWeb.HomeLive do
         </section>
       <% else %>
         <section id="notes-home" class="grid gap-4">
+          <div
+            :if={@wizard_banner}
+            id="wizard-banner"
+            class="rounded-2xl border border-primary/40 bg-primary/10 p-4"
+          >
+            <p class="text-sm font-semibold text-primary">Yenilikleri dene</p>
+            <p class="mt-1 text-sm opacity-80">
+              {@wizard_banner.title} · {@wizard_banner.remaining} adım kaldı
+            </p>
+            <.link
+              id="wizard-banner-start"
+              navigate={@wizard_banner.href}
+              class="btn btn-primary mt-3 min-h-11 w-full sm:w-auto"
+            >
+              Yenilikleri dene ({@wizard_banner.total} adım)
+            </.link>
+          </div>
+
           <div
             id="notes-views"
             class="flex gap-2 overflow-x-auto pb-1"

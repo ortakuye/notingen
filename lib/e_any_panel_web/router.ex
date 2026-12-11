@@ -82,6 +82,9 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/deneme", TestWizardLive, :index
+      live "/admin/notingen/deneme/:version", TestWizardLive, :show
+      live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index
       live "/admin/messages/:id", MessagesLive, :show
