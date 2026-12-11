@@ -1,22 +1,49 @@
-# Product roadmap (NOTINGEN)
+# NOTINGEN yol haritası
 
-## Current priority
+**Özet (TR):** Önce yapay zekâya güvenli kasa/onay (vault_request) cilası; sonra mobilde Notion kalitesinde notlar; ardından WhatsApp kadar basit mesajlaşma; paylaşım varsayılan gizli; eşleşme; Card/provider/marketplace; Human Gateway en sonda. Legacy toolkit NOTINGEN’e katlandı (`docs/LEGACY_CLEANUP.md`).
 
-1. **Secure `vault_request` / Onaylar** (PR #12) — AI never gets secrets; human approves; brokered → sealed → plain.
-2. Preserve NOTINGEN notes, blocks, messaging, prices, bookmarklet, API.
+Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-gateway.md`, `docs/NOTINGEN_MCP_VAULT.md`.
 
-## Near-term backlog
+---
 
-- Social feed + matchmaking polish (already seeded).
-- Web push for Onaylar; WebAuthn instead of PIN.
-- Control Center audit UI for vault/approvals.
+## Now (şimdi — sırayla, PR başına bir madde)
 
-## Future — Universal Human Gateway (do not build yet)
+### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası)
+- **Goal:** Telefonda PIN veya passkey ile onay; ajan scoped token; Control Center’da audit; secret asla MCP/log/memory’de yok.
+- **Acceptance:** Onaylar’da WebAuthn veya PIN; token scope `vault` zorunlu örnek; audit listesinde request/approve/deny/revoke/broker; canlı smoke + testler yeşil; Human Gateway kodlanmaz.
 
-Full vision: [`docs/roadmap/universal-human-gateway.md`](roadmap/universal-human-gateway.md).
+### N2 — Notion kalitesinde mobil notlar
+- **Goal:** Slash menü, bloklar, şablonlar ve editör mobilde akıcı; paylaşım şifreli notlarda kapalı kalsın.
+- **Acceptance:** iPhone 390 viewport’ta slash + autosave + reload; boşluk/kaydırma sürtünmesi yok; mevcut not regresyonu yok.
 
-**Builds on today:** Card/Capability engine, `vault_request` + `/admin/approvals`, MCP gateway (`POST /mcp`), Audit log, Onaylar as Control Center seed.
+### N3 — WhatsApp-basit / Discord-hızlı mesajlaşma
+- **Goal:** İki kullanıcı arası sohbet anlık, düşük gecikme, okundu hissi net.
+- **Acceptance:** Ölçülen round-trip < ~100ms lab; thread UI sade; eski mesajlar korunur.
 
-**Reserved extension points (no gateway code yet):** `EAnyPanel.HumanGateway`, reserved Capability ids (`human_action`, `approval`, `credential_request`, …).
+---
 
-Phased plan in the vision doc (§12): Foundation → Identity/Security → Secure Execution → Advanced Human Actions → Collaboration → Marketplace.
+## Next
+
+### X1 — Sosyal paylaşım (private by default)
+- **Goal:** Not yalnızca İlker paylaşırsa görünür; unshare → 404.
+- **Acceptance:** followers/public confirm; password notu paylaşılamaz; feed yalnızca izinli içerik.
+
+### X2 — Eşleşme (matchmaking)
+- **Goal:** Opt-in profil, öneri + gerekçe, karşılıklı kabul → sohbet.
+- **Acceptance:** Kapalı profilde öneri yok; mutual accept thread açar.
+
+### X3 — Universal Card / providers / marketplace temeli
+- **Goal:** Capability + Native provider genişlemesi; harici provider sadece lisanslı API sonrası.
+- **Acceptance:** MCP card_* kararlı; yeni capability kırmaz; marketplace yok (Later).
+
+---
+
+## Later
+
+### L1 — Universal Human Gateway
+- **Goal:** AI executes · Human authorizes · NOTINGEN bağlar (`docs/roadmap/universal-human-gateway.md`).
+- **Acceptance:** HAP / SSH / payment vb. yalnızca Now+Next yeşil ve İlker onayı sonrası başlar. Şimdilik yalnızca rezerv Capability + `EAnyPanel.HumanGateway`.
+
+### L2 — Human Marketplace / Task Broker
+- **Goal:** İnsan–AI görev ekonomisi.
+- **Acceptance:** Kimlik, ücret, gizlilik politikası yazılı olmadan kod yok.
