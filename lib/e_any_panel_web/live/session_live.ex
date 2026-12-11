@@ -43,9 +43,10 @@ defmodule EAnyPanelWeb.SessionLive do
             label="Email"
             required
             autocomplete="username"
-            autocapitalize="none"
+            autocapitalize="off"
             autocorrect="off"
             spellcheck="false"
+            inputmode="email"
           />
           <.input
             field={@form[:password]}
