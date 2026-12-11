@@ -18,17 +18,18 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 - **Acceptance:** iPhone 390 viewport’ta slash + autosave + reload; boşluk/kaydırma sürtünmesi yok; mevcut not regresyonu yok.
 - **Done:** PR #17 canlı (`notingen-mobile-notes-20261211`).
 
-### N3 — WhatsApp-basit / Discord-hızlı mesajlaşma
+### N3 — WhatsApp-basit / Discord-hızlı mesajlaşma ✅
 - **Goal:** İki kullanıcı arası sohbet anlık, düşük gecikme, okundu hissi net.
 - **Acceptance:** Ölçülen round-trip < ~100ms lab; thread UI sade; eski mesajlar korunur; okundu (✓✓) + yazıyor….
+- **Done:** PR #18 canlı (`notingen-messaging-n3-20261211`).
 
 ---
 
 ## Next
 
-### X1 — Sosyal paylaşım (private by default)
+### X1 — Sosyal paylaşım (private by default) ✅
 - **Goal:** Not yalnızca İlker paylaşırsa görünür; unshare → 404.
-- **Acceptance:** followers/public confirm; password notu paylaşılamaz; feed yalnızca izinli içerik.
+- **Acceptance:** followers/public confirm; password notu paylaşılamaz; feed yalnızca izinli içerik; followers görünürlüğü gerçek takip grafına bağlı.
 
 ### X2 — Eşleşme (matchmaking)
 - **Goal:** Opt-in profil, öneri + gerekçe, karşılıklı kabul → sohbet.

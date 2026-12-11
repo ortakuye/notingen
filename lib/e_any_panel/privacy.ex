@@ -34,10 +34,10 @@ defmodule EAnyPanel.Privacy do
 
   def can_read?(%{id: user_id}, %{user_id: user_id}), do: true
 
-  def can_read?(%{id: _viewer_id}, item) do
+  def can_read?(%{id: viewer_id}, item) do
     case visibility(item) do
       "public" -> true
-      "followers" -> followers_visible?(item)
+      "followers" -> followers_visible?(viewer_id, item)
       _ -> false
     end
   end
@@ -80,6 +80,10 @@ defmodule EAnyPanel.Privacy do
   def public?(%{visibility: "public"}), do: true
   def public?(_), do: false
 
-  # Follower graph lands with social; until then followers visibility is owner-only.
-  defp followers_visible?(_item), do: false
+  # followers visibility: only people who follow the owner.
+  defp followers_visible?(viewer_id, %{user_id: owner_id}) when is_integer(viewer_id) do
+    owner_id in EAnyPanel.Social.following_ids(viewer_id)
+  end
+
+  defp followers_visible?(_, _), do: false
 end
