@@ -136,8 +136,19 @@ defmodule EAnyPanelWeb.MatchLive do
 
         <section id="match-suggestions" class="grid gap-2">
           <h2 class="font-semibold">Öneriler</h2>
-          <p :if={@suggestions == []} class="text-sm opacity-60">
-            Öneri yok. Profilinizi doldurup keşfedilebilir açın.
+          <p
+            :if={!@profile.discoverable}
+            id="match-closed"
+            class="rounded-xl border border-base-300 bg-base-100 p-3 text-sm opacity-80"
+          >
+            Keşfedilebilirlik kapalı — size öneri gösterilmez ve başkalarına görünmezsiniz.
+          </p>
+          <p
+            :if={@profile.discoverable and @suggestions == []}
+            id="match-empty"
+            class="text-sm opacity-60"
+          >
+            Öneri yok. Başlık / sunduklarım / aradıklarımı doldurun.
           </p>
           <article
             :for={s <- @suggestions}

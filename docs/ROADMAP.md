@@ -31,7 +31,7 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 - **Goal:** Not yalnızca İlker paylaşırsa görünür; unshare → 404.
 - **Acceptance:** followers/public confirm; password notu paylaşılamaz; feed yalnızca izinli içerik; followers görünürlüğü gerçek takip grafına bağlı.
 
-### X2 — Eşleşme (matchmaking)
+### X2 — Eşleşme (matchmaking) ✅
 - **Goal:** Opt-in profil, öneri + gerekçe, karşılıklı kabul → sohbet.
 - **Acceptance:** Kapalı profilde öneri yok; mutual accept thread açar.
 
