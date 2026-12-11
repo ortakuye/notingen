@@ -25,7 +25,8 @@ FROM elixir:1.18-slim AS app
 WORKDIR /app
 
 RUN apt-get update -y && apt-get install -y libstdc++6 openssl ca-certificates curl \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /data/notingen && chmod 700 /data/notingen
 
 COPY --from=build /app/_build/prod/rel/e_any_panel /app
 

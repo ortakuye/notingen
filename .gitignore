@@ -37,3 +37,6 @@ npm-debug.log
 
 .env
 .env.*
+
+# Plaintext Markdown/TSV mirror. Production uses NOTINGEN_FILES_DIR.
+/priv/notingen_files/

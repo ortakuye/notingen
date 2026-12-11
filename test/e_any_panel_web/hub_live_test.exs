@@ -14,7 +14,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
   test "note validates without saving, edits one record and exports", %{conn: conn} do
     admin = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
-    {:ok, view, _} = live(conn, "/admin/notingen")
+    {:ok, view, _} = live(conn, "/admin/notingen/alan")
     view |> element("#new-entry") |> render_click()
 
     view
@@ -61,7 +61,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     end
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     view |> element("#tab-activity") |> render_click()
     view |> form("#hub-filter") |> render_change(%{q: "Köksan", month: "2026-12"})
@@ -78,7 +78,10 @@ defmodule EAnyPanelWeb.HubLiveTest do
     viewer = user("viewer")
 
     assert {:error, {:redirect, %{to: "/admin"}}} =
-             live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
+             live(
+               Plug.Test.init_test_session(conn, %{user_id: viewer.id}),
+               "/admin/notingen/alan"
+             )
   end
 
   test "link validation rejects executable URLs" do
@@ -94,7 +97,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     admin = user("admin")
 
     {:ok, view, html} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     assert has_element?(view, "#hub-mobile-actions")
     assert has_element?(view, "#bitwarden-link")
@@ -107,7 +110,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     admin = user("admin")
 
     {:ok, view, html} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     assert html =~ "notingen-customers"
     assert has_element?(view, "#customer-Gratis")
@@ -140,11 +143,57 @@ defmodule EAnyPanelWeb.HubLiveTest do
     assert title =~ "KE5Z talebi"
   end
 
+  test "price drops appear on the hub", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, product} =
+      EAnyPanel.Prices.create(admin.id, %{
+        "url" => "https://shop.example/drop",
+        "title" => "Düşen kablo",
+        "target_price" => "2000",
+        "currency" => "TRY"
+      })
+
+    html =
+      ~s(<meta property="product:price:amount" content="900"><meta property="product:price:currency" content="TRY">)
+
+    {:ok, checked} = EAnyPanel.Prices.refresh(product, fetch: fn _ -> {:ok, html} end)
+    assert checked.price_drop
+
+    {:ok, view, _} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
+
+    assert has_element?(view, "#hub-price-drops", "Düşen kablo")
+  end
+
+  test "opened note renders markdown and escapes raw html", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, entry} =
+      Hub.save(admin.id, nil, %{
+        kind: "note",
+        title: "Markdown",
+        body: "# Başlık\n\n<script>alert(1)</script>"
+      })
+
+    {:ok, view, _} =
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
+
+    html =
+      view
+      |> element("button[phx-click=view][phx-value-id='#{entry.id}']")
+      |> render_click()
+
+    assert html =~ "<h1>Başlık</h1>"
+    assert has_element?(view, "#hub-note-body")
+    refute html =~ "<script>alert(1)</script>"
+  end
+
   test "Markdown uploads become editable notes", %{conn: conn} do
     admin = user("admin")
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     upload =
       file_input(view, "#markdown-import", :markdown, [

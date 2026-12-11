@@ -9,6 +9,16 @@
   "display": "standalone",
   "background_color": "#202428",
   "theme_color": "#202428",
+  "share_target": {
+    "action": "/admin/links/save",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "/images/notingen-192.png",

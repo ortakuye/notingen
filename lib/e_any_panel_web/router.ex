@@ -16,6 +16,11 @@ defmodule EAnyPanelWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :api_authenticated do
+    plug :accepts, ["json"]
+    plug EAnyPanelWeb.ApiTokenAuth
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -52,20 +57,49 @@ defmodule EAnyPanelWeb.Router do
     end
   end
 
-  # Authenticated, admin-only routes.
+  # Authenticated routes. Hub stays admin-only inside HubLive.
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_required]
 
+    get "/admin/documents/:id/download", DocumentController, :download
+    get "/admin/bookmarks/export", BookmarkController, :export
+
     live_session :require_authenticated_user,
       on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
-      live "/admin/notingen", HubLive, :index
+      live "/admin/notingen", HomeLive, :index
+      live "/admin/notingen/alan", HubLive, :index
+      live "/admin/documents", DocumentsLive, :index
+      live "/admin/bookmarks", BookmarksLive, :index
+      live "/admin/links/save", LinkSaveLive, :index
+      live "/admin/reminders", RemindersLive, :index
+      live "/admin/shopping", ShoppingLive, :index
+      live "/admin/prices", PricesLive, :index
+      live "/admin/passwords", PasswordsLive, :index
+      live "/admin/api-tokens", ApiTokensLive, :index
       live "/admin", DashboardLive, :index
       live "/admin/dashboard", DashboardLive, :index
     end
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", EAnyPanelWeb do
-  #   pipe_through :api
-  # end
+  scope "/api", EAnyPanelWeb do
+    pipe_through :api_authenticated
+
+    get "/notes", ApiController, :index_notes
+    post "/notes", ApiController, :create_note
+    get "/notes/:id", ApiController, :show_note
+
+    get "/links", ApiController, :index_links
+    post "/links", ApiController, :create_link
+
+    get "/reminders", ApiController, :index_reminders
+    post "/reminders", ApiController, :create_reminder
+
+    get "/shopping_items", ApiController, :index_shopping
+    post "/shopping_items", ApiController, :create_shopping
+
+    get "/prices", ApiController, :index_prices
+    post "/prices", ApiController, :create_price
+    get "/prices/:id", ApiController, :show_price
+    post "/prices/:id/check", ApiController, :check_price
+  end
 end

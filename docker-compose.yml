@@ -20,6 +20,15 @@ services:
       INFISICAL_CLIENT_ID: "${INFISICAL_CLIENT_ID:-}"
       INFISICAL_CLIENT_SECRET: "${INFISICAL_CLIENT_SECRET:-}"
       INFISICAL_TOKEN_AUTH_TOKEN: "${INFISICAL_TOKEN_AUTH_TOKEN:-}"
+      NOTINGEN_FILES_DIR: "${NOTINGEN_FILES_DIR:-/data/notingen}"
+      VAULTWARDEN_URL: "${VAULTWARDEN_URL:-https://vault.e-any.online}"
+      REMINDER_SCHEDULER: "${REMINDER_SCHEDULER:-true}"
+      REMINDER_CHECK_INTERVAL_MS: "${REMINDER_CHECK_INTERVAL_MS:-60000}"
+      REMINDER_WEBHOOK_URL: "${REMINDER_WEBHOOK_URL:-}"
+      PRICE_SCHEDULER: "${PRICE_SCHEDULER:-true}"
+      PRICE_CHECK_INTERVAL_MS: "${PRICE_CHECK_INTERVAL_MS:-21600000}"
+    volumes:
+      - ${NOTINGEN_DATA_DIR:-/mnt/data/volumes/notingen}:/data/notingen
     networks:
       - proxy-network
       - internal-network

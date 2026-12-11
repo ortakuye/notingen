@@ -4,9 +4,18 @@ defmodule EAnyPanel.Application do
   @moduledoc false
 
   use Application
+  require Logger
 
   @impl true
   def start(_type, _args) do
+    case File.mkdir_p(EAnyPanel.Documents.root()) do
+      :ok ->
+        :ok
+
+      {:error, reason} ->
+        Logger.warning("NOTINGEN files dir unavailable: #{inspect(reason)}")
+    end
+
     children = [
       EAnyPanelWeb.Telemetry,
       EAnyPanel.Repo,
@@ -14,9 +23,8 @@ defmodule EAnyPanel.Application do
       {DNSCluster, query: Application.get_env(:e_any_panel, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: EAnyPanel.PubSub},
       {Finch, name: Finch},
-      # Start a worker by calling: EAnyPanel.Worker.start_link(arg)
-      # {EAnyPanel.Worker, arg},
-      # Start to serve requests, typically the last entry
+      EAnyPanel.Reminders.Scheduler,
+      EAnyPanel.Prices.Scheduler,
       EAnyPanelWeb.Endpoint
     ]
 
