@@ -18,7 +18,10 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert has_element?(hub, "#nav-passwords")
     assert has_element?(hub, "#desktop-nav")
     assert has_element?(hub, "#desktop-nav-prices")
-    assert has_element?(hub, "#notingen-motto")
+    assert has_element?(hub, "#quick-note-form")
+    assert has_element?(hub, "#quick-password-form")
+    assert has_element?(hub, "#desktop-nav-alan")
+    assert has_element?(hub, "#nav-alan")
 
     {:ok, prices, _} = live(log_in(build_conn()), "/admin/prices")
     assert has_element?(prices, "#desktop-nav")

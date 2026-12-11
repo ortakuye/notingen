@@ -48,7 +48,9 @@ Birden fazla liste, adet (metin) ve işaret. “İşaretlileri sil” seçili li
 Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. İşaret yoksa “Grok üyeliğiyle oku” istemi hazırlar ve `https://grok.com/?q=` adresini kullanıcının kendi Grok oturumunda açar. API anahtarı gerekmez. Üyelik çerezi sunucuya alınmaz. Grok yanıtı yapıştırılınca fiyat `grok` kaynağıyla geçmişe yazılır. İsteğe bağlı `XAI_API_KEY` veya `OPENAI_API_KEY` varsa sunucu da sayfa metninden fiyat okuyabilir. `PRICE_AI_PROVIDER` değeri `grok`, `openai` veya `auto` olabilir. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir. Ajanlar `POST /api/prices` ile ürün ekler, `watch=true` ilk fiyatı okur, `GET /api/prices/:id` geçmişi döner.
 
 ### Parolalar
-Yeni kripto yok. Kasa Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`). Panel yalnızca bağlantı verir. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
+`/admin/notingen` not yazma ve şifre ekleme ekranıdır. Sol menü grupları Notlar, Şifreler, Dosyalar, Yer imleri, Bağlantı kaydet, Çalışma alanı, Anımsatıcılar, Alışveriş ve Fiyat takibi sayfalarına gider. Önceki hub `/admin/notingen/alan` adresindedir.
+
+Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
 
 ### JSON API
 `Authorization: Bearer eany_…`. Belirteç SHA-256 ile saklanır, düz metin bir kez admin arayüzünde (`/admin/api-tokens`) gösterilir.

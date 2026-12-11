@@ -3,6 +3,7 @@ defmodule EAnyPanelWeb.PasswordsLive do
 
   alias EAnyPanel.Accounts
   alias EAnyPanel.Panel
+  alias EAnyPanel.{PersonalPassword, PersonalPasswords}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -16,9 +17,78 @@ defmodule EAnyPanelWeb.PasswordsLive do
 
     {:ok,
      socket
-     |> assign(:page_title, "Parolalar")
+     |> assign(:page_title, "Şifreler")
      |> assign(:vault_url, vault_url())
-     |> assign(:secrets, secrets)}
+     |> assign(:secrets, secrets)
+     |> assign(:admin?, user.role == "admin")
+     |> assign(:revealed, MapSet.new())
+     |> assign(:password_form, password_form())
+     |> load_passwords()}
+  end
+
+  def handle_event("save_password", %{"password" => attrs}, socket) do
+    if socket.assigns.admin? do
+      case PersonalPasswords.create(socket.assigns.current_user.id, attrs) do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> assign(password_form: password_form())
+           |> put_flash(:info, "Şifre kaydedildi.")
+           |> load_passwords()}
+
+        {:error, changeset} ->
+          {:noreply, assign(socket, password_form: to_form(changeset, as: :password))}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("reveal_password", %{"id" => id}, socket) do
+    case PersonalPasswords.get(socket.assigns.current_user.id, id) do
+      nil ->
+        {:noreply, socket}
+
+      record ->
+        revealed = socket.assigns.revealed
+
+        revealed =
+          if MapSet.member?(revealed, record.id) do
+            MapSet.delete(revealed, record.id)
+          else
+            MapSet.put(revealed, record.id)
+          end
+
+        {:noreply, assign(socket, revealed: revealed)}
+    end
+  end
+
+  def handle_event("delete_password", %{"id" => id}, socket) do
+    if socket.assigns.admin? do
+      PersonalPasswords.delete(socket.assigns.current_user.id, id)
+
+      {:noreply,
+       socket
+       |> put_flash(:info, "Şifre silindi.")
+       |> load_passwords()}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  defp load_passwords(socket) do
+    passwords =
+      if socket.assigns.current_user.role == "admin" do
+        PersonalPasswords.list(socket.assigns.current_user.id)
+      else
+        []
+      end
+
+    assign(socket, :passwords, passwords)
+  end
+
+  defp password_form do
+    to_form(PersonalPassword.changeset(%PersonalPassword{}, %{}), as: :password)
   end
 
   defp vault_url do
@@ -27,11 +97,72 @@ defmodule EAnyPanelWeb.PasswordsLive do
 
   def render(assigns) do
     ~H"""
-    <.toolkit flash={@flash} scope={@current_scope} current="passwords" title="Parolalar">
+    <.toolkit flash={@flash} scope={@current_scope} current="passwords" title="Şifreler">
+      <section
+        :if={@admin?}
+        id="saved-passwords"
+        class="mb-6 rounded-xl border border-base-300 bg-base-100 p-5"
+      >
+        <h2 class="text-lg font-semibold">Şifre ekle</h2>
+        <.form
+          for={@password_form}
+          id="password-page-form"
+          phx-submit="save_password"
+          class="mt-3 grid gap-3"
+        >
+          <.input field={@password_form[:title]} label="Ad" required />
+          <.input field={@password_form[:username]} label="Kullanıcı adı" />
+          <.input field={@password_form[:password]} type="password" label="Şifre" required />
+          <.input field={@password_form[:url]} type="url" label="Site" placeholder="https://" />
+          <button id="save-page-password" type="submit" class="btn btn-primary w-fit">
+            Şifreyi kaydet
+          </button>
+        </.form>
+        <div id="password-page-list" class="mt-4 grid gap-3">
+          <p :if={@passwords == []} id="password-page-empty" class="text-sm opacity-60">
+            Henüz şifre yok.
+          </p>
+          <article
+            :for={item <- @passwords}
+            id={"page-password-#{item.id}"}
+            class="rounded-xl border border-base-300 p-4"
+          >
+            <p class="font-semibold">{item.title}</p>
+            <p :if={item.username not in [nil, ""]} class="mt-1 text-sm opacity-80">
+              {item.username}
+            </p>
+            <p class="mt-1 font-mono text-sm">
+              {if MapSet.member?(@revealed, item.id), do: item.password, else: "••••••••"}
+            </p>
+            <div class="mt-3 flex gap-2">
+              <button
+                id={"page-reveal-#{item.id}"}
+                type="button"
+                class="btn btn-sm btn-outline"
+                phx-click="reveal_password"
+                phx-value-id={item.id}
+              >
+                {if MapSet.member?(@revealed, item.id), do: "Gizle", else: "Göster"}
+              </button>
+              <button
+                id={"page-delete-password-#{item.id}"}
+                type="button"
+                class="btn btn-sm btn-ghost text-error"
+                phx-click="delete_password"
+                phx-value-id={item.id}
+                data-confirm="Bu şifre silinsin mi?"
+              >
+                Sil
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
       <section id="password-choice" class="rounded-xl border border-base-300 bg-base-100 p-5">
         <h2 class="text-lg font-semibold">Vaultwarden</h2>
         <p class="mt-2 text-sm opacity-80">
-          Parola kasası panelin içinde yeniden yazılmadı. Kasa
+          Ayrı parola kasası
           <a
             id="vaultwarden-link"
             class="link"
@@ -41,10 +172,9 @@ defmodule EAnyPanelWeb.PasswordsLive do
           >
             {@vault_url}
           </a>
-          adresindeki Vaultwarden. Yeni kripto yok; Bitwarden istemcisi bu sunucuya bağlanır.
-          Panele parola yapıştırılmaz, MCP oturumu açılmaz.
+          adresinde duruyor.
         </p>
-        <a class="btn btn-primary mt-4" href={@vault_url} target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-outline mt-4" href={@vault_url} target="_blank" rel="noopener noreferrer">
           Kasayı aç
         </a>
       </section>

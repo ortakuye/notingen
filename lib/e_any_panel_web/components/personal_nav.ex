@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.PersonalNav do
   @moduledoc """
-  Shared navigation for the personal toolkit. The dashboard sidebar links
-  to the same routes; this bar keeps them reachable from NOTINGEN on a phone.
+  Shared navigation for the personal toolkit. Desktop keeps a grouped left
+  menu visible; phones get the same groups as a short list of destinations.
   """
 
   use Phoenix.Component
@@ -15,17 +15,27 @@ defmodule EAnyPanelWeb.PersonalNav do
     ~H"""
     <nav
       id="personal-nav"
-      class="mb-4 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:hidden"
+      class="mb-4 rounded-xl border border-base-300 bg-base-100 p-3 md:hidden"
       aria-label="Kişisel araçlar"
     >
-      <.link
-        :for={{id, href, label} <- links()}
-        id={"nav-" <> id}
-        navigate={href}
-        class={["btn btn-sm shrink-0", @current == id && "btn-primary", @current != id && "btn-ghost"]}
-      >
-        {label}
-      </.link>
+      <p class="mb-2 text-sm font-semibold">Menü</p>
+      <div :for={{group, items} <- groups()} class="mb-3 last:mb-0">
+        <p class="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">{group}</p>
+        <div class="grid grid-cols-2 gap-2">
+          <.link
+            :for={{id, href, label} <- items}
+            id={"nav-" <> id}
+            navigate={href}
+            class={[
+              "btn btn-sm justify-start",
+              @current == id && "btn-primary",
+              @current != id && "btn-ghost"
+            ]}
+          >
+            {label}
+          </.link>
+        </div>
+      </div>
     </nav>
     """
   end
@@ -67,40 +77,58 @@ defmodule EAnyPanelWeb.PersonalNav do
       class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
       aria-label="Sol menü"
     >
-      <a href={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
+      <.link navigate={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
         <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
         <span class="font-bold">NOTINGEN</span>
-      </a>
-      <nav class="flex flex-1 flex-col gap-1">
-        <.link
-          :for={{id, href, label} <- links()}
-          id={"desktop-nav-" <> id}
-          navigate={href}
-          class={[
-            "rounded-lg px-3 py-2 text-sm",
-            @current == id && "bg-primary text-primary-content",
-            @current != id && "hover:bg-base-200"
-          ]}
-        >
-          {label}
-        </.link>
+      </.link>
+      <nav class="flex flex-1 flex-col gap-3">
+        <div :for={{group, items} <- groups()}>
+          <p class="mb-1 px-3 text-xs font-semibold uppercase tracking-wide opacity-60">{group}</p>
+          <div class="flex flex-col gap-1">
+            <.link
+              :for={{id, href, label} <- items}
+              id={"desktop-nav-" <> id}
+              navigate={href}
+              class={[
+                "rounded-lg px-3 py-2 text-sm",
+                @current == id && "bg-primary text-primary-content",
+                @current != id && "hover:bg-base-200"
+              ]}
+            >
+              {label}
+            </.link>
+          </div>
+        </div>
       </nav>
     </aside>
     """
   end
 
-  defp links do
+  defp groups do
     [
-      {"notingen", ~p"/admin/notingen", "NOTINGEN"},
-      {"documents", ~p"/admin/documents", "Dosyalar"},
-      {"bookmarks", ~p"/admin/bookmarks", "Yer imleri"},
-      {"link-save", ~p"/admin/links/save", "Bağlantı kaydet"},
-      {"reminders", ~p"/admin/reminders", "Anımsatıcılar"},
-      {"shopping", ~p"/admin/shopping", "Alışveriş"},
-      {"prices", ~p"/admin/prices", "Fiyat takibi"},
-      {"passwords", ~p"/admin/passwords", "Parolalar"},
-      {"api-tokens", ~p"/admin/api-tokens", "API"},
-      {"admin", ~p"/admin", "Panel"}
+      {"Günlük",
+       [
+         {"notingen", ~p"/admin/notingen", "Notlar"},
+         {"passwords", ~p"/admin/passwords", "Şifreler"}
+       ]},
+      {"Kayıtlar",
+       [
+         {"documents", ~p"/admin/documents", "Dosyalar"},
+         {"bookmarks", ~p"/admin/bookmarks", "Yer imleri"},
+         {"link-save", ~p"/admin/links/save", "Bağlantı kaydet"},
+         {"alan", ~p"/admin/notingen/alan", "Çalışma alanı"}
+       ]},
+      {"Takip",
+       [
+         {"reminders", ~p"/admin/reminders", "Anımsatıcılar"},
+         {"shopping", ~p"/admin/shopping", "Alışveriş"},
+         {"prices", ~p"/admin/prices", "Fiyat takibi"}
+       ]},
+      {"Diğer",
+       [
+         {"api-tokens", ~p"/admin/api-tokens", "API"},
+         {"admin", ~p"/admin", "Panel"}
+       ]}
     ]
   end
 end

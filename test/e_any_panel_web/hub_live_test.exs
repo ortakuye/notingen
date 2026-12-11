@@ -14,7 +14,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
   test "note validates without saving, edits one record and exports", %{conn: conn} do
     admin = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
-    {:ok, view, _} = live(conn, "/admin/notingen")
+    {:ok, view, _} = live(conn, "/admin/notingen/alan")
     view |> element("#new-entry") |> render_click()
 
     view
@@ -61,7 +61,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     end
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     view |> element("#tab-activity") |> render_click()
     view |> form("#hub-filter") |> render_change(%{q: "Köksan", month: "2026-12"})
@@ -78,7 +78,10 @@ defmodule EAnyPanelWeb.HubLiveTest do
     viewer = user("viewer")
 
     assert {:error, {:redirect, %{to: "/admin"}}} =
-             live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
+             live(
+               Plug.Test.init_test_session(conn, %{user_id: viewer.id}),
+               "/admin/notingen/alan"
+             )
   end
 
   test "link validation rejects executable URLs" do
@@ -94,7 +97,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     admin = user("admin")
 
     {:ok, view, html} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     assert has_element?(view, "#hub-mobile-actions")
     assert has_element?(view, "#bitwarden-link")
@@ -107,7 +110,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     admin = user("admin")
 
     {:ok, view, html} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     assert html =~ "notingen-customers"
     assert has_element?(view, "#customer-Gratis")
@@ -158,7 +161,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     assert checked.price_drop
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     assert has_element?(view, "#hub-price-drops", "Düşen kablo")
   end
@@ -174,7 +177,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
       })
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     html =
       view
@@ -190,7 +193,7 @@ defmodule EAnyPanelWeb.HubLiveTest do
     admin = user("admin")
 
     {:ok, view, _} =
-      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen")
+      live(Plug.Test.init_test_session(conn, %{user_id: admin.id}), "/admin/notingen/alan")
 
     upload =
       file_input(view, "#markdown-import", :markdown, [
