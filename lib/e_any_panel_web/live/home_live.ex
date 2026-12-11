@@ -26,6 +26,7 @@ defmodule EAnyPanelWeb.HomeLive do
          editor_status: "",
          import_open?: false,
          share_confirm: nil,
+         note_has_password?: false,
          device_count: 0
        )
        |> load_notes()}
@@ -39,10 +40,18 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_params(%{"id" => id}, _uri, socket) do
     note = Hub.get!(socket.assigns.current_user.id, id)
+    has_password? = note_has_password?(socket.assigns.current_user.id, note.id)
 
     {:noreply,
      socket
-     |> assign(note: note, page_title: note.title, editor_status: "", view: "all")
+     |> assign(
+       note: note,
+       note_has_password?: has_password?,
+       page_title: note.title,
+       editor_status: "",
+       view: "all",
+       share_confirm: nil
+     )
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
   end
 
@@ -169,14 +178,19 @@ defmodule EAnyPanelWeb.HomeLive do
       when visibility in ~w(followers public) do
     note = socket.assigns.note
 
-    audience =
-      case visibility do
-        "public" -> "Herkese açık bağlantı (internet)"
-        "followers" -> "Yalnızca sizi takip edenler"
-      end
+    if socket.assigns[:note_has_password?] ||
+         note_has_password?(socket.assigns.current_user.id, note.id) do
+      {:noreply, put_flash(socket, :error, "Şifre bloğu içeren notlar paylaşılamaz.")}
+    else
+      audience =
+        case visibility do
+          "public" -> "Herkese açık bağlantı (internet)"
+          "followers" -> "Yalnızca sizi takip edenler"
+        end
 
-    {:noreply,
-     assign(socket, share_confirm: %{visibility: visibility, audience: audience, id: note.id})}
+      {:noreply,
+       assign(socket, share_confirm: %{visibility: visibility, audience: audience, id: note.id})}
+    end
   end
 
   def handle_event("cancel_share", _, socket), do: {:noreply, assign(socket, share_confirm: nil)}
@@ -368,67 +382,55 @@ defmodule EAnyPanelWeb.HomeLive do
             <span>Otomatik kaydedilir · Markdown olarak saklanır</span>
             <span id="editor-status" data-editor-status>{@editor_status}</span>
           </div>
-          <div class="note-editor-wrap relative">
-            <div
-              id={"note-editor-#{@note.id}"}
-              phx-hook="NoteEditor"
-              phx-update="ignore"
-              data-markdown={@note.body || ""}
-              data-title={@note.title}
-              class="note-editor-host"
-            >
-            </div>
-            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
-          </div>
 
-          <section id="note-share-box" class="rounded-xl border border-base-300 bg-base-100 p-4">
-            <p class="text-sm font-semibold">Paylaşım</p>
-            <p class="mt-1 text-xs opacity-70">
-              Varsayılan: gizli. Paylaşım yalnızca siz onaylarsanız açılır.
-            </p>
-            <p class="mt-2 text-sm">
-              Durum:
-              <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
-            </p>
+          <section id="note-share-box" class="rounded-xl border border-base-300 bg-base-100 p-3">
+            <div :if={@note_has_password?} id="password-unshareable" class="text-sm opacity-80">
+              Bu notta şifre bloğu var — paylaşım kapalı.
+            </div>
+            <div :if={!@note_has_password?} class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm">
+                <span class="opacity-70">Paylaşım:</span>
+                <span id="note-visibility" class="font-medium">{@note.visibility || "private"}</span>
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  id="share-followers"
+                  type="button"
+                  class="btn btn-sm btn-outline min-h-11"
+                  phx-click="ask_share"
+                  phx-value-visibility="followers"
+                >
+                  Takipçiler
+                </button>
+                <button
+                  id="share-public"
+                  type="button"
+                  class="btn btn-sm btn-outline min-h-11"
+                  phx-click="ask_share"
+                  phx-value-visibility="public"
+                >
+                  Herkese açık
+                </button>
+                <button
+                  :if={@note.visibility != "private"}
+                  id="unshare-note"
+                  type="button"
+                  class="btn btn-sm btn-ghost min-h-11"
+                  phx-click="unshare"
+                >
+                  Kapat
+                </button>
+              </div>
+            </div>
             <p
               :if={@note.visibility == "public" and @note.public_slug}
               id="note-public-url"
               class="mt-2 break-all text-xs"
             >
-              Bağlantı:
               <a class="link" href={~p"/p/#{@note.public_slug}"} target="_blank">
                 /p/{@note.public_slug}
               </a>
             </p>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button
-                id="share-followers"
-                type="button"
-                class="btn btn-sm btn-outline"
-                phx-click="ask_share"
-                phx-value-visibility="followers"
-              >
-                Takipçilerle paylaş
-              </button>
-              <button
-                id="share-public"
-                type="button"
-                class="btn btn-sm btn-outline"
-                phx-click="ask_share"
-                phx-value-visibility="public"
-              >
-                Herkese açık yap
-              </button>
-              <button
-                :if={@note.visibility != "private"}
-                id="unshare-note"
-                type="button"
-                class="btn btn-sm btn-ghost"
-                phx-click="unshare"
-              >
-                Paylaşımı kapat
-              </button>
-            </div>
             <div
               :if={@share_confirm}
               id="share-confirm"
@@ -441,7 +443,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button
                   id="confirm-share"
                   type="button"
-                  class="btn btn-sm btn-primary"
+                  class="btn btn-sm btn-primary min-h-11"
                   phx-click="confirm_share"
                 >
                   Onayla ve paylaş
@@ -449,7 +451,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button
                   id="cancel-share"
                   type="button"
-                  class="btn btn-sm btn-ghost"
+                  class="btn btn-sm btn-ghost min-h-11"
                   phx-click="cancel_share"
                 >
                   Vazgeç
@@ -457,6 +459,19 @@ defmodule EAnyPanelWeb.HomeLive do
               </div>
             </div>
           </section>
+
+          <div class="note-editor-wrap relative">
+            <div
+              id={"note-editor-#{@note.id}"}
+              phx-hook="NoteEditor"
+              phx-update="ignore"
+              data-markdown={@note.body || ""}
+              data-title={@note.title}
+              class="note-editor-host"
+            >
+            </div>
+            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
+          </div>
         </section>
       <% else %>
         <section id="notes-home" class="grid gap-4">
@@ -695,5 +710,10 @@ defmodule EAnyPanelWeb.HomeLive do
       <% end %>
     </EAnyPanelWeb.MobileShell.shell>
     """
+  end
+
+  defp note_has_password?(user_id, note_id) do
+    Content.list_blocks(user_id, note_id)
+    |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
   end
 end
