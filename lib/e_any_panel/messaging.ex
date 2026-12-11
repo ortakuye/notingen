@@ -140,8 +140,33 @@ defmodule EAnyPanel.Messaging do
     )
     |> Repo.update_all(set: [last_read_at: now, updated_at: now])
 
+    Phoenix.PubSub.broadcast(
+      EAnyPanel.PubSub,
+      topic(conversation_id),
+      {:read_receipt, %{user_id: user_id, last_read_at: now, conversation_id: conversation_id}}
+    )
+
+    broadcast_inbox(conversation_id, %{kind: :read, user_id: user_id})
+
     :ok
   end
+
+  @doc """
+  Peer's last_read_at for direct chats — drives WhatsApp-style seen ticks.
+  """
+  def peer_last_read_at(conversation, user_id) do
+    conversation.members
+    |> Enum.reject(&(&1.user_id == user_id))
+    |> Enum.map(& &1.last_read_at)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.max(DateTime, fn -> nil end)
+  end
+
+  def message_seen?(%{inserted_at: %DateTime{} = at}, %DateTime{} = peer_read) do
+    DateTime.compare(at, peer_read) != :gt
+  end
+
+  def message_seen?(_, _), do: false
 
   def unread_total(user_id) do
     conversations = list_conversations(user_id)
@@ -170,7 +195,8 @@ defmodule EAnyPanel.Messaging do
       body: m.body,
       client_id: m.client_id,
       inserted_at: m.inserted_at,
-      user_email: m.user && m.user.email
+      user_email: m.user && m.user.email,
+      pending: false
     }
   end
 

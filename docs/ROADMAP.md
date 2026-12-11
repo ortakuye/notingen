@@ -8,17 +8,19 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 
 ## Now (şimdi — sırayla, PR başına bir madde)
 
-### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası)
+### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası) ✅
 - **Goal:** Telefonda PIN veya passkey ile onay; ajan scoped token; Control Center’da audit; secret asla MCP/log/memory’de yok.
 - **Acceptance:** Onaylar’da WebAuthn veya PIN; token scope `vault` zorunlu örnek; audit listesinde request/approve/deny/revoke/broker; canlı smoke + testler yeşil; Human Gateway kodlanmaz.
+- **Done:** PR #16 canlı (`notingen-vault-polish-20261211`). PIN + audit; passkey sonraki adım.
 
-### N2 — Notion kalitesinde mobil notlar
+### N2 — Notion kalitesinde mobil notlar ✅
 - **Goal:** Slash menü, bloklar, şablonlar ve editör mobilde akıcı; paylaşım şifreli notlarda kapalı kalsın.
 - **Acceptance:** iPhone 390 viewport’ta slash + autosave + reload; boşluk/kaydırma sürtünmesi yok; mevcut not regresyonu yok.
+- **Done:** PR #17 canlı (`notingen-mobile-notes-20261211`).
 
 ### N3 — WhatsApp-basit / Discord-hızlı mesajlaşma
 - **Goal:** İki kullanıcı arası sohbet anlık, düşük gecikme, okundu hissi net.
-- **Acceptance:** Ölçülen round-trip < ~100ms lab; thread UI sade; eski mesajlar korunur.
+- **Acceptance:** Ölçülen round-trip < ~100ms lab; thread UI sade; eski mesajlar korunur; okundu (✓✓) + yazıyor….
 
 ---
 
