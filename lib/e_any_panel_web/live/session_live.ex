@@ -37,8 +37,23 @@ defmodule EAnyPanelWeb.SessionLive do
         <% end %>
 
         <.form for={@form} id="login-form" phx-submit="login">
-          <.input field={@form[:email]} type="email" label="Email" required />
-          <.input field={@form[:password]} type="password" label="Password" required />
+          <.input
+            field={@form[:email]}
+            type="email"
+            label="Email"
+            required
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <.input
+            field={@form[:password]}
+            type="password"
+            label="Password"
+            required
+            autocomplete="current-password"
+          />
           <div class="mt-4">
             <button type="submit" class="btn btn-primary">Login</button>
           </div>
@@ -80,7 +95,12 @@ defmodule EAnyPanelWeb.SessionLive do
   @impl true
   def handle_event("login", %{"email" => email, "password" => password}, socket) do
     require Logger
-    Logger.warning("LOGIN_ATTEMPT email=#{inspect(email)} pw_len=#{String.length(password)}")
+
+    normalized_email = Accounts.normalize_email(email)
+
+    Logger.warning(
+      "LOGIN_ATTEMPT email=#{inspect(normalized_email)} pw_len=#{String.length(password)}"
+    )
 
     case Accounts.authenticate_by_email_and_password(email, password) do
       {:ok, user} ->
@@ -103,6 +123,13 @@ defmodule EAnyPanelWeb.SessionLive do
          end}
 
       :error ->
+        reason =
+          if Accounts.get_user_by_email(email), do: "bad_password", else: "unknown_email"
+
+        Logger.warning(
+          "LOGIN_FAIL email=#{inspect(normalized_email)} reason=#{reason} pw_len=#{String.length(password)}"
+        )
+
         form = to_form(%{"email" => email, "password" => ""})
 
         {:noreply, assign(socket, form: form, error: "Invalid email or password")}
