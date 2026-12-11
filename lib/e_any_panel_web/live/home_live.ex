@@ -127,6 +127,7 @@ defmodule EAnyPanelWeb.HomeLive do
           {:noreply,
            socket
            |> assign(note: updated, editor_status: "Kaydedildi", page_title: updated.title)
+           |> push_event("note-editor:saved", %{})
            |> load_notes()}
 
         {:error, _} ->
@@ -521,7 +522,37 @@ defmodule EAnyPanelWeb.HomeLive do
             </div>
           </section>
 
-          <div class="note-editor-wrap relative">
+          <div class="note-editor-wrap relative" id="note-editor-shell">
+            <div
+              id="note-editor-toolbar"
+              data-editor-toolbar
+              class="note-editor-toolbar"
+              role="toolbar"
+              aria-label="Biçim"
+            >
+              <button type="button" class="toolbar-btn" data-cmd="h1" aria-label="Başlık 1">
+                H1
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="h2" aria-label="Başlık 2">
+                H2
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="bold" aria-label="Kalın">B</button>
+              <button type="button" class="toolbar-btn" data-cmd="italic" aria-label="İtalik">
+                I
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="todo" aria-label="Yapılacak">
+                Todo
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="bullet" aria-label="Liste">
+                Liste
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="link" aria-label="Bağlantı">
+                Link
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="slash" aria-label="Komutlar">
+                /
+              </button>
+            </div>
             <div
               id={"note-editor-#{@note.id}"}
               phx-hook="NoteEditor"
