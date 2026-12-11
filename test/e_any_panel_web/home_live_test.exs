@@ -34,6 +34,8 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     path = assert_patch(view)
     assert path =~ ~r|/admin/notingen/n/\d+|
     assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-editor-toolbar")
+    assert has_element?(view, "#slash-menu")
     assert has_element?(view, "#note-share-box")
     assert has_element?(view, "#note-visibility", "private")
 

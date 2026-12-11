@@ -29,6 +29,14 @@ const SLASH_ITEMS = [
   {key: "code", label: "Kod", run: (ed) => ed.chain().focus().toggleCodeBlock().run()},
   {key: "hr", label: "Ayırıcı", run: (ed) => ed.chain().focus().setHorizontalRule().run()},
   {
+    key: "link",
+    label: "Bağlantı",
+    run: (ed) => {
+      const url = window.prompt("Bağlantı (https://)")
+      if (url) ed.chain().focus().extendMarkRange("link").setLink({href: url}).run()
+    },
+  },
+  {
     key: "image",
     label: "Görsel URL",
     run: (ed) => {
@@ -51,13 +59,13 @@ function htmlToMarkdown(html) {
 const NoteEditor = {
   mounted() {
     this.saving = false
-    this.pending = null
     this.slashOpen = false
     this.slashFilter = ""
     this.slashIndex = 0
     this.draftKey = `notingen-draft:${this.el.id}`
 
     this.menu = this.el.parentElement.querySelector("[data-slash-menu]")
+    this.toolbar = this.el.parentElement.querySelector("[data-editor-toolbar]")
     this.statusEl =
       document.querySelector("[data-editor-status]") ||
       this.el.parentElement.querySelector("[data-editor-status]")
@@ -91,6 +99,7 @@ const NoteEditor = {
           role: "textbox",
           "aria-label": "Not gövdesi",
           "aria-multiline": "true",
+          enterkeyhint: "enter",
         },
         handleKeyDown: (_view, event) => this.onKeyDown(event),
       },
@@ -98,7 +107,11 @@ const NoteEditor = {
         this.scheduleSave(editor)
         this.maybeOpenSlash(editor)
       },
+      onSelectionUpdate: () => this.syncToolbar(),
     })
+
+    this.bindToolbar()
+    this.syncToolbar()
 
     this.handleEvent("note-editor:set", ({markdown}) => {
       if (!this.editor) return
@@ -107,12 +120,90 @@ const NoteEditor = {
       this.editor.commands.setContent(markdownToHtml(markdown || ""), false)
     })
 
-    this.el.addEventListener("click", () => this.hideSlash())
+    this.handleEvent("note-editor:saved", () => {
+      try {
+        localStorage.removeItem(this.draftKey)
+      } catch (_err) {
+        /* ignore */
+      }
+      if (this.statusEl) this.statusEl.textContent = "Kaydedildi"
+    })
+
+    // Don't close slash on every host click — only when tapping outside menu.
+    this._outside = (e) => {
+      if (!this.slashOpen) return
+      if (this.menu && this.menu.contains(e.target)) return
+      if (this.el.contains(e.target)) return
+      this.hideSlash()
+    }
+    document.addEventListener("pointerdown", this._outside)
   },
 
   destroyed() {
     if (this.timer) clearTimeout(this.timer)
+    document.removeEventListener("pointerdown", this._outside)
     this.editor?.destroy()
+  },
+
+  bindToolbar() {
+    if (!this.toolbar) return
+    this.toolbar.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        if (!this.editor) return
+        const cmd = btn.dataset.cmd
+        const ed = this.editor.chain().focus()
+        switch (cmd) {
+          case "h1":
+            ed.toggleHeading({level: 1}).run()
+            break
+          case "h2":
+            ed.toggleHeading({level: 2}).run()
+            break
+          case "bold":
+            ed.toggleBold().run()
+            break
+          case "italic":
+            ed.toggleItalic().run()
+            break
+          case "bullet":
+            ed.toggleBulletList().run()
+            break
+          case "todo":
+            ed.toggleTaskList().run()
+            break
+          case "link": {
+            const url = window.prompt("Bağlantı (https://)")
+            if (url) ed.extendMarkRange("link").setLink({href: url}).run()
+            break
+          }
+          case "slash":
+            this.editor.commands.insertContent("/")
+            this.maybeOpenSlash(this.editor)
+            break
+          default:
+            break
+        }
+        this.syncToolbar()
+      })
+    })
+  },
+
+  syncToolbar() {
+    if (!this.toolbar || !this.editor) return
+    const ed = this.editor
+    this.toolbar.querySelectorAll("[data-cmd]").forEach((btn) => {
+      const cmd = btn.dataset.cmd
+      let on = false
+      if (cmd === "h1") on = ed.isActive("heading", {level: 1})
+      if (cmd === "h2") on = ed.isActive("heading", {level: 2})
+      if (cmd === "bold") on = ed.isActive("bold")
+      if (cmd === "italic") on = ed.isActive("italic")
+      if (cmd === "bullet") on = ed.isActive("bulletList")
+      if (cmd === "todo") on = ed.isActive("taskList")
+      if (cmd === "link") on = ed.isActive("link")
+      btn.classList.toggle("is-active", on)
+    })
   },
 
   scheduleSave(editor) {
@@ -124,7 +215,7 @@ const NoteEditor = {
       /* quota / private */
     }
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.save(editor), 700)
+    this.timer = setTimeout(() => this.save(editor), 550)
   },
 
   save(editor) {
@@ -136,7 +227,6 @@ const NoteEditor = {
       /* ignore */
     }
     this.pushEvent("autosave_note", {body: markdown, title})
-    if (this.statusEl) this.statusEl.textContent = "Kaydedildi"
   },
 
   maybeOpenSlash(editor) {
@@ -154,7 +244,10 @@ const NoteEditor = {
   },
 
   filteredSlash() {
-    return SLASH_ITEMS.filter((item) => item.label.toLowerCase().includes(this.slashFilter) || item.key.includes(this.slashFilter))
+    return SLASH_ITEMS.filter(
+      (item) =>
+        item.label.toLowerCase().includes(this.slashFilter) || item.key.includes(this.slashFilter),
+    )
   },
 
   showSlash() {
@@ -166,18 +259,23 @@ const NoteEditor = {
     }
     this.slashOpen = true
     this.menu.hidden = false
+    this.menu.setAttribute("role", "listbox")
     this.menu.innerHTML = items
       .map(
         (item, idx) =>
-          `<button type="button" class="slash-item ${idx === this.slashIndex ? "is-active" : ""}" data-slash="${item.key}">${item.label}</button>`,
+          `<button type="button" role="option" class="slash-item ${idx === this.slashIndex ? "is-active" : ""}" data-slash="${item.key}">${item.label}</button>`,
       )
       .join("")
     this.menu.querySelectorAll("[data-slash]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.preventDefault()
+        e.stopPropagation()
         this.runSlash(btn.dataset.slash)
       })
     })
+    // Keep selected item visible on mobile sheet.
+    const active = this.menu.querySelector(".slash-item.is-active")
+    if (active) active.scrollIntoView({block: "nearest"})
   },
 
   hideSlash() {
@@ -198,6 +296,7 @@ const NoteEditor = {
     }
     item.run(this.editor)
     this.hideSlash()
+    this.syncToolbar()
   },
 
   onKeyDown(event) {
