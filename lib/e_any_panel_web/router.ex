@@ -58,12 +58,22 @@ defmodule EAnyPanelWeb.Router do
     end
   end
 
-  # Authenticated routes. Hub stays admin-only inside HubLive.
+  # Authenticated routes. Personal toolkit lives in NOTINGEN (HomeLive).
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_required]
 
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
+
+    # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
+    get "/admin", LegacyRedirectController, :admin_home
+    get "/admin/shopping", LegacyRedirectController, :shopping
+    get "/admin/reminders", LegacyRedirectController, :reminders
+    get "/admin/lists", LegacyRedirectController, :lists
+    get "/admin/bookmarks", LegacyRedirectController, :bookmarks
+    get "/admin/documents", LegacyRedirectController, :documents
+    get "/admin/prices", LegacyRedirectController, :prices
+    get "/admin/notingen/alan", LegacyRedirectController, :alan
 
     live_session :require_authenticated_user,
       on_mount: [
@@ -72,23 +82,15 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
-      live "/admin/notingen/alan", HubLive, :index
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index
       live "/admin/messages/:id", MessagesLive, :show
-      live "/admin/lists", ListsLive, :index
       live "/admin/match", MatchLive, :index
       live "/admin/approvals", ApprovalsLive, :index
       live "/admin/profile", ProfileLive, :index
-      live "/admin/documents", DocumentsLive, :index
-      live "/admin/bookmarks", BookmarksLive, :index
       live "/admin/links/save", LinkSaveLive, :index
-      live "/admin/reminders", RemindersLive, :index
-      live "/admin/shopping", ShoppingLive, :index
-      live "/admin/prices", PricesLive, :index
       live "/admin/passwords", PasswordsLive, :index
       live "/admin/api-tokens", ApiTokensLive, :index
-      live "/admin", DashboardLive, :index
       live "/admin/dashboard", DashboardLive, :index
     end
   end

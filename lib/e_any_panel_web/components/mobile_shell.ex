@@ -174,13 +174,9 @@ defmodule EAnyPanelWeb.MobileShell do
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
       {"passwords", ~p"/admin/passwords", "Şifreler"},
       {"match", ~p"/admin/match", "Eşleşme"},
-      {"documents", ~p"/admin/documents", "Dosyalar"},
       {"profile", ~p"/admin/profile", "Profil"},
-      {"legacy-links", ~p"/admin/bookmarks", "Eski yer imleri"},
-      {"legacy-prices", ~p"/admin/prices", "Eski fiyat sayfası"},
-      {"alan", ~p"/admin/notingen/alan", "Eski çalışma alanı"},
       {"api-tokens", ~p"/admin/api-tokens", "API"},
-      {"admin", ~p"/admin", "Panel"}
+      {"admin", ~p"/admin/dashboard", "Ops panel"}
     ]
   end
 
