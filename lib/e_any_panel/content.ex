@@ -273,15 +273,23 @@ defmodule EAnyPanel.Content do
 
   def add_link_block(user_id, attrs) do
     {:ok, page} = ensure_collection_page(user_id, "Bağlantılar", "baglantilar")
+    url = attrs["url"] || attrs[:url]
+    preview = EAnyPanel.LinkPreview.card(url || "")
 
     insert_block(user_id, page.id, %{
       "type" => "link",
       "attrs" => %{
-        "url" => attrs["url"] || attrs[:url],
-        "title" => attrs["title"] || attrs[:title] || attrs["url"],
+        "url" => url,
+        "title" => attrs["title"] || attrs[:title] || preview[:title] || url,
         "folder" => attrs["folder"] || attrs[:folder] || "",
         "tags" => attrs["tags"] || attrs[:tags] || "",
-        "note" => attrs["note"] || attrs[:note] || ""
+        "note" => attrs["note"] || attrs[:note] || "",
+        "domain" => preview[:domain],
+        "image_url" => preview[:image_url],
+        "favicon_url" => preview[:favicon_url],
+        "description" => preview[:description],
+        "accent" => preview[:accent],
+        "initial" => preview[:initial]
       }
     })
   end

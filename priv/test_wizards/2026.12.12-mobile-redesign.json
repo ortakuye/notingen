@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.12-mobile-redesign",
+  "title": "Mobil Notlar: Notion + Pinterest",
+  "released_at": "2026-12-12T18:00:00Z",
+  "summary": "Yatay taşma yok, masonry kartlar, Paylaş sheet, temiz editör.",
+  "steps": [
+    {
+      "id": "notes-masonry",
+      "title": "Notlar grid",
+      "what": "Notlar ana sayfada 2 sütun kart ızgarası görünür; kartta önizleme ve sabit rozeti vardır.",
+      "path": "/admin/notingen",
+      "anchor": "#simple-notes",
+      "expect": "ntg-masonry / simple-note kartları",
+      "safe_note": "Yalnızca kendi notlarınız."
+    },
+    {
+      "id": "links-masonry",
+      "title": "Bağlantılar koleksiyonu",
+      "what": "Bağlantılar görünümünde favicon/domain/kapak kartları masonry olarak listelenir.",
+      "path": "/admin/notingen?view=links",
+      "anchor": "#links-masonry",
+      "expect": "rich link cards",
+      "safe_note": "Önizleme sunucu tarafında, kimlik bilgisi gönderilmez."
+    },
+    {
+      "id": "editor-toolbar",
+      "title": "Editör araç çubuğu",
+      "what": "Not açın: büyük başlık, kaydırılabilir tek satır toolbar, yatay taşma yok.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-toolbar",
+      "expect": "sticky/scroll toolbar",
+      "safe_note": "Önce + ile not açın."
+    },
+    {
+      "id": "share-sheet",
+      "title": "Paylaş sheet",
+      "what": "Paylaş düğmesi alt sheet açar; Özel / Takipçiler / Herkese açık segmentleri taşmaz.",
+      "path": "/admin/notingen",
+      "anchor": "#share-sheet",
+      "expect": "share-segments",
+      "safe_note": "Şifreli notlar paylaşılamaz."
+    },
+    {
+      "id": "overflow-guard",
+      "title": "Yatay taşma yok",
+      "what": "360–412 px genişlikte scrollWidth <= clientWidth; toolbar ve sheet taşmaz.",
+      "path": "/admin/notingen",
+      "anchor": "#notingen-shell",
+      "expect": "overflow-x-hidden",
+      "safe_note": "Chrome cihaz araçlarıyla doğrulayın."
+    },
+    {
+      "id": "logout-placement",
+      "title": "Çıkış konumu",
+      "what": "Çıkış yalnızca üst başlık ve Daha menüsünde; not aksiyon satırında Sil/Sabit yanında değil.",
+      "path": "/admin/notingen",
+      "anchor": "#more-logout",
+      "expect": "header-logout + more-logout",
+      "safe_note": "Oturumu kapatmadan önce kaydedildiğinden emin olun."
+    }
+  ]
+}
