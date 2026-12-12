@@ -1,0 +1,51 @@
+defmodule EAnyPanelWeb.ApkController do
+  use EAnyPanelWeb, :controller
+
+  alias EAnyPanel.MobileReleases
+
+  @apk_type "application/vnd.android.package-archive"
+
+  def download(conn, _params) do
+    case conn.assigns[:current_user] do
+      %{role: "admin"} ->
+        serve_latest(conn)
+
+      %{role: _} ->
+        conn
+        |> put_status(:forbidden)
+        |> text("Forbidden")
+
+      _ ->
+        conn
+        |> put_flash(:error, "Giriş gerekli.")
+        |> redirect(to: ~p"/login")
+    end
+  end
+
+  defp serve_latest(conn) do
+    meta = MobileReleases.android_latest()
+    path = MobileReleases.android_apk_path(meta)
+
+    cond do
+      not File.regular?(path) ->
+        conn
+        |> put_status(:not_found)
+        |> text("APK henüz sunucuya yerleştirilmedi.")
+
+      true ->
+        # Direct file response: attachment + APK MIME + length for Android Chrome.
+        %File.Stat{size: size} = File.stat!(path)
+
+        conn
+        |> put_resp_content_type(@apk_type)
+        |> put_resp_header(
+          "content-disposition",
+          ~s(attachment; filename="#{meta.filename}")
+        )
+        |> put_resp_header("content-length", Integer.to_string(size))
+        |> put_resp_header("x-notingen-apk-version", meta.version)
+        |> put_resp_header("x-notingen-apk-sha256", meta.sha256)
+        |> send_file(200, path)
+    end
+  end
+end

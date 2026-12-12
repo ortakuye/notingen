@@ -24,7 +24,7 @@ defmodule EAnyPanel.TestWizards do
     |> Path.join("*.json")
     |> Path.wildcard()
     |> Enum.map(&load_file!/1)
-    |> Enum.sort_by(& &1.released_at, :desc)
+    |> Enum.sort_by(&{&1.released_at, &1.version}, :desc)
   end
 
   def current_wizard do

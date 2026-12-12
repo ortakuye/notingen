@@ -52,11 +52,14 @@ defmodule EAnyPanelWeb.SessionController do
   end
 
   @doc """
-  Clears the session and redirects to login.
+  Clears the session (and any remember-me cookie) then redirects to login.
   """
   def delete(conn, _params) do
     conn
+    |> configure_session(drop: true)
     |> clear_session()
+    |> delete_resp_cookie("_e_any_panel_key", path: "/")
+    |> delete_resp_cookie("remember_me", path: "/")
     |> redirect(to: ~p"/login")
   end
 end

@@ -5,6 +5,7 @@ defmodule EAnyPanelWeb.MobileShell do
   use EAnyPanelWeb, :verified_routes
 
   import EAnyPanelWeb.CoreComponents
+  import Phoenix.Controller, only: [get_csrf_token: 0]
   alias EAnyPanelWeb.Layouts
 
   attr :flash, :map, required: true
@@ -33,7 +34,10 @@ defmodule EAnyPanelWeb.MobileShell do
               <p class="text-sm font-semibold text-primary">NOTINGEN</p>
               <h1 class="text-2xl font-bold">{@title}</h1>
             </div>
-            <div class="flex flex-wrap gap-2">{render_slot(@actions)}</div>
+            <div class="flex flex-wrap items-center gap-2">
+              {render_slot(@actions)}
+              <.logout_button id="header-logout" class="btn btn-ghost btn-sm min-h-11 md:hidden" />
+            </div>
           </header>
           {render_slot(@inner_block)}
         </div>
@@ -113,6 +117,12 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
         </div>
       </nav>
+      <div class="mt-auto border-t border-base-300 pt-3">
+        <.logout_button
+          id="desktop-logout"
+          class="btn btn-ghost btn-sm min-h-11 w-full justify-start"
+        />
+      </div>
     </aside>
     """
   end
@@ -151,9 +161,25 @@ defmodule EAnyPanelWeb.MobileShell do
           >
             {label}
           </.link>
+          <.logout_button id="more-logout" class="more-sheet-link text-error" />
         </div>
       </details>
     </nav>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :class, :any, default: nil
+
+  def logout_button(assigns) do
+    ~H"""
+    <form id={@id} action={~p"/logout"} method="post" class="inline">
+      <input type="hidden" name="_method" value="delete" />
+      <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
+      <button type="submit" class={@class} id={@id <> "-btn"}>
+        Çıkış yap
+      </button>
+    </form>
     """
   end
 
@@ -175,6 +201,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"passwords", ~p"/admin/passwords", "Şifreler"},
       {"match", ~p"/admin/match", "Eşleşme"},
       {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
+      {"apk", ~p"/admin/notingen/indir", "Android indir"},
       {"profile", ~p"/admin/profile", "Profil"},
       {"api-tokens", ~p"/admin/api-tokens", "API"},
       {"admin", ~p"/admin/dashboard", "Ops panel"}

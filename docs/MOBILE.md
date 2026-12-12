@@ -30,12 +30,17 @@ Do **not** change `online.eany.notingen` after Play Console registration.
   - `ANDROID_KEY_PASSWORD`
 - This agent could **not** write repo secrets (HTTP 403). İlker must paste secrets once.
 
-## Install on phone
+## Install on phone (preferred)
 
-1. Download APK from the GitHub Release.
-2. Allow install from browser / Files.
-3. Open NOTINGEN → login with panel credentials.
-4. Run **Deneme sihirbazı** (banner on Notlar).
+1. Login at https://panel.e-any.online
+2. Open **Android uygulamasını indir** (`/admin/notingen/indir`) or the home card.
+3. Download APK from `/admin/notingen/apk` (authenticated; not public).
+4. Chrome → allow unknown apps → open the file → install.
+5. Open NOTINGEN → login → **Deneme sihirbazı**.
+
+APK binary path on server: `$NOTINGEN_FILES_DIR/releases/android/` (see `priv/mobile_releases/android/README.md`).
+
+GitHub Release remains a backup mirror only.
 
 ## Next native capabilities (ordered)
 
