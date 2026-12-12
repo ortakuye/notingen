@@ -2,13 +2,15 @@ defmodule EAnyPanel.VaultRequests.Request do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @scopes ~w(use reveal)
-  @item_kinds ~w(password bookmark note link device_secret)
-  @delivery ~w(brokered sealed plain)
+  @scopes ~w(use reveal approve)
+  @item_kinds ~w(password bookmark note link device_secret approval)
+  @delivery ~w(brokered sealed plain none)
   @statuses ~w(pending approved denied revoked expired used)
+  @sources ~w(manual mcp ai erp crm agentandbot other)
 
   schema "vault_requests" do
     belongs_to :user, EAnyPanel.Accounts.User
+    belongs_to :conversation, EAnyPanel.Messaging.Conversation
     field :action, :string, default: "use"
     field :title, :string
     field :status, :string, default: "pending"
@@ -37,6 +39,11 @@ defmodule EAnyPanel.VaultRequests.Request do
     field :grant_token_hash, :string
     field :sealed_blob, :binary
     field :delivery_note, :string, default: ""
+    field :source_system, :string, default: "manual"
+    field :source_ref, :string, default: ""
+    field :required_approvals, :integer, default: 1
+
+    has_many :approvers, EAnyPanel.VaultRequests.Approver, foreign_key: :vault_request_id
 
     timestamps(type: :utc_datetime)
   end
@@ -45,6 +52,7 @@ defmodule EAnyPanel.VaultRequests.Request do
   def item_kinds, do: @item_kinds
   def delivery_modes, do: @delivery
   def statuses, do: @statuses
+  def sources, do: @sources
 
   def changeset(req, attrs) do
     req
@@ -76,14 +84,20 @@ defmodule EAnyPanel.VaultRequests.Request do
       :expires_at,
       :grant_token_hash,
       :sealed_blob,
-      :delivery_note
+      :delivery_note,
+      :source_system,
+      :source_ref,
+      :required_approvals,
+      :conversation_id
     ])
     |> validate_required([:title, :status, :scope, :item_kind, :delivery_mode])
     |> validate_inclusion(:scope, @scopes)
     |> validate_inclusion(:item_kind, @item_kinds)
     |> validate_inclusion(:delivery_mode, @delivery)
     |> validate_inclusion(:status, @statuses)
+    |> validate_inclusion(:source_system, @sources)
     |> validate_number(:ttl_seconds, greater_than: 0, less_than_or_equal_to: 86_400)
+    |> validate_number(:required_approvals, greater_than: 0, less_than_or_equal_to: 20)
     |> validate_length(:title, max: 200)
     |> validate_length(:purpose, max: 500)
     |> validate_length(:target, max: 500)

@@ -1,0 +1,30 @@
+# Context — `EAnyPanel` (domain)
+
+## Purpose
+Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP providers, social/match, prices, connectors catalog.
+
+## Ownership
+- All `lib/e_any_panel/**` business logic, schemas, contexts
+- Does **not** own LiveView/router/HEEx (see `lib/e_any_panel_web/AGENTS.md`)
+
+## Local Contracts
+- Secrets never appear in MCP/tool/public maps, logs, memory, or embeddings
+- `vault_request` finalizes delivery only after quorum; prefer brokered → sealed → plain(non-secret) → none(approval)
+- Messaging card attachments (`vault_request`) must be non-secret summaries only
+- Connectors: core kinds always on; optional kinds default off
+- HTTP out: use `Req` via existing clients (`HttpClient` / panel clients)
+
+## Work Guidance
+- Prefer extending existing contexts over new top-level apps
+- Owner fields (`user_id`) set explicitly — never `cast`
+- Preload associations used by callers/templates
+
+## Verification
+- `mix test test/e_any_panel/`
+- Domain-sensitive: `test/e_any_panel/vault_approval_test.exs`, `messaging_test.exs`
+
+## Child DOX Index
+- `vault_requests/` — human approval + secret grant pipeline
+- `messaging/` — conversations, card messages, PubSub inbox
+- `connectors/` — Bağla catalog + user_connectors
+- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit

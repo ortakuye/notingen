@@ -13,8 +13,8 @@ defmodule EAnyPanel.VaultRequests do
   import Ecto.Query
   require Logger
 
-  alias EAnyPanel.{Audit, Panel, PersonalPasswords, Repo}
-  alias EAnyPanel.VaultRequests.{ApprovalPin, Request}
+  alias EAnyPanel.{Audit, Messaging, Panel, PersonalPasswords, Repo}
+  alias EAnyPanel.VaultRequests.{ApprovalPin, Approver, Request}
 
   @rate_window_sec 600
   @rate_max 20
@@ -24,54 +24,102 @@ defmodule EAnyPanel.VaultRequests do
     meta = stringify(meta)
 
     with :ok <- rate_limit(user_id, meta),
-         {:ok, cast} <- cast_request(attrs, meta) do
+         {:ok, cast} <- cast_request(attrs, meta),
+         {:ok, approver_ids} <- normalize_approver_ids(user_id, attrs) do
       now = utc_now()
       ttl = cast["ttl_seconds"] || 300
       expires = DateTime.add(now, ttl, :second)
+      required = cast["required_approvals"] || max(1, length(approver_ids))
 
-      %Request{user_id: user_id}
-      |> Request.changeset(
-        Map.merge(cast, %{
-          "status" => "pending",
-          "expires_at" => expires,
-          "action" => cast["scope"] || "use"
-        })
-      )
-      |> Repo.insert()
-      |> case do
-        {:ok, req} ->
-          Audit.log(
-            user_id,
-            "vault_request_created",
-            "vault_request",
-            req.id,
-            meta,
-            safe_audit(req)
+      Repo.transaction(fn ->
+        {:ok, req} =
+          %Request{user_id: user_id}
+          |> Request.changeset(
+            Map.merge(cast, %{
+              "status" => "pending",
+              "expires_at" => expires,
+              "action" => cast["scope"] || "use",
+              "required_approvals" => required
+            })
           )
+          |> Repo.insert()
 
-          notify_owner(user_id, req)
-          {:ok, public(req)}
+        Enum.each(approver_ids, fn uid ->
+          role = if uid == user_id, do: "owner", else: "approver"
 
-        error ->
-          error
-      end
+          %Approver{}
+          |> Approver.changeset(%{
+            vault_request_id: req.id,
+            user_id: uid,
+            role: role,
+            status: "pending"
+          })
+          |> Repo.insert!()
+        end)
+
+        req =
+          case maybe_open_approval_thread(user_id, req, approver_ids) do
+            {:ok, conv_id} when is_integer(conv_id) ->
+              {:ok, req} =
+                req
+                |> Request.changeset(%{"conversation_id" => conv_id})
+                |> Repo.update()
+
+              _ = post_approval_message(user_id, conv_id, req)
+              req
+
+            _ ->
+              req
+          end
+
+        Audit.log(
+          user_id,
+          "vault_request_created",
+          "vault_request",
+          req.id,
+          meta,
+          safe_audit(req)
+        )
+
+        notify_approvers(req)
+        public(preload_approvers(req))
+      end)
     end
   end
 
   def get(user_id, id) do
-    case Repo.get_by(Request, id: parse_id(id), user_id: user_id) do
+    id = parse_id(id)
+
+    case accessible_request(user_id, id) do
       nil -> {:error, :not_found}
-      req -> {:ok, expire_if_needed(req)}
+      req -> {:ok, expire_if_needed(preload_approvers(req))}
     end
   end
 
   def list_pending(user_id) do
-    expire_stale(user_id)
+    expire_stale_for_approver(user_id)
+
+    owned_ids =
+      Repo.all(
+        from r in Request,
+          where: r.user_id == ^user_id and r.status == "pending",
+          select: r.id
+      )
+
+    approver_ids =
+      Repo.all(
+        from a in Approver,
+          where: a.user_id == ^user_id and a.status == "pending",
+          select: a.vault_request_id
+      )
+
+    ids = Enum.uniq(owned_ids ++ approver_ids)
 
     Repo.all(
       from r in Request,
-        where: r.user_id == ^user_id and r.status == "pending",
-        order_by: [desc: r.inserted_at]
+        where: r.id in ^ids and r.status == "pending",
+        order_by: [desc: r.inserted_at],
+        preload: [approvers: :user]
     )
     |> Enum.map(&public/1)
   end
@@ -98,46 +146,28 @@ defmodule EAnyPanel.VaultRequests do
 
     with {:ok, req} <- get(user_id, id),
          :ok <- ensure_pending(req),
+         :ok <- ensure_can_decide(user_id, req),
          :ok <- ApprovalPin.verify(user_id, pin),
          :ok <- ensure_not_device_blocked(req, opts) do
       now = utc_now()
 
-      grant_until =
-        case mode do
-          :once -> DateTime.add(now, req.ttl_seconds || 300, :second)
-          {:minutes, n} when is_integer(n) and n > 0 -> DateTime.add(now, n * 60, :second)
-          _ -> DateTime.add(now, req.ttl_seconds || 300, :second)
+      with {:ok, _} <- mark_approver_decision(req, user_id, "approved", now) do
+        approved_count = count_approver_status(req.id, "approved")
+        required = req.required_approvals || 1
+
+        if approved_count >= required do
+          finalize_approval(req, mode, now, opts)
+        else
+          req = preload_approvers(Repo.get!(Request, req.id))
+          notify_approvers(req)
+
+          Audit.log(user_id, "vault_request_partial_approve", "vault_request", req.id, opts, %{
+            approved_count: approved_count,
+            required: required
+          })
+
+          {:ok, public(req)}
         end
-
-      delivery = resolve_delivery(req)
-
-      case materialize_delivery(user_id, req, delivery, grant_until) do
-        {:ok, updates, public_extra} ->
-          {:ok, updated} =
-            req
-            |> Request.changeset(
-              Map.merge(updates, %{
-                "status" => "approved",
-                "approved_at" => now,
-                "grant_until" => grant_until,
-                "delivery_mode" => delivery
-              })
-            )
-            |> Repo.update()
-
-          Audit.log(
-            user_id,
-            "vault_request_approved",
-            "vault_request",
-            updated.id,
-            opts,
-            safe_audit(updated)
-          )
-
-          {:ok, Map.merge(public(updated), public_extra)}
-
-        {:error, reason} ->
-          {:error, reason}
       end
     end
   end
@@ -145,13 +175,17 @@ defmodule EAnyPanel.VaultRequests do
   def deny(user_id, id, pin, meta \\ %{}) do
     with {:ok, req} <- get(user_id, id),
          :ok <- ensure_pending(req),
+         :ok <- ensure_can_decide(user_id, req),
          :ok <- ApprovalPin.verify(user_id, pin) do
       now = utc_now()
+      mark_approver_decision(req, user_id, "denied", now)
 
       {:ok, updated} =
         req
         |> Request.changeset(%{"status" => "denied", "denied_at" => now})
         |> Repo.update()
+
+      _ = post_status_message(updated, "Reddedildi")
 
       Audit.log(
         user_id,
@@ -162,7 +196,8 @@ defmodule EAnyPanel.VaultRequests do
         safe_audit(updated)
       )
 
-      {:ok, public(updated)}
+      notify_approvers(updated)
+      {:ok, public(preload_approvers(updated))}
     end
   end
 
@@ -218,6 +253,25 @@ defmodule EAnyPanel.VaultRequests do
   end
 
   def public(%Request{} = r) do
+    approvers =
+      case Map.get(r, :approvers) do
+        list when is_list(list) ->
+          Enum.map(list, fn a ->
+            %{
+              user_id: a.user_id,
+              role: a.role,
+              status: a.status,
+              email: a.user && a.user.email,
+              decided_at: a.decided_at
+            }
+          end)
+
+        _ ->
+          []
+      end
+
+    approved_count = Enum.count(approvers, &(&1.status == "approved"))
+
     %{
       id: r.id,
       status: r.status,
@@ -243,6 +297,12 @@ defmodule EAnyPanel.VaultRequests do
       used_at: r.used_at,
       delivery_note: r.delivery_note,
       inserted_at: r.inserted_at,
+      source_system: Map.get(r, :source_system) || "manual",
+      source_ref: Map.get(r, :source_ref) || "",
+      required_approvals: Map.get(r, :required_approvals) || 1,
+      conversation_id: Map.get(r, :conversation_id),
+      approvers: approvers,
+      approved_count: approved_count,
       # Never include password, sealed plaintext, grant raw token, or username/secret fields.
       has_grant?: not is_nil(r.grant_token_hash) and r.status == "approved",
       has_sealed?: not is_nil(r.sealed_blob) and r.status == "approved"
@@ -253,7 +313,7 @@ defmodule EAnyPanel.VaultRequests do
 
   defp cast_request(attrs, meta) do
     scope = normalize_scope(attrs["scope"] || attrs["action"] || "use")
-    item_kind = attrs["item_kind"] || guess_kind(attrs)
+    item_kind = normalize_item_kind(attrs["item_kind"] || guess_kind(attrs))
 
     query =
       String.trim(attrs["item"] || attrs["query"] || attrs["title"] || attrs["item_query"] || "")
@@ -264,13 +324,23 @@ defmodule EAnyPanel.VaultRequests do
     delivery = preferred_delivery(item_kind, scope, attrs["delivery_mode"])
     flagged? = truthy?(attrs["from_external_content"]) or truthy?(meta["from_external_content"])
     device_only? = truthy?(attrs["device_only"]) or item_kind == "device_secret"
+    source = normalize_source(attrs["source_system"] || meta["source_system"] || "mcp")
+    source_ref = String.trim(to_string(attrs["source_ref"] || meta["source_ref"] || ""))
+    required = parse_required(attrs["required_approvals"] || attrs["required"])
 
-    if query == "" and blank?(attrs["item_id"]) do
+    missing_item? =
+      item_kind != "approval" and query == "" and blank?(attrs["item_id"])
+
+    if missing_item? do
       {:error, :missing_item}
     else
       title =
         String.slice(
-          attrs["title"] || "#{item_kind}: #{(query != "" && query) || attrs["item_id"]}",
+          attrs["title"] ||
+            cond do
+              item_kind == "approval" and purpose != "" -> purpose
+              true -> "#{item_kind}: #{(query != "" && query) || attrs["item_id"] || purpose}"
+            end,
           0,
           200
         )
@@ -293,7 +363,10 @@ defmodule EAnyPanel.VaultRequests do
          "flag_reason" => if(flagged?, do: "external_content", else: ""),
          "agent_name" => meta["agent_name"] || meta["tool"] || attrs["agent_name"] || "mcp-agent",
          "agent_token_prefix" => meta["token_prefix"] || "",
-         "requested_by" => meta["tool"] || "mcp"
+         "requested_by" => meta["tool"] || attrs["requested_by"] || "mcp",
+         "source_system" => source,
+         "source_ref" => source_ref,
+         "required_approvals" => required
        }}
     end
   end
@@ -302,9 +375,11 @@ defmodule EAnyPanel.VaultRequests do
   defp preferred_delivery("password", "reveal", "sealed"), do: "sealed"
   defp preferred_delivery("password", "reveal", _), do: "sealed"
   defp preferred_delivery("device_secret", _, _), do: "sealed"
+  defp preferred_delivery("approval", _, _), do: "none"
   defp preferred_delivery(_, _, "plain"), do: "plain"
+  defp preferred_delivery(_, _, "none"), do: "none"
   defp preferred_delivery(kind, _, _) when kind in ~w(bookmark note link), do: "plain"
-  defp preferred_delivery(_, _, mode) when mode in ~w(brokered sealed plain), do: mode
+  defp preferred_delivery(_, _, mode) when mode in ~w(brokered sealed plain none), do: mode
   defp preferred_delivery(_, _, _), do: "brokered"
 
   defp resolve_delivery(%Request{item_kind: kind, scope: scope, delivery_mode: mode}) do
@@ -356,6 +431,17 @@ defmodule EAnyPanel.VaultRequests do
     else
       {:error, :plain_not_allowed_for_secrets}
     end
+  end
+
+  defp materialize_delivery(_user_id, %Request{item_kind: "approval"}, "none", grant_until) do
+    {:ok,
+     %{"delivery_note" => "Human approval recorded — no secret delivered", "sealed_blob" => nil},
+     %{delivery: "none", grant_until: grant_until}}
+  end
+
+  defp materialize_delivery(_user_id, _req, "none", grant_until) do
+    {:ok, %{"delivery_note" => "Approved — no secret payload", "sealed_blob" => nil},
+     %{delivery: "none", grant_until: grant_until}}
   end
 
   defp load_secret_for(user_id, %Request{item_kind: "password"} = req) do
@@ -566,17 +652,230 @@ defmodule EAnyPanel.VaultRequests do
     updated
   end
 
-  defp notify_owner(user_id, req) do
-    # In-app inbox is source of truth; web-push fanout is best-effort.
-    Phoenix.PubSub.broadcast(
-      EAnyPanel.PubSub,
-      "notingen:approvals:#{user_id}",
-      {:vault_request_pending, public(req)}
+  defp finalize_approval(req, mode, now, opts) do
+    grant_until =
+      case mode do
+        :once -> DateTime.add(now, req.ttl_seconds || 300, :second)
+        {:minutes, n} when is_integer(n) and n > 0 -> DateTime.add(now, n * 60, :second)
+        _ -> DateTime.add(now, req.ttl_seconds || 300, :second)
+      end
+
+    delivery = resolve_delivery(req)
+    owner_id = req.user_id
+
+    case materialize_delivery(owner_id, req, delivery, grant_until) do
+      {:ok, updates, public_extra} ->
+        {:ok, updated} =
+          req
+          |> Request.changeset(
+            Map.merge(updates, %{
+              "status" => "approved",
+              "approved_at" => now,
+              "grant_until" => grant_until,
+              "delivery_mode" => delivery
+            })
+          )
+          |> Repo.update()
+
+        _ = post_status_message(updated, "Onaylandı")
+
+        Audit.log(
+          owner_id,
+          "vault_request_approved",
+          "vault_request",
+          updated.id,
+          opts,
+          safe_audit(updated)
+        )
+
+        notify_approvers(updated)
+        {:ok, Map.merge(public(preload_approvers(updated)), public_extra)}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp normalize_approver_ids(owner_id, attrs) do
+    raw =
+      attrs["approver_ids"] || attrs["co_approver_ids"] || attrs["approvers"] || []
+
+    ids =
+      raw
+      |> List.wrap()
+      |> Enum.map(&parse_id/1)
+      |> Enum.reject(&(&1 < 1))
+      |> Enum.uniq()
+
+    ids = if owner_id in ids, do: ids, else: [owner_id | ids]
+    {:ok, ids}
+  end
+
+  defp accessible_request(user_id, id) do
+    req = Repo.get(Request, id)
+
+    cond do
+      is_nil(req) ->
+        nil
+
+      req.user_id == user_id ->
+        req
+
+      Repo.get_by(Approver, vault_request_id: id, user_id: user_id) ->
+        req
+
+      true ->
+        nil
+    end
+  end
+
+  defp ensure_can_decide(user_id, req) do
+    cond do
+      req.user_id == user_id ->
+        :ok
+
+      match?(
+        %Approver{status: "pending"},
+        Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id)
+      ) ->
+        :ok
+
+      match?(%Approver{}, Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id)) ->
+        {:error, :already_decided}
+
+      true ->
+        {:error, :forbidden}
+    end
+  end
+
+  defp mark_approver_decision(req, user_id, status, now) do
+    case Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id) do
+      nil when req.user_id == user_id ->
+        %Approver{}
+        |> Approver.changeset(%{
+          vault_request_id: req.id,
+          user_id: user_id,
+          role: "owner",
+          status: status,
+          decided_at: now
+        })
+        |> Repo.insert()
+
+      nil ->
+        {:error, :forbidden}
+
+      row ->
+        row
+        |> Approver.changeset(%{"status" => status, "decided_at" => now})
+        |> Repo.update()
+    end
+  end
+
+  defp count_approver_status(request_id, status) do
+    Repo.aggregate(
+      from(a in Approver, where: a.vault_request_id == ^request_id and a.status == ^status),
+      :count,
+      :id
     )
+  end
+
+  defp preload_approvers(req) do
+    Repo.preload(req, approvers: :user)
+  end
+
+  defp maybe_open_approval_thread(owner_id, req, approver_ids) do
+    peers = Enum.reject(approver_ids, &(&1 == owner_id))
+
+    cond do
+      peers == [] ->
+        {:ok, nil}
+
+      length(peers) == 1 ->
+        case Messaging.ensure_direct(owner_id, hd(peers)) do
+          {:ok, conv} -> {:ok, conv.id}
+          other -> other
+        end
+
+      true ->
+        Messaging.ensure_group(owner_id, peers, "Onay · #{String.slice(req.title || "", 0, 40)}")
+    end
+  rescue
+    _ -> {:ok, nil}
+  end
+
+  defp post_approval_message(_owner_id, nil, _req), do: :ok
+
+  defp post_approval_message(owner_id, conv_id, req) do
+    body =
+      [
+        "Onay kartı",
+        req.title,
+        if(req.purpose != "", do: req.purpose, else: nil),
+        "Kaynak: #{req.source_system || "manual"}",
+        "Gerekli onay: #{req.required_approvals || 1}"
+      ]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.join("\n")
+
+    Messaging.send_card_message(owner_id, conv_id, %{
+      body: body,
+      attachment_type: "vault_request",
+      attachment_id: req.id
+    })
+  rescue
+    _ -> :ok
+  end
+
+  defp post_status_message(%Request{conversation_id: nil}, _), do: :ok
+
+  defp post_status_message(%Request{} = req, label) do
+    Messaging.send_card_message(req.user_id, req.conversation_id, %{
+      body: "#{label}: #{req.title}",
+      attachment_type: "vault_request",
+      attachment_id: req.id
+    })
+  rescue
+    _ -> :ok
+  end
+
+  defp notify_approvers(req) do
+    pub = public(preload_approvers(req))
+
+    user_ids =
+      case pub.approvers do
+        [] -> [req.user_id]
+        list -> Enum.map(list, & &1.user_id) |> Enum.uniq()
+      end
+
+    Enum.each(user_ids, fn uid ->
+      Phoenix.PubSub.broadcast(
+        EAnyPanel.PubSub,
+        "notingen:approvals:#{uid}",
+        {:vault_request_pending, pub}
+      )
+    end)
 
     :ok
   rescue
     _ -> :ok
+  end
+
+  defp expire_stale_for_approver(user_id) do
+    expire_stale(user_id)
+
+    ids =
+      Repo.all(
+        from a in Approver,
+          where: a.user_id == ^user_id,
+          select: a.vault_request_id
+      )
+
+    Enum.each(ids, fn id ->
+      case Repo.get(Request, id) do
+        nil -> :ok
+        req -> expire_if_needed(req)
+      end
+    end)
   end
 
   defp safe_audit(req) do
@@ -586,9 +885,35 @@ defmodule EAnyPanel.VaultRequests do
       delivery_mode: req.delivery_mode,
       agent_name: req.agent_name,
       flagged_external: req.flagged_external,
+      source_system: Map.get(req, :source_system),
+      required_approvals: Map.get(req, :required_approvals),
       target: redact_url(req.target)
     }
   end
+
+  defp normalize_item_kind(k) when k in ~w(password bookmark note link device_secret approval),
+    do: k
+
+  defp normalize_item_kind(_), do: "password"
+
+  defp normalize_source(s) when s in ~w(manual mcp ai erp crm agentandbot other), do: s
+  defp normalize_source("chatgpt"), do: "ai"
+  defp normalize_source("grok"), do: "ai"
+  defp normalize_source("claude"), do: "ai"
+  defp normalize_source("sap"), do: "erp"
+  defp normalize_source(_), do: "other"
+
+  defp parse_required(nil), do: 1
+  defp parse_required(n) when is_integer(n), do: min(max(n, 1), 20)
+
+  defp parse_required(s) when is_binary(s) do
+    case Integer.parse(s) do
+      {n, _} -> parse_required(n)
+      _ -> 1
+    end
+  end
+
+  defp parse_required(_), do: 1
 
   defp redact_url(nil), do: ""
 
@@ -622,6 +947,7 @@ defmodule EAnyPanel.VaultRequests do
 
   defp normalize_scope("reveal"), do: "reveal"
   defp normalize_scope("use"), do: "use"
+  defp normalize_scope("approve"), do: "approve"
   defp normalize_scope("store"), do: "use"
   defp normalize_scope("copy"), do: "reveal"
   defp normalize_scope(_), do: "use"

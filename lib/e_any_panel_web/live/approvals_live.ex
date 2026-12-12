@@ -40,7 +40,8 @@ defmodule EAnyPanelWeb.ApprovalsLive do
 
   def handle_event("clear", _, socket), do: {:noreply, assign(socket, selected: nil, pin: "")}
 
-  def handle_event("pin_change", %{"pin" => pin}, socket) do
+  def handle_event("pin_change", params, socket) do
+    pin = params["pin"] || get_in(params, ["approval_pin"]) || ""
     {:noreply, assign(socket, pin: pin)}
   end
 
@@ -157,8 +158,8 @@ defmodule EAnyPanelWeb.ApprovalsLive do
     >
       <section id="approvals-home" class="grid gap-4">
         <p class="text-sm opacity-70">
-          NOTINGEN kasa istekleri. Yapay zekâ şifreyi yanıtta asla almaz; siz onaylamadan işlem olmaz.
-          Onayda PIN gerekir (passkey/WebAuthn sonraki adım).
+          Onaylar önce Mesajlar’da kart olarak düşer; burası yedek. Şifre AI yanıtına asla girmez.
+          PIN gerekir. N kişi onayında eşik dolunca işlem tamamlanır.
         </p>
 
         <div
@@ -183,12 +184,25 @@ defmodule EAnyPanelWeb.ApprovalsLive do
               <dd class="font-medium">{@selected.agent_name}</dd>
             </div>
             <div>
+              <dt class="opacity-60">Kaynak</dt>
+              <dd>{@selected[:source_system] || "manual"} · {@selected[:source_ref] || "—"}</dd>
+            </div>
+            <div>
               <dt class="opacity-60">Öğe</dt>
               <dd class="font-medium">{@selected.title}</dd>
             </div>
             <div>
               <dt class="opacity-60">Tür</dt>
               <dd>{@selected.item_kind} · {@selected.scope}</dd>
+            </div>
+            <div>
+              <dt class="opacity-60">Onay durumu</dt>
+              <dd id="approval-quorum">
+                {@selected[:approved_count] || 0}/{@selected[:required_approvals] || 1}
+                <span :if={@selected[:conversation_id]} class="opacity-60">
+                  · sohbet {@selected.conversation_id}
+                </span>
+              </dd>
             </div>
             <div>
               <dt class="opacity-60">Neden</dt>

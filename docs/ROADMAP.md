@@ -41,6 +41,10 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 - **Goal:** Capability + Native provider genişlemesi; harici provider sadece lisanslı API sonrası.
 - **Acceptance:** MCP card_* kararlı; yeni capability kırmaz; marketplace yok (Later).
 
+### X5 — Mesaj içi onay + Bağla çekirdeği (WIP → bu PR)
+- **Goal:** Varsayılan: Notlar · Mesajlar · Kasa · Onay (mesaj kartı). AI/ERP/CRM sonra Bağla.
+- **Acceptance:** N kişi quorum; `source_system`; sohbette vault_request kartı; `/admin/notingen/baglantilar` katalog.
+
 ### X4 — Android APK (Capacitor shell) ✅
 - **Goal:** İlker’in telefonuna kurulabilir imzalı APK; kalıcı package id.
 - **Acceptance:** Release APK + Deneme sihirbazı adımları; keystore git dışı.

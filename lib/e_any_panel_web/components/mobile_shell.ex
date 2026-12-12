@@ -194,11 +194,12 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp more_links do
     [
+      {"passwords", ~p"/admin/passwords", "Şifreler"},
+      {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
       {"todos", ~p"/admin/notingen?view=todos", "Yapılacaklar"},
       {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
       {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
-      {"passwords", ~p"/admin/passwords", "Şifreler"},
       {"match", ~p"/admin/match", "Eşleşme"},
       {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
       {"apk", ~p"/admin/notingen/indir", "Android indir"},

@@ -68,6 +68,85 @@ defmodule EAnyPanel.Messaging do
     end
   end
 
+  @doc "Create or reuse a small group chat for multi-person approvals."
+  def ensure_group(owner_id, peer_ids, title) when is_list(peer_ids) do
+    member_ids = Enum.uniq([owner_id | peer_ids])
+    title = String.slice(to_string(title || "Onay"), 0, 80)
+
+    Repo.transaction(fn ->
+      {:ok, conv} =
+        %Conversation{}
+        |> Conversation.changeset(%{
+          kind: "group",
+          title: title,
+          created_by_id: owner_id
+        })
+        |> Repo.insert()
+
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      Enum.each(member_ids, fn uid ->
+        %Member{}
+        |> Member.changeset(%{
+          conversation_id: conv.id,
+          user_id: uid,
+          joined_at: now
+        })
+        |> Repo.insert!()
+      end)
+
+      conv.id
+    end)
+  end
+
+  @doc """
+  System-style card message (approval etc.). Body must never contain secrets.
+  """
+  def send_card_message(user_id, conversation_id, attrs) when is_map(attrs) do
+    body = String.trim(to_string(attrs[:body] || attrs["body"] || ""))
+    attachment_type = attrs[:attachment_type] || attrs["attachment_type"]
+    attachment_id = attrs[:attachment_id] || attrs["attachment_id"]
+
+    _ = get_conversation!(user_id, conversation_id)
+
+    %Message{}
+    |> Message.changeset(%{
+      conversation_id: conversation_id,
+      user_id: user_id,
+      body: body,
+      attachment_type: attachment_type && to_string(attachment_type),
+      attachment_id: attachment_id && parse_int(attachment_id)
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, message} ->
+        message = Repo.preload(message, :user)
+
+        Conversation
+        |> Repo.get!(conversation_id)
+        |> Ecto.Changeset.change(%{updated_at: DateTime.utc_now() |> DateTime.truncate(:second)})
+        |> Repo.update()
+
+        payload = %{
+          message: message_json(message),
+          client_id: nil,
+          sent_at_ms: System.system_time(:millisecond)
+        }
+
+        Phoenix.PubSub.broadcast(
+          EAnyPanel.PubSub,
+          topic(conversation_id),
+          {:new_message, payload}
+        )
+
+        broadcast_inbox(conversation_id, payload)
+        {:ok, message, payload}
+
+      error ->
+        error
+    end
+  end
+
   def list_messages(user_id, conversation_id, opts \\ []) do
     _ = get_conversation!(user_id, conversation_id)
     limit = Keyword.get(opts, :limit, 50)
@@ -196,8 +275,19 @@ defmodule EAnyPanel.Messaging do
       client_id: m.client_id,
       inserted_at: m.inserted_at,
       user_email: m.user && m.user.email,
+      attachment_type: m.attachment_type,
+      attachment_id: m.attachment_id,
       pending: false
     }
+  end
+
+  defp parse_int(id) when is_integer(id), do: id
+
+  defp parse_int(id) do
+    case Integer.parse(to_string(id)) do
+      {i, ""} -> i
+      _ -> nil
+    end
   end
 
   defp find_direct(user_id, peer_id) do
