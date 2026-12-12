@@ -154,4 +154,77 @@ defmodule EAnyPanel.VaultApprovalTest do
     assert item.url =~ "example.com"
     assert bm.id == item.id
   end
+
+  test "multi-approver quorum + message card without secret", %{user: u, pw: _pw} do
+    peer =
+      Accounts.create_user!(%{
+        email: "peer#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "viewer"
+      })
+
+    assert {:ok, req} =
+             VaultRequests.create(
+               u.id,
+               %{
+                 "item" => "Mail",
+                 "purpose" => "shared approve",
+                 "scope" => "use",
+                 "approver_ids" => [peer.id],
+                 "required_approvals" => 2,
+                 "source_system" => "erp",
+                 "source_ref" => "sap-po-42"
+               },
+               %{"agent_name" => "sap-bot"}
+             )
+
+    assert req.required_approvals == 2
+    assert req.source_system == "erp"
+    assert is_integer(req.conversation_id)
+    refute inspect(req) =~ "S3cret-VALUE"
+
+    messages =
+      EAnyPanel.Messaging.list_messages(u.id, req.conversation_id)
+
+    assert Enum.any?(messages, fn m ->
+             m.attachment_type == "vault_request" and m.attachment_id == req.id and
+               not String.contains?(m.body || "", "S3cret")
+           end)
+
+    assert {:ok, partial} =
+             VaultRequests.approve(u.id, req.id, "7777", :once, %{"device_confirmed" => true})
+
+    assert partial.status == "pending"
+    assert partial.approved_count == 1
+
+    assert {:ok, final} =
+             VaultRequests.approve(peer.id, req.id, "8888", :once, %{"device_confirmed" => true})
+
+    assert final.status == "approved"
+    refute inspect(final) =~ "S3cret-VALUE"
+  end
+
+  test "generic approval item_kind needs no password item", %{user: u} do
+    assert {:ok, req} =
+             VaultRequests.create(
+               u.id,
+               %{
+                 "item_kind" => "approval",
+                 "title" => "PO onayı",
+                 "purpose" => "SAP satınalma",
+                 "scope" => "approve",
+                 "source_system" => "sap"
+               },
+               %{"agent_name" => "erp"}
+             )
+
+    assert req.item_kind == "approval"
+    assert req.delivery_mode == "none"
+
+    assert {:ok, approved} =
+             VaultRequests.approve(u.id, req.id, "3333", :once, %{"device_confirmed" => true})
+
+    assert approved.status == "approved"
+    assert (approved[:delivery] || approved["delivery"]) == "none"
+  end
 end

@@ -197,7 +197,7 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("vault_request"),
     do:
-      "NOTINGEN: request secret use/reveal. Returns approval id only — never the secret. Owner approves in /admin/approvals."
+      "NOTINGEN: request secret use/reveal or human approval. Optional approver_ids + required_approvals + source_system. Returns id only — never the secret. Humans approve in Mesajlar / Onaylar."
 
   defp tool_description("vault_status"),
     do: "NOTINGEN: poll vault_request status. Never returns secret values."

@@ -348,6 +348,16 @@ defmodule EAnyPanelWeb.MessagesLive do
             >
               <div class="chat-bubble">
                 <p class="whitespace-pre-wrap break-words text-sm">{msg.body}</p>
+                <.link
+                  :if={
+                    Map.get(msg, :attachment_type) == "vault_request" and Map.get(msg, :attachment_id)
+                  }
+                  id={"msg-approval-#{msg.id}"}
+                  navigate={~p"/admin/approvals"}
+                  class="btn btn-primary btn-sm mt-2 min-h-11 w-full"
+                >
+                  Onayı aç
+                </.link>
                 <p class="chat-meta mt-1 flex items-center justify-end gap-1 text-[10px] opacity-60">
                   <span>{if Map.get(msg, :pending), do: "…", else: time_label(msg)}</span>
                   <span
