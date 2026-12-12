@@ -292,6 +292,18 @@ body {
   backdrop-filter: blur(10px);
 }
 
+.notingen-app .mobile-tabbar {
+  background: rgba(18, 20, 28, 0.92);
+  border-top-color: rgba(255, 255, 255, 0.08);
+  color: #e8eaef;
+}
+
+.notingen-app .mobile-tab.is-active,
+.notingen-app .more-tab summary.is-active {
+  color: oklch(72% 0.17 277);
+  background: color-mix(in oklab, oklch(58% 0.233 277.117) 18%, transparent);
+}
+
 .mobile-tab {
   display: flex;
   flex-direction: column;
