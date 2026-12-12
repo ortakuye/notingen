@@ -75,7 +75,10 @@ const NoteEditor = {
       const draft = localStorage.getItem(this.draftKey)
       if (draft && draft.trim() && draft.trim() !== initial.trim()) {
         initial = draft
-        if (this.statusEl) this.statusEl.textContent = "Yerel taslak yüklendi"
+        if (this.statusEl) {
+          this.statusEl.dataset.state = "draft"
+          this.statusEl.textContent = ""
+        }
       }
     } catch (_err) {
       /* private mode */
@@ -126,7 +129,10 @@ const NoteEditor = {
       } catch (_err) {
         /* ignore */
       }
-      if (this.statusEl) this.statusEl.textContent = "Kaydedildi"
+      if (this.statusEl) {
+        this.statusEl.dataset.state = "saved"
+        this.statusEl.textContent = ""
+      }
     })
 
     // Don't close slash on every host click — only when tapping outside menu.
@@ -207,7 +213,10 @@ const NoteEditor = {
   },
 
   scheduleSave(editor) {
-    if (this.statusEl) this.statusEl.textContent = "Kaydediliyor…"
+    if (this.statusEl) {
+      this.statusEl.dataset.state = "saving"
+      this.statusEl.textContent = ""
+    }
     const markdown = htmlToMarkdown(editor.getHTML())
     try {
       localStorage.setItem(this.draftKey, markdown)

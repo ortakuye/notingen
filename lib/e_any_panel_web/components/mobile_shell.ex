@@ -16,6 +16,8 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :fab_event, :string, default: "new"
   attr :fab_label, :string, default: "Ekle"
   attr :unread, :integer, default: 0
+  attr :compact_header, :boolean, default: false
+  attr :force_dark, :boolean, default: true
   slot :inner_block, required: true
   slot :actions
   slot :fab
@@ -23,20 +25,44 @@ defmodule EAnyPanelWeb.MobileShell do
   def shell(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
-      <div class="min-h-screen overflow-x-hidden md:flex md:items-start">
+      <div
+        id="notingen-shell"
+        class={[
+          "notingen-app min-h-screen w-full max-w-[100vw] overflow-x-hidden md:flex md:items-start",
+          @force_dark && "notingen-dark"
+        ]}
+        data-theme={if(@force_dark, do: "dark", else: nil)}
+      >
         <.desktop_nav current={@current} unread={@unread} />
         <div class={[
-          "mx-auto min-w-0 max-w-5xl flex-1 overflow-x-hidden px-4 pt-4",
+          "mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
           "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
         ]}>
-          <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-sm font-semibold text-primary">NOTINGEN</p>
-              <h1 class="text-2xl font-bold">{@title}</h1>
+          <header
+            id="notingen-header"
+            class={[
+              "mb-3 flex min-w-0 items-center justify-between gap-2",
+              @compact_header && "mb-2"
+            ]}
+          >
+            <div class="min-w-0 flex-1">
+              <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-primary">
+                NOTINGEN
+              </p>
+              <h1 class={[
+                "truncate font-semibold tracking-tight",
+                @compact_header && "text-lg",
+                !@compact_header && "text-2xl"
+              ]}>
+                {@title}
+              </h1>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex shrink-0 items-center gap-1.5">
               {render_slot(@actions)}
-              <.logout_button id="header-logout" class="btn btn-ghost btn-sm min-h-11 md:hidden" />
+              <.logout_button
+                id="header-logout"
+                class="ntg-icon-btn md:hidden"
+              />
             </div>
           </header>
           {render_slot(@inner_block)}
@@ -176,8 +202,13 @@ defmodule EAnyPanelWeb.MobileShell do
     <form id={@id} action={~p"/logout"} method="post" class="inline">
       <input type="hidden" name="_method" value="delete" />
       <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
-      <button type="submit" class={@class} id={@id <> "-btn"}>
-        Çıkış yap
+      <button type="submit" class={@class} id={@id <> "-btn"} aria-label="Çıkış yap">
+        <%= if @id == "header-logout" do %>
+          <.icon name="hero-arrow-right-on-rectangle" class="size-5" />
+          <span class="sr-only">Çıkış yap</span>
+        <% else %>
+          Çıkış yap
+        <% end %>
       </button>
     </form>
     """

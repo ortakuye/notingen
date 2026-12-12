@@ -15,6 +15,23 @@ defmodule EAnyPanel.LinkPreviewTest do
     assert %{title: "Panel & NOTINGEN", description: "Sunucu notu"} = LinkPreview.parse(html)
   end
 
+  test "reads og image and extracts urls from text" do
+    html = """
+    <html><head>
+    <meta property="og:title" content="Demo">
+    <meta property="og:image" content="https://cdn.example.com/cover.jpg">
+    <link rel="icon" href="https://cdn.example.com/favicon.ico">
+    </head></html>
+    """
+
+    parsed = LinkPreview.parse(html)
+    assert parsed.image_url == "https://cdn.example.com/cover.jpg"
+    assert parsed.favicon_url == "https://cdn.example.com/favicon.ico"
+
+    assert ["https://a.example/x", "https://b.example/y"] ==
+             LinkPreview.extract_urls("see https://a.example/x and https://b.example/y.")
+  end
+
   test "blocks private and non-http urls" do
     assert {:error, :blocked_url} = HttpGuard.validate_url("http://127.0.0.1/secret")
     assert {:error, :blocked_url} = HttpGuard.validate_url("http://169.254.169.254/latest")

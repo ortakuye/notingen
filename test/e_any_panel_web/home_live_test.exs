@@ -30,6 +30,9 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
 
+    assert has_element?(view, "#simple-notes.ntg-masonry") ||
+             has_element?(view, "#simple-notes")
+
     view |> element("#mobile-fab") |> render_click()
     path = assert_patch(view)
     assert path =~ ~r|/admin/notingen/n/\d+|
@@ -38,8 +41,9 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#slash-menu")
     assert has_element?(view, "#note-share-box")
     assert has_element?(view, "#note-visibility", "private")
-
+    assert has_element?(view, "#open-share-sheet")
     note = hd(Hub.list(admin.id, "note", "", ""))
+    refute has_element?(view, "#delete-note-#{note.id}")
 
     render_hook(view, "autosave_note", %{
       "body" => "# Alışveriş\n\n- süt",
@@ -50,12 +54,32 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert updated.title == "Alışveriş"
     assert updated.visibility == "private"
 
+    view |> element("#open-share-sheet") |> render_click()
+    assert has_element?(view, "#share-sheet")
+    assert has_element?(view, "#share-segments")
     view |> element("#share-public") |> render_click()
     assert has_element?(view, "#share-confirm")
     view |> element("#confirm-share") |> render_click()
     assert has_element?(view, "#note-visibility", "public")
+    view |> element("#open-share-sheet") |> render_click()
     view |> element("#unshare-note") |> render_click()
     assert has_element?(view, "#note-visibility", "private")
+  end
+
+  test "mobile layout containers guard horizontal overflow", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, html} = live(conn, "/admin/notingen")
+
+    assert html =~ "overflow-x-hidden"
+    assert has_element?(view, "#notingen-shell")
+    assert has_element?(view, "#notes-home")
+
+    view |> element("#mobile-fab") |> render_click()
+    html = render(view)
+    assert has_element?(view, "#note-editor-page")
+    assert html =~ "note-editor-toolbar"
+    assert html =~ "overflow-x-hidden"
   end
 
   test "password page forbids sharing and keeps values encrypted", %{conn: conn} do
