@@ -640,48 +640,6 @@ defmodule EAnyPanelWeb.HomeLive do
             <span id="note-visibility">{@note.visibility || "private"}</span>
           </section>
 
-          <div
-            :if={@link_cards != []}
-            id="note-link-cards"
-            class="ntg-masonry mt-4"
-          >
-            <a
-              :for={card <- @link_cards}
-              id={"note-link-card-#{:erlang.phash2(card.url)}"}
-              href={card.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ntg-pin-card ntg-link-card"
-            >
-              <div
-                class="ntg-pin-cover"
-                style={"background: #{card.accent}"}
-              >
-                <img
-                  :if={card.image_url}
-                  src={card.image_url}
-                  alt=""
-                  loading="lazy"
-                  class="ntg-pin-img"
-                />
-                <span :if={!card.image_url} class="ntg-pin-initial">{card.initial}</span>
-              </div>
-              <div class="ntg-pin-body">
-                <div class="flex items-center gap-2">
-                  <img
-                    :if={card.favicon_url}
-                    src={card.favicon_url}
-                    alt=""
-                    class="size-4 rounded"
-                    loading="lazy"
-                  />
-                  <p class="truncate text-xs opacity-60">{card.domain}</p>
-                </div>
-                <p class="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{card.title}</p>
-              </div>
-            </a>
-          </div>
-
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div
               id="note-editor-toolbar"
@@ -724,6 +682,49 @@ defmodule EAnyPanelWeb.HomeLive do
             </div>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
+
+          <div
+            :if={@link_cards != []}
+            id="note-link-cards"
+            class="ntg-masonry mt-4"
+          >
+            <a
+              :for={card <- @link_cards}
+              id={"note-link-card-#{:erlang.phash2(card.url)}"}
+              href={card.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ntg-pin-card ntg-link-card"
+            >
+              <div
+                class="ntg-pin-cover"
+                style={"background: #{card.accent}"}
+              >
+                <img
+                  :if={card.image_url}
+                  src={card.image_url}
+                  alt=""
+                  loading="lazy"
+                  class="ntg-pin-img"
+                />
+                <span :if={!card.image_url} class="ntg-pin-initial">{card.initial}</span>
+              </div>
+              <div class="ntg-pin-body">
+                <div class="flex items-center gap-2">
+                  <img
+                    :if={card.favicon_url}
+                    src={card.favicon_url}
+                    alt=""
+                    class="size-4 rounded"
+                    loading="lazy"
+                  />
+                  <p class="truncate text-xs opacity-60">{card.domain}</p>
+                </div>
+                <p class="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{card.title}</p>
+              </div>
+            </a>
+          </div>
+
         </section>
 
         <div
