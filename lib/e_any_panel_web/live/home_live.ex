@@ -609,6 +609,41 @@ defmodule EAnyPanelWeb.HomeLive do
           </div>
 
           <div
+            id="apk-download-card"
+            class="rounded-2xl border border-base-300 bg-base-100 p-4"
+          >
+            <p class="text-sm font-semibold text-primary">Android uygulaması</p>
+            <p class="mt-1 text-sm opacity-80">
+              Telefona kurmak için APK’yı panel üzerinden indirin (giriş gerekir).
+            </p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <.link
+                id="apk-download-card-btn"
+                navigate={~p"/admin/notingen/indir"}
+                class="btn btn-outline min-h-11 w-full sm:w-auto"
+              >
+                Android uygulamasını indir
+              </.link>
+              <form
+                id="home-logout"
+                action={~p"/logout"}
+                method="post"
+                class="w-full sm:w-auto"
+              >
+                <input type="hidden" name="_method" value="delete" />
+                <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+                <button
+                  id="home-logout-btn"
+                  type="submit"
+                  class="btn btn-ghost min-h-11 w-full text-error"
+                >
+                  Çıkış yap
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div
             id="notes-views"
             class="flex gap-2 overflow-x-auto pb-1"
             role="tablist"

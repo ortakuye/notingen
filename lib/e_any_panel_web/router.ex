@@ -64,6 +64,7 @@ defmodule EAnyPanelWeb.Router do
 
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
+    get "/admin/notingen/apk", ApkController, :download
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -82,6 +83,7 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step

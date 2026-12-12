@@ -50,3 +50,4 @@ npm-debug.log
 
 # Plaintext Markdown/TSV mirror. Production uses NOTINGEN_FILES_DIR.
 /priv/notingen_files/
+priv/notingen_files/releases/

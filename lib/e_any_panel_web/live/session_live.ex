@@ -171,6 +171,7 @@ defmodule EAnyPanelWeb.SessionLive do
 
   @impl true
   def handle_event("logout", _params, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/logout")}
+    # Cookie clear requires controller DELETE/POST + CSRF (see MobileShell.logout_button/1).
+    {:noreply, redirect(socket, to: ~p"/login")}
   end
 end
