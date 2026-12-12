@@ -1,5 +1,7 @@
 # ADR 003 — Bağla modeli ve varsayılan çekirdek
 
+DOX: recorded in root User Preferences + `lib/e_any_panel/connectors/AGENTS.md`, `messaging/AGENTS.md`, `vault_requests/AGENTS.md`.
+
 ## Karar
 
 NOTINGEN açılınca her şey gelmez. **Varsayılan çekirdek:**
@@ -7,7 +9,7 @@ NOTINGEN açılınca her şey gelmez. **Varsayılan çekirdek:**
 1. **Notlar** — kişisel not / bookmark / todo yüzeyi  
 2. **Mesajlaşma** — Elixir LiveView sohbet  
 3. **Şifre kasası** — yerel Cloak + Vaultwarden *linki* (secret host değil)  
-4. **Onay** — ayrı “her şeyi dolduran” ana ekran değil; **mesajlaşma içinde** onay kartı + gerekirse `/admin/approvals` yedek
+4. **Onay** — **mesajlaşma içinde** onay kartı + `/admin/approvals` yedek
 
 **Bağla (isteğe bağlı):** ChatGPT, Grok, Claude/Cursor MCP, agentandbot, SAP/ERP/CRM, Bitwarden derin entegrasyon, Akış, Eşleşme, Android APK kartı vb.
 
