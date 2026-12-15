@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, LinkPreview, Prices, Sharing, Social, TestWizards}
+  alias EAnyPanel.{Content, Hub, LinkPreview, LocalTime, Prices, Sharing, Social, TestWizards}
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
@@ -302,11 +302,7 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("add_due_todo", %{"text" => text}, socket) do
-    due =
-      DateTime.utc_now()
-      |> DateTime.add(3 * 3600, :second)
-      |> DateTime.truncate(:second)
-
+    due = LocalTime.end_of_today_utc()
     {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
     {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
   end
@@ -1112,7 +1108,7 @@ defmodule EAnyPanelWeb.HomeLive do
                     <p class="text-xs opacity-60">
                       {(block.page && block.page.title) || "Sayfa"}
                       <%= if block.due_at do %>
-                        · {Calendar.strftime(block.due_at, "%d.%m %H:%M")}
+                        · {LocalTime.format_day_time(block.due_at)}
                       <% end %>
                     </p>
                     <p :if={block.type == "price_watch"} class="text-xs">

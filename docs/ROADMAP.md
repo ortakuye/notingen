@@ -19,7 +19,7 @@ Mesaj / sosyal / eşleşme yeni özellik yok (kod kalır). WhatsApp klonu yok. C
 
 | Faz | Kapsam | Durum |
 | --- | --- | --- |
-| **1** Kritik düzeltmeler | Hatırlatıcı mükerrerliği, Bugün etiketleri, TZ, MCP `write`/tasks, card_search | **Kısmi ✅** (#28 dalında uygulandı; stack merge/canlı smoke sürüyor) |
+| **1** Kritik düzeltmeler | Hatırlatıcı mükerrerliği, Bugün etiketleri, TZ, MCP `write`/tasks, card_search | **Kısmi ✅** — MCP çift yazım/`write`/etiket OK; LocalTime Notlar due + Bağlantılar card_search (#32); birleşik Bugün paneli → Faz 2 |
 | **2** IA sadeleştirme | 5 menü, Alanlar, ＋, arama | **Açık** (hedef IA dokümanda; UI hâlâ 4 sekme) |
 | **3** Not/dosya | Markdown, DOX, çoklu depolama, sync | **Kısmi ✅** (#29 MdNotes/GitHub; Drive/P2P Later) |
 | **4** Takvim | Dört tarih, görünümler, bağlar | **Kısmi ✅** (ADR 005 + CalendarLive; OAuth Later) |

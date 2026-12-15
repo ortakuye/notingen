@@ -397,6 +397,47 @@ defmodule EAnyPanel.Content do
     end
   end
 
+  @doc """
+  Pages that own `link` blocks whose encrypted attrs match `query`
+  (title/url/tags/note/folder). Used by card_search for Bağlantılar VPN entries.
+  """
+  def search_link_pages(user_id, query) when is_binary(query) do
+    needle = query |> String.trim() |> String.downcase()
+
+    if needle == "" do
+      []
+    else
+      from(b in Block,
+        where: b.user_id == ^user_id and b.type == "link",
+        preload: [:page]
+      )
+      |> Repo.all()
+      |> Enum.filter(fn block ->
+        attrs = block.attrs || %{}
+
+        haystack =
+          [
+            Map.get(attrs, "title"),
+            Map.get(attrs, "url"),
+            Map.get(attrs, "tags"),
+            Map.get(attrs, "note"),
+            Map.get(attrs, "folder"),
+            Map.get(attrs, "domain")
+          ]
+          |> Enum.map(&to_string/1)
+          |> Enum.join(" ")
+          |> String.downcase()
+
+        String.contains?(haystack, needle)
+      end)
+      |> Enum.map(& &1.page)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq_by(& &1.id)
+    end
+  end
+
+  def search_link_pages(_user_id, _), do: []
+
   defp next_position(user_id, page_id) do
     Repo.one(
       from b in Block,
