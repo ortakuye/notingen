@@ -15,8 +15,12 @@ defmodule EAnyPanelWeb.ActivitiesLive do
        |> assign(
          current_scope: %{user: user},
          page_title: "Bugün",
+         # selected day for the main day list (defaults to calendar today)
          today: today,
+         real_today: today,
          month: LocalTime.current_month(),
+         scope_view: "day",
+         day_picker_open?: false,
          query: "",
          customers: Hub.customer_names(user.id),
          form: blank_form(today),
@@ -38,7 +42,93 @@ defmodule EAnyPanelWeb.ActivitiesLive do
   end
 
   def handle_event("set_month", %{"month" => month}, socket) do
-    {:noreply, socket |> assign(:month, month) |> load()}
+    day =
+      case Date.from_iso8601(month <> "-01") do
+        {:ok, first} -> clamp_day_to_month(socket.assigns.today, first)
+        _ -> socket.assigns.today
+      end
+
+    {:noreply,
+     socket
+     |> assign(month: month, today: day, form: blank_form(day))
+     |> load()}
+  end
+
+  def handle_event("toggle_day_picker", _, socket) do
+    {:noreply, assign(socket, day_picker_open?: !socket.assigns.day_picker_open?)}
+  end
+
+  def handle_event("close_day_picker", _, socket) do
+    {:noreply, assign(socket, day_picker_open?: false)}
+  end
+
+  def handle_event("set_scope_view", %{"view" => view}, socket) when view in ~w(day month) do
+    {:noreply,
+     socket
+     |> assign(
+       scope_view: view,
+       day_picker_open?: view == "month" or socket.assigns.day_picker_open?
+     )
+     |> load()}
+  end
+
+  def handle_event("select_day", %{"day" => day}, socket) do
+    case Date.from_iso8601(day) do
+      {:ok, date} ->
+        month = date |> Date.to_iso8601() |> String.slice(0, 7)
+
+        {:noreply,
+         socket
+         |> assign(
+           today: date,
+           month: month,
+           scope_view: "day",
+           day_picker_open?: false,
+           form: blank_form(date),
+           edit_id: nil,
+           form_open?: false
+         )
+         |> load()}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("shift_day", %{"dir" => dir}, socket) do
+    delta = if dir == "prev", do: -1, else: 1
+    date = Date.add(socket.assigns.today, delta)
+    month = date |> Date.to_iso8601() |> String.slice(0, 7)
+
+    {:noreply,
+     socket
+     |> assign(today: date, month: month, scope_view: "day", form: blank_form(date))
+     |> load()}
+  end
+
+  def handle_event("goto_real_today", _, socket) do
+    today = LocalTime.today()
+    month = LocalTime.current_month()
+
+    {:noreply,
+     socket
+     |> assign(
+       today: today,
+       real_today: today,
+       month: month,
+       scope_view: "day",
+       day_picker_open?: false,
+       form: blank_form(today)
+     )
+     |> load()}
+  end
+
+  def handle_event("picker_prev_month", _, socket) do
+    {:noreply, shift_picker_month(socket, -1)}
+  end
+
+  def handle_event("picker_next_month", _, socket) do
+    {:noreply, shift_picker_month(socket, 1)}
   end
 
   def handle_event("validate", %{"activity" => params}, socket) do
@@ -161,6 +251,27 @@ defmodule EAnyPanelWeb.ActivitiesLive do
      |> load()}
   end
 
+  defp shift_picker_month(socket, n) do
+    {:ok, first} = Date.from_iso8601(socket.assigns.month <> "-01")
+    next = first |> Date.add(n * 32) |> Date.beginning_of_month()
+    month = next |> Date.to_iso8601() |> String.slice(0, 7)
+    day = clamp_day_to_month(socket.assigns.today, next)
+
+    socket
+    |> assign(month: month, today: day)
+    |> load()
+  end
+
+  defp clamp_day_to_month(%Date{} = day, %Date{} = month_first) do
+    last = Date.end_of_month(month_first)
+    desired = %{day | year: month_first.year, month: month_first.month}
+
+    cond do
+      desired.day > last.day -> last
+      true -> desired
+    end
+  end
+
   defp load(socket) do
     user_id = socket.assigns.current_user.id
     today = socket.assigns.today
@@ -170,6 +281,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
     today_rows = Hub.activities_on(user_id, today)
     month_rows = Hub.list(user_id, "activity", query, month)
     open_rows = Hub.open_tickets(user_id)
+    day_minutes_map = month_day_minutes(month_rows)
 
     socket
     |> assign(
@@ -178,9 +290,34 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       today_minutes: Enum.sum(Enum.map(today_rows, & &1.minutes)),
       month_rows: month_rows,
       month_totals: Hub.totals(month_rows),
+      month_minutes: Enum.sum(Enum.map(month_rows, & &1.minutes)),
+      day_minutes_map: day_minutes_map,
+      calendar_days: month_calendar_days(month),
       open_rows: open_rows,
       customers: Hub.customer_names(user_id)
     )
+  end
+
+  defp month_day_minutes(rows) do
+    Enum.reduce(rows, %{}, fn row, acc ->
+      case row.work_date do
+        %Date{} = d -> Map.update(acc, d, row.minutes || 0, &(&1 + (row.minutes || 0)))
+        _ -> acc
+      end
+    end)
+  end
+
+  defp month_calendar_days(month) when is_binary(month) do
+    case Date.from_iso8601(month <> "-01") do
+      {:ok, first} ->
+        start = Date.beginning_of_week(first, :monday)
+        last = Date.end_of_month(first)
+        stop = Date.end_of_week(last, :monday)
+        Enum.map(0..Date.diff(stop, start), &Date.add(start, &1))
+
+      _ ->
+        []
+    end
   end
 
   defp blank_form(%Date{} = day) do
@@ -346,35 +483,186 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       <section id="today-summary" class="ntg-today mb-5 overflow-x-hidden">
         <div class="flex items-end justify-between gap-3">
           <div class="min-w-0">
-            <p class="ntg-kicker">{Calendar.strftime(@today, "%d.%m.%Y")}</p>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                id="shift-day-prev"
+                class="btn btn-ghost btn-xs px-1"
+                phx-click="shift_day"
+                phx-value-dir="prev"
+                aria-label="Önceki gün"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="today-date-button"
+                class="ntg-kicker text-left hover:underline underline-offset-2"
+                phx-click="toggle_day_picker"
+                aria-expanded={to_string(@day_picker_open?)}
+                aria-controls="day-picker-panel"
+              >
+                {Calendar.strftime(@today, "%d.%m.%Y")}
+                <span class="ml-1 opacity-50">▾</span>
+              </button>
+              <button
+                type="button"
+                id="shift-day-next"
+                class="btn btn-ghost btn-xs px-1"
+                phx-click="shift_day"
+                phx-value-dir="next"
+                aria-label="Sonraki gün"
+              >
+                ›
+              </button>
+              <%= if @today != @real_today do %>
+                <button
+                  type="button"
+                  id="goto-real-today"
+                  class="btn btn-ghost btn-xs"
+                  phx-click="goto_real_today"
+                >
+                  Bugün
+                </button>
+              <% end %>
+            </div>
             <p id="today-minutes-total" class="ntg-hero-metric">
-              {format_hours(@today_minutes)}
+              {if @scope_view == "month",
+                do: format_hours(@month_minutes),
+                else: format_hours(@today_minutes)}
             </p>
-            <p class="mt-1 text-sm opacity-60">Bugün · müşteri bazlı</p>
+            <p class="mt-1 text-sm opacity-60">
+              <%= if @scope_view == "month" do %>
+                Ay · {@month} · müşteri bazlı
+              <% else %>
+                {if @today == @real_today, do: "Bugün", else: Calendar.strftime(@today, "%A")} · müşteri bazlı
+              <% end %>
+            </p>
           </div>
-          <form id="month-filter" phx-change="set_month" class="shrink-0">
-            <input
-              type="month"
-              name="month"
-              value={@month}
-              class="ntg-month-input"
-              aria-label="Ay filtresi"
-            />
-          </form>
+          <div class="shrink-0 flex flex-col items-end gap-2">
+            <div id="scope-view-toggle" class="btn-group">
+              <button
+                type="button"
+                id="scope-view-day"
+                phx-click="set_scope_view"
+                phx-value-view="day"
+                class={[
+                  "btn btn-xs",
+                  @scope_view == "day" && "btn-primary",
+                  @scope_view != "day" && "btn-ghost"
+                ]}
+              >
+                Gün
+              </button>
+              <button
+                type="button"
+                id="scope-view-month"
+                phx-click="set_scope_view"
+                phx-value-view="month"
+                class={[
+                  "btn btn-xs",
+                  @scope_view == "month" && "btn-primary",
+                  @scope_view != "month" && "btn-ghost"
+                ]}
+              >
+                Ay
+              </button>
+            </div>
+            <form id="month-filter" phx-change="set_month" class="shrink-0">
+              <input
+                type="month"
+                name="month"
+                value={@month}
+                class="ntg-month-input"
+                aria-label="Ay filtresi"
+              />
+            </form>
+          </div>
         </div>
+
+        <%= if @day_picker_open? or @scope_view == "month" do %>
+          <div
+            id="day-picker-panel"
+            class="mt-4 rounded-2xl border border-base-300/50 bg-base-100/60 p-3"
+          >
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                id="picker-prev-month"
+                class="btn btn-ghost btn-xs"
+                phx-click="picker_prev_month"
+              >
+                ‹
+              </button>
+              <p class="text-sm font-medium" id="picker-month-label">
+                {Calendar.strftime(@today, "%B %Y")}
+              </p>
+              <button
+                type="button"
+                id="picker-next-month"
+                class="btn btn-ghost btn-xs"
+                phx-click="picker_next_month"
+              >
+                ›
+              </button>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] opacity-60 mb-1">
+              <%= for dow <- ~w(Pt Sa Ça Pe Cu Ct Pz) do %>
+                <div>{dow}</div>
+              <% end %>
+            </div>
+            <div id="day-picker-grid" class="grid grid-cols-7 gap-1">
+              <%= for day <- @calendar_days do %>
+                <button
+                  type="button"
+                  id={"pick-day-#{Date.to_iso8601(day)}"}
+                  phx-click="select_day"
+                  phx-value-day={Date.to_iso8601(day)}
+                  class={[
+                    "min-h-11 rounded-lg px-1 py-1 text-sm leading-tight",
+                    day.month != @today.month && "opacity-35",
+                    day == @today && @scope_view == "day" && "bg-primary text-primary-content",
+                    day == @real_today && day != @today && "ring-1 ring-primary/60",
+                    day != @today && "hover:bg-base-200"
+                  ]}
+                >
+                  <span class="block font-medium">{day.day}</span>
+                  <%= if mins = @day_minutes_map[day] do %>
+                    <span class="block text-[10px] opacity-70">{format_hours(mins)}</span>
+                  <% end %>
+                </button>
+              <% end %>
+            </div>
+            <%= if @day_picker_open? and @scope_view == "day" do %>
+              <button
+                type="button"
+                id="close-day-picker"
+                class="btn btn-ghost btn-xs mt-2"
+                phx-click="close_day_picker"
+              >
+                Kapat
+              </button>
+            <% end %>
+          </div>
+        <% end %>
 
         <div
           id="today-customer-totals"
           class="mt-4 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div
-            :for={row <- @today_totals}
+            :for={row <- if(@scope_view == "month", do: @month_totals, else: @today_totals)}
             class="ntg-customer-chip"
           >
             <p class="truncate text-sm font-medium">{row.name}</p>
             <p class="text-xs opacity-70">{format_hours(row.minutes)} · {row.count}</p>
           </div>
-          <p :if={@today_totals == []} class="text-sm opacity-60">Henüz kayıt yok - aşağıya yaz.</p>
+          <p
+            :if={if(@scope_view == "month", do: @month_totals, else: @today_totals) == []}
+            class="text-sm opacity-60"
+          >
+            Henüz kayıt yok - aşağıya yaz.
+          </p>
         </div>
       </section>
 
