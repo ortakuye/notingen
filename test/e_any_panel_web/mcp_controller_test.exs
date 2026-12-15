@@ -102,7 +102,6 @@ defmodule EAnyPanelWeb.MCPControllerTest do
 
     conn =
       build_conn()
-      |> put_req_header("authorization", "Bearer #{raw}")
       |> put_req_header("accept", "text/event-stream")
       |> get("/mcp")
 
@@ -151,7 +150,9 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     body = json_response(conn, 200)
     assert body["result"]["isError"] == false
     assert hd(body["result"]["content"])["type"] == "text"
-    assert inspect(body["result"]["structuredContent"]) =~ "VPN ACME"
+    assert is_map(body["result"]["structuredContent"])
+    assert is_list(body["result"]["structuredContent"]["items"])
+    assert inspect(body["result"]["structuredContent"]["items"]) =~ "VPN ACME"
   end
 
   test "ChatGPT-style initialize tools/list tools/call", %{conn: conn, raw: raw} do

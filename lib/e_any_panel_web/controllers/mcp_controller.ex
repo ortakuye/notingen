@@ -141,7 +141,8 @@ defmodule EAnyPanelWeb.MCPController do
     if name in @tools and scope_allows?(token, name) do
       case dispatch(user.id, name, tool_args, Map.put(meta, "tool", name)) do
         {:ok, result} ->
-          text = Jason.encode!(scrub_secrets(result))
+          scrubbed = scrub_secrets(result)
+          text = Jason.encode!(scrubbed)
 
           conn
           |> put_resp_header("mcp-protocol-version", version)
@@ -150,7 +151,7 @@ defmodule EAnyPanelWeb.MCPController do
             id: id,
             result: %{
               content: [%{type: "text", text: text}],
-              structuredContent: scrub_secrets(result),
+              structuredContent: structured_content(scrubbed),
               isError: false
             }
           })
@@ -377,6 +378,11 @@ defmodule EAnyPanelWeb.MCPController do
   defp tool_schema(_name) do
     %{type: "object", properties: %{}, additionalProperties: true}
   end
+
+  # CallToolResult.structuredContent must be a JSON object (not an array).
+  defp structured_content(map) when is_map(map), do: map
+  defp structured_content(list) when is_list(list), do: %{items: list}
+  defp structured_content(other), do: %{value: other}
 
   # Defense in depth: strip any accidental secret-shaped keys from tool results.
   defp scrub_secrets(%{__struct__: _} = struct), do: struct

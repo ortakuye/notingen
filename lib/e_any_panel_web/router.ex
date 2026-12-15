@@ -132,13 +132,18 @@ defmodule EAnyPanelWeb.Router do
     post "/broker/http", BrokerController, :http
   end
 
+  # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.
+  # (Authenticated GET that returned 401 made official SDK treat the transport as closed.)
+  scope "/", EAnyPanelWeb do
+    get "/mcp", MCPController, :sse_not_offered
+    delete "/mcp", MCPController, :delete_session
+  end
+
   # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
   scope "/", EAnyPanelWeb do
     pipe_through :mcp
 
     post "/mcp", MCPController, :handle
-    get "/mcp", MCPController, :sse_not_offered
-    delete "/mcp", MCPController, :delete_session
     get "/mcp/tools", MCPController, :tools
   end
 end
