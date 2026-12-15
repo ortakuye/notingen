@@ -20,9 +20,13 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
     {:ok, view, html} = live(conn, ~p"/admin/notingen/isler")
 
     assert html =~ "Bugün"
-    assert has_element?(view, "#activity-form")
+    refute has_element?(view, "#activity-form")
     assert has_element?(view, "#quick-activity-form")
     assert has_element?(view, "#today-summary")
+    assert has_element?(view, "#toggle-activity-form")
+
+    view |> element("#toggle-activity-form") |> render_click()
+    assert has_element?(view, "#activity-form")
 
     view
     |> form("#activity-form", %{

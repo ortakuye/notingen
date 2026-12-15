@@ -22,4 +22,4 @@ Durable product/architecture contracts for humans and agents (not diary).
 ## Child DOX Index
 - `adr/` — architecture decision records (no nested AGENTS yet; parent owns)
 - `roadmap/` — Human Gateway and long-horizon visions (Later; do not implement early)
-- `briefs/` — sürümlü ajan brifleri ve değerlendirmeler (v1.0 silinmez; revizyon v1.1+)
+- `briefs/` — sürümlü ajan brifleri, değerlendirmeler, IA/görünüm sözleşmeleri (v1.0 silinmez; revizyon v1.1+)

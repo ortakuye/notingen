@@ -218,14 +218,14 @@ defmodule EAnyPanelWeb.MobileShell do
     [
       {"work", ~p"/admin/notingen/isler", "Bugün", "hero-clock"},
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
-      {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
+      {"passwords", ~p"/admin/passwords", "Şifreler", "hero-key"},
       {"approvals", ~p"/admin/approvals", "Onaylar", "hero-shield-check"}
     ]
   end
 
   defp more_links do
     [
-      {"passwords", ~p"/admin/passwords", "Şifreler"},
+      {"messages", ~p"/admin/messages", "Mesajlar"},
       {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
       {"todos", ~p"/admin/notingen?view=todos", "Yapılacaklar"},
       {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
@@ -249,8 +249,8 @@ defmodule EAnyPanelWeb.MobileShell do
        [
          {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"messages", ~p"/admin/messages", "Mesajlar"}
+         {"passwords", ~p"/admin/passwords", "Şifreler"},
+         {"approvals", ~p"/admin/approvals", "Onaylar"}
        ]},
       {"Daha", more_links()}
     ]

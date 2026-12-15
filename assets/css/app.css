@@ -300,8 +300,8 @@ body {
 
 .notingen-app .mobile-tab.is-active,
 .notingen-app .more-tab summary.is-active {
-  color: oklch(72% 0.17 277);
-  background: color-mix(in oklab, oklch(58% 0.233 277.117) 18%, transparent);
+  color: var(--ntg-accent);
+  background: color-mix(in oklab, var(--ntg-accent) 16%, transparent);
 }
 
 .mobile-tab {
@@ -738,20 +738,110 @@ body {
 /* —— NOTINGEN consumer shell (2026) —— */
 .notingen-app {
   --ntg-radius: 16px;
-  --ntg-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  --ntg-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --ntg-accent: oklch(78% 0.11 195);
+  --ntg-accent-strong: oklch(68% 0.12 195);
+  --ntg-surface: oklch(22% 0.02 250);
+  --ntg-ink: oklch(96% 0.01 250);
+  --color-primary: var(--ntg-accent-strong);
+  --color-primary-content: oklch(18% 0.02 250);
+  font-family: "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.notingen-app input,
+.notingen-app textarea,
+.notingen-app button,
+.notingen-app .btn,
+.notingen-app .mobile-tab,
+.notingen-app .ntg-search-input,
+.notingen-app .note-editor-prose,
+.notingen-app .note-editor-source {
+  font-family: "Sora", "Avenir Next", "Segoe UI", sans-serif;
 }
 
 .notingen-dark {
   color-scheme: dark;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, oklch(32% 0.04 195 / 0.45), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, oklch(28% 0.03 250 / 0.5), transparent 50%),
+    oklch(18% 0.02 250);
+  color: var(--ntg-ink);
+}
+
+.ntg-kicker {
+  font-family: "Sora", "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.ntg-hero-metric {
+  font-size: clamp(2.4rem, 8vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.ntg-customer-chip {
+  min-width: 7.5rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 80%, transparent);
+  padding: 0.65rem 0.85rem;
+}
+
+.ntg-composer {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 70%, transparent);
+  padding: 0.85rem;
+}
+
+.ntg-composer-input,
+.ntg-month-input {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  background: color-mix(in oklab, black 25%, transparent);
+  padding: 0 0.85rem;
+  color: inherit;
+}
+
+.ntg-text-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ntg-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 2.5rem;
+  padding: 0 0.15rem;
+  text-decoration: none;
+}
+
+.ntg-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.ntg-banner-quiet {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .ntg-icon-btn {
@@ -995,13 +1085,21 @@ body {
 }
 
 .ntg-search {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ntg-search-input,
+input.ntg-search {
   width: 100%;
   min-height: 2.75rem;
   border-radius: 999px;
-  border: 1px solid var(--color-base-300);
-  background: var(--color-base-100);
+  border: 1px solid color-mix(in oklab, var(--ntg-ink, var(--color-base-content)) 14%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface, var(--color-base-100)) 80%, transparent);
   padding: 0 1rem;
   outline: none;
+  color: inherit;
 }
 
 .ntg-sheet-backdrop {

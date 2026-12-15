@@ -34,6 +34,11 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 - **Approach:** Mevcut `hub_entries` kind=activity (büyük `items` migration yok; sahip onayı gerekir).
 - **Done when:** Bu PR merge + canlı smoke.
 
+### N5 — Mantık + görünüm oturtma (WIP)
+- **Goal:** Çekirdek 4 sekme (Bugün · Notlar · Şifreler · Onaylar); ilk viewport tek iş; sakin teal/koyu tüketici görünümü.
+- **Acceptance:** Mesajlar Daha’da; Bugün formu kapalı başlar; notlarda arama önde; `NOTINGEN-MANTIK-GORUNUM-v1.0.md`; deneme sihirbazı.
+- **Done when:** Bu PR merge + canlı smoke.
+
 ---
 
 ## Next

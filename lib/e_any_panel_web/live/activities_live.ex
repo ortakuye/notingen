@@ -20,6 +20,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
          query: "",
          customers: Hub.customer_names(user.id),
          form: blank_form(today),
+         form_open?: false,
          quick_line: "",
          edit_id: nil
        )
@@ -58,14 +59,22 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       {:ok, _} ->
         {:noreply,
          socket
-         |> assign(form: blank_form(socket.assigns.today), edit_id: nil, quick_line: "")
+         |> assign(
+           form: blank_form(socket.assigns.today),
+           edit_id: nil,
+           form_open?: false,
+           quick_line: ""
+         )
          |> put_flash(:info, "Aktivite kaydedildi.")
          |> load()}
 
       {:error, changeset} ->
         {:noreply,
          socket
-         |> assign(form: to_form(changeset_to_params(changeset), as: :activity))
+         |> assign(
+           form: to_form(changeset_to_params(changeset), as: :activity),
+           form_open?: true
+         )
          |> put_flash(:error, "Kaydedilemedi. Müşteri, başlık ve tarih gerekli.")}
     end
   end
@@ -77,7 +86,12 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       {:ok, _} ->
         {:noreply,
          socket
-         |> assign(quick_line: "", form: blank_form(socket.assigns.today))
+         |> assign(
+           quick_line: "",
+           form: blank_form(socket.assigns.today),
+           form_open?: false,
+           edit_id: nil
+         )
          |> put_flash(:info, "Hızlı aktivite eklendi.")
          |> load()}
 
@@ -86,18 +100,35 @@ defmodule EAnyPanelWeb.ActivitiesLive do
     end
   end
 
+  def handle_event("toggle_form", _, socket) do
+    open? = !socket.assigns.form_open?
+
+    {:noreply,
+     assign(socket,
+       form_open?: open?,
+       edit_id: if(open?, do: socket.assigns.edit_id, else: nil),
+       form: if(open?, do: socket.assigns.form, else: blank_form(socket.assigns.today))
+     )}
+  end
+
   def handle_event("edit", %{"id" => id}, socket) do
     entry = Hub.get!(socket.assigns.current_user.id, id)
 
     {:noreply,
      assign(socket,
        edit_id: entry.id,
+       form_open?: true,
        form: to_form(entry_to_params(entry), as: :activity)
      )}
   end
 
   def handle_event("cancel_edit", _, socket) do
-    {:noreply, assign(socket, edit_id: nil, form: blank_form(socket.assigns.today))}
+    {:noreply,
+     assign(socket,
+       edit_id: nil,
+       form_open?: false,
+       form: blank_form(socket.assigns.today)
+     )}
   end
 
   def handle_event("mark_done", %{"id" => id}, socket) do
@@ -256,20 +287,21 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       show_fab={false}
       compact_header={true}
     >
-      <section id="today-summary" class="mb-4 overflow-x-hidden">
+      <section id="today-summary" class="ntg-today mb-5 overflow-x-hidden">
         <div class="flex items-end justify-between gap-3">
           <div class="min-w-0">
-            <p class="text-sm opacity-70">{Calendar.strftime(@today, "%d.%m.%Y")}</p>
-            <p id="today-minutes-total" class="text-3xl font-semibold tracking-tight">
+            <p class="ntg-kicker">{Calendar.strftime(@today, "%d.%m.%Y")}</p>
+            <p id="today-minutes-total" class="ntg-hero-metric">
               {format_hours(@today_minutes)}
             </p>
+            <p class="mt-1 text-sm opacity-60">Bugün · müşteri bazlı</p>
           </div>
           <form id="month-filter" phx-change="set_month" class="shrink-0">
             <input
               type="month"
               name="month"
               value={@month}
-              class="input input-bordered input-sm min-h-11"
+              class="ntg-month-input"
               aria-label="Ay filtresi"
             />
           </form>
@@ -277,46 +309,57 @@ defmodule EAnyPanelWeb.ActivitiesLive do
 
         <div
           id="today-customer-totals"
-          class="mt-3 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          class="mt-4 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div
             :for={row <- @today_totals}
-            class="min-w-[7.5rem] shrink-0 rounded-2xl border border-base-300 bg-base-100 px-3 py-2"
+            class="ntg-customer-chip"
           >
             <p class="truncate text-sm font-medium">{row.name}</p>
-            <p class="text-xs opacity-70">{format_hours(row.minutes)} · {row.count} kayıt</p>
+            <p class="text-xs opacity-70">{format_hours(row.minutes)} · {row.count}</p>
           </div>
-          <p :if={@today_totals == []} class="text-sm opacity-60">Bugün henüz aktivite yok.</p>
+          <p :if={@today_totals == []} class="text-sm opacity-60">Henüz kayıt yok - aşağıya yaz.</p>
         </div>
       </section>
 
-      <section id="quick-activity" class="mb-4 rounded-2xl border border-base-300 bg-base-100 p-3">
-        <h2 class="mb-2 text-sm font-semibold">Hızlı satır</h2>
+      <section id="quick-activity" class="ntg-composer mb-4">
         <form id="quick-activity-form" phx-submit="quick_save" class="flex flex-col gap-2">
-          <input
-            type="text"
-            name="quick[line]"
-            value={@quick_line}
-            class="input input-bordered min-h-11 w-full"
-            placeholder="2 saat, Köksan, QAS, talep 4512 FI"
-            aria-label="Hızlı aktivite satırı"
-          />
-          <button id="quick-activity-submit" type="submit" class="btn btn-primary min-h-11">
-            Ekle
-          </button>
+          <label class="ntg-kicker" for="quick-line-input">Hızlı satır</label>
+          <div class="flex gap-2">
+            <input
+              id="quick-line-input"
+              type="text"
+              name="quick[line]"
+              value={@quick_line}
+              class="ntg-composer-input"
+              placeholder="2 saat, Köksan, talep 4512 FI"
+              aria-label="Hızlı aktivite satırı"
+            />
+            <button id="quick-activity-submit" type="submit" class="btn btn-primary min-h-11 shrink-0">
+              Ekle
+            </button>
+          </div>
         </form>
+        <button
+          id="toggle-activity-form"
+          type="button"
+          class="ntg-text-btn mt-2"
+          phx-click="toggle_form"
+        >
+          {if @form_open?, do: "Formu gizle", else: "Detaylı ticket formu"}
+        </button>
       </section>
 
       <section
+        :if={@form_open?}
         id="activity-form-panel"
-        class="mb-4 rounded-2xl border border-base-300 bg-base-100 p-3"
+        class="ntg-composer mb-4"
       >
         <div class="mb-2 flex items-center justify-between gap-2">
           <h2 class="text-sm font-semibold">
             {if @edit_id, do: "İşi düzenle", else: "Ticket / aktivite"}
           </h2>
           <button
-            :if={@edit_id}
             id="cancel-edit-activity"
             type="button"
             class="btn btn-ghost btn-sm"

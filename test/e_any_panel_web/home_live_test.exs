@@ -18,19 +18,21 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     assert has_element?(view, "#mobile-tabbar")
     assert has_element?(view, "#tab-work")
-    assert has_element?(view, "#tab-messages")
+    assert has_element?(view, "#tab-passwords")
     assert has_element?(view, "#tab-notingen")
     assert has_element?(view, "#tab-approvals")
     assert has_element?(view, "#desktop-nav-work")
     assert has_element?(view, "#desktop-nav-notingen")
+    assert has_element?(view, "#desktop-nav-passwords")
+    assert has_element?(view, "#more-messages")
     assert has_element?(view, "#more-shopping")
     assert has_element?(view, "#more-feed")
     assert has_element?(view, "#view-todos")
-    assert has_element?(view, "#more-passwords")
     assert has_element?(view, "#more-match")
     assert has_element?(view, "#quick-switcher")
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
+    assert has_element?(view, "#apk-download-card")
 
     assert has_element?(view, "#simple-notes.ntg-masonry") ||
              has_element?(view, "#simple-notes")
