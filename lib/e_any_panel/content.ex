@@ -275,12 +275,13 @@ defmodule EAnyPanel.Content do
     {:ok, page} = ensure_collection_page(user_id, "Bağlantılar", "baglantilar")
     url = attrs["url"] || attrs[:url]
     preview = EAnyPanel.LinkPreview.card(url || "")
+    title = attrs["title"] || attrs[:title] || preview[:title] || url
 
     insert_block(user_id, page.id, %{
       "type" => "link",
       "attrs" => %{
         "url" => url,
-        "title" => attrs["title"] || attrs[:title] || preview[:title] || url,
+        "title" => title,
         "folder" => attrs["folder"] || attrs[:folder] || "",
         "tags" => attrs["tags"] || attrs[:tags] || "",
         "note" => attrs["note"] || attrs[:note] || "",
@@ -288,8 +289,8 @@ defmodule EAnyPanel.Content do
         "image_url" => preview[:image_url],
         "favicon_url" => preview[:favicon_url],
         "description" => preview[:description],
-        "accent" => preview[:accent],
-        "initial" => preview[:initial]
+        "accent" => EAnyPanel.LinkPreview.accent_for_card(title, preview[:domain], url),
+        "initial" => EAnyPanel.LinkPreview.initial_for_card(title, preview[:domain], url)
       }
     })
   end

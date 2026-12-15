@@ -428,9 +428,11 @@ defmodule EAnyPanelWeb.HomeLive do
   defp enrich_block(%{type: "link"} = block) do
     attrs = block.attrs || %{}
     url = Map.get(attrs, "url") || ""
+    title = Map.get(attrs, "title") || ""
 
     if Map.get(attrs, "domain") in [nil, ""] and url != "" do
       preview = LinkPreview.card(url)
+      title = if(title == "", do: preview[:title] || url, else: title)
 
       %{
         block
@@ -440,23 +442,24 @@ defmodule EAnyPanelWeb.HomeLive do
               "image_url" => preview[:image_url] || Map.get(attrs, "image_url"),
               "favicon_url" => preview[:favicon_url],
               "description" => preview[:description] || Map.get(attrs, "description"),
-              "accent" => preview[:accent],
-              "initial" => preview[:initial],
-              "title" => Map.get(attrs, "title") || preview[:title] || url
+              "accent" => LinkPreview.accent_for_card(title, preview[:domain], url),
+              "initial" => LinkPreview.initial_for_card(title, preview[:domain], url),
+              "title" => title
             })
       }
     else
-      attrs =
-        Map.merge(
-          %{
-            "accent" => LinkPreview.accent_color(Map.get(attrs, "domain") || url),
-            "initial" =>
-              LinkPreview.initial(Map.get(attrs, "title") || Map.get(attrs, "domain") || url)
-          },
-          attrs
-        )
+      domain = Map.get(attrs, "domain")
+      title = if(title == "", do: domain || url, else: title)
 
-      %{block | attrs: attrs}
+      %{
+        block
+        | attrs:
+            Map.merge(attrs, %{
+              "accent" => LinkPreview.accent_for_card(title, domain, url),
+              "initial" => LinkPreview.initial_for_card(title, domain, url),
+              "title" => title
+            })
+      }
     end
   end
 
@@ -724,7 +727,6 @@ defmodule EAnyPanelWeb.HomeLive do
               </div>
             </a>
           </div>
-
         </section>
 
         <div

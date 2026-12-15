@@ -27,20 +27,16 @@ defmodule EAnyPanelWeb.PasswordsLive do
   end
 
   def handle_event("save_password", %{"password" => attrs}, socket) do
-    if socket.assigns.admin? do
-      case PersonalPasswords.create(socket.assigns.current_user.id, attrs) do
-        {:ok, _} ->
-          {:noreply,
-           socket
-           |> assign(password_form: password_form())
-           |> put_flash(:info, "Şifre kaydedildi.")
-           |> load_passwords()}
+    case PersonalPasswords.create(socket.assigns.current_user.id, attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(password_form: password_form())
+         |> put_flash(:info, "Şifre kaydedildi.")
+         |> load_passwords()}
 
-        {:error, changeset} ->
-          {:noreply, assign(socket, password_form: to_form(changeset, as: :password))}
-      end
-    else
-      {:noreply, socket}
+      {:error, changeset} ->
+        {:noreply, assign(socket, password_form: to_form(changeset, as: :password))}
     end
   end
 
@@ -64,16 +60,12 @@ defmodule EAnyPanelWeb.PasswordsLive do
   end
 
   def handle_event("delete_password", %{"id" => id}, socket) do
-    if socket.assigns.admin? do
-      PersonalPasswords.delete(socket.assigns.current_user.id, id)
+    PersonalPasswords.delete(socket.assigns.current_user.id, id)
 
-      {:noreply,
-       socket
-       |> put_flash(:info, "Şifre silindi.")
-       |> load_passwords()}
-    else
-      {:noreply, socket}
-    end
+    {:noreply,
+     socket
+     |> put_flash(:info, "Şifre silindi.")
+     |> load_passwords()}
   end
 
   def handle_event("share_password", _params, socket) do
@@ -84,13 +76,8 @@ defmodule EAnyPanelWeb.PasswordsLive do
   def handle_event("device_vault_index", _payload, socket), do: {:noreply, socket}
 
   defp load_passwords(socket) do
-    passwords =
-      if socket.assigns.current_user.role == "admin" do
-        PersonalPasswords.list(socket.assigns.current_user.id)
-      else
-        []
-      end
-
+    # Always owner-scoped. Never list another user's vault items.
+    passwords = PersonalPasswords.list(socket.assigns.current_user.id)
     assign(socket, :passwords, passwords)
   end
 
@@ -158,7 +145,6 @@ defmodule EAnyPanelWeb.PasswordsLive do
       </section>
 
       <section
-        :if={@admin?}
         id="saved-passwords"
         class="mb-6 rounded-xl border border-base-300 bg-base-100 p-5"
       >

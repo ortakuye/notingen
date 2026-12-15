@@ -74,24 +74,83 @@ defmodule EAnyPanel.LinkPreview do
   def domain(_), do: nil
 
   def initial(title_or_domain) when is_binary(title_or_domain) do
-    title_or_domain
-    |> String.trim()
-    |> String.first()
-    |> case do
-      nil -> "?"
-      c -> String.upcase(c)
-    end
+    first_letter(title_or_domain) || "?"
   end
 
   def initial(_), do: "?"
 
+  @doc """
+  Prefer human title for the tile letter. Never use a digit from an IP/host.
+  """
+  def initial_for_card(title, domain \\ nil, url \\ nil) do
+    first_letter(title) || first_letter(non_ip_host(domain)) ||
+      first_letter(non_ip_host(domain(url))) ||
+      "?"
+  end
+
   def accent_color(seed) when is_binary(seed) do
-    hues = [262, 280, 200, 160, 30, 340]
-    hue = Enum.at(hues, :erlang.phash2(seed, length(hues)))
+    hues = [262, 280, 200, 160, 30, 340, 145, 20]
+    hue = Enum.at(hues, :erlang.phash2(String.downcase(String.trim(seed)), length(hues)))
     "oklch(45% 0.14 #{hue})"
   end
 
   def accent_color(_), do: "oklch(45% 0.14 262)"
+
+  @doc "Stable accent from title first, then domain/url — not from raw IP alone."
+  def accent_for_card(title, domain \\ nil, url \\ nil) do
+    seed =
+      cond do
+        is_binary(title) and String.trim(title) != "" -> String.trim(title)
+        is_binary(domain) and not ip_like?(domain) -> domain
+        is_binary(url) -> url
+        true -> domain || url || "link"
+      end
+
+    accent_color(seed)
+  end
+
+  defp first_letter(nil), do: nil
+
+  defp first_letter(text) when is_binary(text) do
+    trimmed = String.trim(text)
+
+    cond do
+      trimmed == "" ->
+        nil
+
+      ip_like?(trimmed) ->
+        nil
+
+      true ->
+        # Skip leading non-letters (e.g. "(ops)") then take first grapheme.
+        case Regex.run(~r/([\p{L}\p{N}])/u, trimmed) do
+          [_, c] ->
+            if Regex.match?(~r/^\d+$/u, c), do: nil, else: String.upcase(c)
+
+          _ ->
+            nil
+        end
+    end
+  end
+
+  defp first_letter(_), do: nil
+
+  defp non_ip_host(nil), do: nil
+
+  defp non_ip_host(host) when is_binary(host) do
+    if ip_like?(host), do: nil, else: host
+  end
+
+  defp non_ip_host(_), do: nil
+
+  defp ip_like?(value) when is_binary(value) do
+    host = value |> String.trim() |> String.downcase()
+
+    Regex.match?(~r/^(\d{1,3}\.){3}\d{1,3}$/, host) or
+      Regex.match?(~r/^\[?[0-9a-f:]+\]?$/i, host)
+  end
+
+  defp ip_like?(_), do: false
 
   defp do_cached(url) do
     hash = hash_url(url)
@@ -186,32 +245,36 @@ defmodule EAnyPanel.LinkPreview do
   end
 
   defp to_meta(%Preview{} = row) do
+    title = row.title || row.domain || row.url
+    domain = row.domain || domain(row.url)
+
     %{
       url: row.url,
-      domain: row.domain || domain(row.url),
-      title: row.title || row.domain || row.url,
+      domain: domain,
+      title: title,
       description: row.description,
       image_url: row.image_url,
       favicon_url: row.favicon_url || default_favicon(row.url),
       status: row.status || "ok",
-      initial: initial(row.title || row.domain || row.url),
-      accent: accent_color(row.domain || row.url)
+      initial: initial_for_card(title, domain, row.url),
+      accent: accent_for_card(title, domain, row.url)
     }
   end
 
   defp fallback_card(url) do
     host = domain(url) || "link"
+    title = host
 
     %{
       url: url,
       domain: host,
-      title: host,
+      title: title,
       description: nil,
       image_url: nil,
       favicon_url: default_favicon(url),
       status: "fallback",
-      initial: initial(host),
-      accent: accent_color(host)
+      initial: initial_for_card(title, host, url),
+      accent: accent_for_card(title, host, url)
     }
   end
 

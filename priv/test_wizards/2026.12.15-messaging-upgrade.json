@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.15-messaging-upgrade",
+  "title": "Mesajlaşma: WhatsApp seviyesi",
+  "released_at": "2026-12-15T19:00:00Z",
+  "summary": "Sohbet listesi, balonlar, tepkiler, yanıt, pin/mute, alanlar.",
+  "steps": [
+    {
+      "id": "inbox-list",
+      "title": "Sohbet listesi",
+      "what": "Mesajlar ana sayfada avatar, önizleme, saat, okunmamış rozeti görünür; ara kutusu çalışır.",
+      "path": "/admin/messages",
+      "anchor": "#conversation-list",
+      "expect": "conversation-row + inbox-search",
+      "safe_note": "paşapaş ile DM deneyebilirsiniz."
+    },
+    {
+      "id": "thread-bubbles",
+      "title": "Konuşma balonları",
+      "what": "Bir sohbet açın: balonlar, ✓/✓✓, yazıyor…, uzun basınca tepki/yanıt menüsü.",
+      "path": "/admin/messages",
+      "anchor": "#chat-thread",
+      "expect": "chat-bubble + receipts",
+      "safe_note": "Önce bir sohbet açın."
+    },
+    {
+      "id": "pin-mute",
+      "title": "Sabitle / sessize al",
+      "what": "Liste satırındaki pin ve zil düğmeleri sohbeti sabitler veya susturur.",
+      "path": "/admin/messages",
+      "anchor": "#conversation-list",
+      "expect": "pin-conv / mute-conv",
+      "safe_note": "Yalnızca sizin üye olduğunuz sohbetler."
+    },
+    {
+      "id": "spaces-lite",
+      "title": "Alanlar",
+      "what": "Alan oluşturun veya davet kodu ile katılın (Discord-lite).",
+      "path": "/admin/messages",
+      "anchor": "#spaces-panel",
+      "expect": "create-space / join-space",
+      "safe_note": "Alanlar varsayılan özeldir."
+    },
+    {
+      "id": "vault-isolation",
+      "title": "Kasa izolasyonu",
+      "what": "viewer hesabı yalnızca kendi boş kasasını görür; başkasının şifreleri sızmaz.",
+      "path": "/admin/passwords",
+      "anchor": "#saved-passwords",
+      "expect": "password-page-empty for other users",
+      "safe_note": "paşapaş ile doğrulayın."
+    },
+    {
+      "id": "link-tile-letter",
+      "title": "IP link kartı harfi",
+      "what": "Bağlantılar görünümünde IP URL kartları başlıktan harf alır (Dozzle → D), kırmızı 1 değil.",
+      "path": "/admin/notingen?view=links",
+      "anchor": "#links-masonry",
+      "expect": "title initial",
+      "safe_note": "Önizleme kimlik bilgisi göndermez."
+    }
+  ]
+}

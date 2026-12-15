@@ -1,9 +1,7 @@
-# Next: Messaging upgrade (queued)
+# Messaging upgrade
 
-Queued **after** the mobile redesign PR is deployed and merged.
+Implemented on branch `cursor/notingen-messaging-upgrade-7a94` (see PR).
 
-Ilker: WhatsApp / Telegram / Discord seviyesi mesajlaşma + test üyesi **paşapaş** (`pasapas@e-any.online`, role `viewer`).
+Test member: **paşapaş** (`pasapas@e-any.online`, role `viewer`) — password set only via server rpc.
 
-Account bootstrap (done ahead of this PR): least-privilege viewer for DM testing. Password set only via server rpc; never commit or print.
-
-Scope for the messaging PR: chat list, bubbles, receipts, typing/presence, reply/reactions, media/voice, groups + spaces-lite, notifications, deneme wizard, backup/rollback, Turkish report.
+Push prep: `docs/MESSAGING_PUSH.md` (browser notifications live; FCM awaits approval).
