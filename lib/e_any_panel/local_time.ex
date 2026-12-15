@@ -55,6 +55,27 @@ defmodule EAnyPanel.LocalTime do
 
   def format(_), do: ""
 
+  @doc "Short İstanbul wall time for lists (day.month hour:minute)."
+  def format_day_time(%DateTime{} = datetime) do
+    datetime
+    |> DateTime.add(@offset_seconds, :second)
+    |> Calendar.strftime("%d.%m %H:%M")
+  end
+
+  def format_day_time(_), do: ""
+
+  @doc "End of the İstanbul calendar day as UTC (for «vadesi bugün» quick add)."
+  def end_of_today_utc do
+    today = today()
+
+    {:ok, naive} = NaiveDateTime.new(today.year, today.month, today.day, 23, 59, 0)
+
+    naive
+    |> DateTime.from_naive!("Etc/UTC")
+    |> DateTime.add(-@offset_seconds, :second)
+    |> DateTime.truncate(:second)
+  end
+
   def today do
     DateTime.utc_now()
     |> DateTime.add(@offset_seconds, :second)

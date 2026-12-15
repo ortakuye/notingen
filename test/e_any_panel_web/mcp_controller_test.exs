@@ -348,4 +348,38 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     body = json_response(conn, 200)
     assert inspect(body["result"]["structuredContent"]["items"]) =~ "Köksan VPN"
   end
+
+  test "card_search finds Bağlantılar content link blocks by title", %{
+    conn: conn,
+    raw: raw,
+    user: user
+  } do
+    assert {:ok, _} =
+             EAnyPanel.Content.add_link_block(user.id, %{
+               "title" => "Gratis VPN gateway",
+               "url" => "https://vpn.example/gratis",
+               "tags" => "vpn"
+             })
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 15,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "card_search",
+          "arguments" => %{"query" => "Gratis VPN"}
+        }
+      })
+
+    body = json_response(conn, 200)
+    items = body["result"]["structuredContent"]["items"]
+    assert is_list(items)
+
+    assert Enum.any?(items, fn item ->
+             item["title"] =~ "Bağlantılar" or item["title"] =~ "Gratis"
+           end)
+  end
 end

@@ -2,6 +2,7 @@
 
 - URL: https://panel.e-any.online/admin/notingen
 - Motto: “Nothing matters? NOTINGEN matters.”
+- Product line: “Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.” — SSOT + AI + operasyon merkezi (`docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, masraf `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`, ADR 006).
 - Access: existing panel sign-in; admin only. Every hub query and mutation uses the signed-in user's ID.
 - Notes: title, customer/category, status, source URL and Markdown text; manual UTF-8 .md/.markdown/.txt import (200 KB maximum), filtered Markdown export.
 - Daily work: customer/category, date, minutes and status. Month/search filters determine displayed records and hour totals. Zero minutes is allowed for an unestimated record; no hours are invented.

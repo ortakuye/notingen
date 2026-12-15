@@ -1,76 +1,63 @@
 # NOTINGEN yol haritası
 
-**Özet (TR):** SAP danışmanı kişisel alanı: not, şifre, bookmark, müşteri eksenli aktivite/ticket. AI onay kapısı ikincil. Mesajlaşma / sosyal / eşleşme kodu kalır, yeni özellik dondurulur. Brif: `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (delta; v1.0 silinmez). Değerlendirme: `...-DEGERLENDIRME-v1.1.md`. Manifesto: `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`.
+**Özet:** Operasyon merkezi (SSOT) — İlker · ekip · AI.  
+**Vizyon:** `PRODUCT_VISION.md` · TR brief `briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md` · ADR 006  
+**Masraf:** `EXPENSE_MANAGEMENT.md` · **ERP:** `ERP_INTEGRATIONS.md` / `SAP_INTEGRATION.md` / `LRP_INTEGRATION.md`  
+**Slogan:** Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.
 
-**Deneme sihirbazı:** Her sürümden sonra `/admin/notingen/deneme` — her PR `priv/test_wizards/` altına adım ekler.
-
-Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-gateway.md`, `docs/NOTINGEN_MCP_VAULT.md`.
-
----
-
-## Dondurulan (freeze)
-
-- Mesajlaşmaya yeni özellik ekleme (medya/ses vb. brifteki sıra 8'e kadar yok)
-- Sosyal paylaşım / akış yeni özellik
-- Eşleşme (matchmaking) yeni özellik
-- Mevcut kod bozulmadan kalır
+**Deneme:** `/admin/notingen/deneme` · `2026.12.16-notingen-demo`
 
 ---
 
-## Now (şimdi — sırayla, PR başına bir madde)
+## Freeze
 
-### N6 — Markdown çoklu depolama + GitHub + takvim tarihleri (WIP)
-- **Goal:** MdNotes; hedefler desktop/mobile/server/github; girişte tek tarih (belge); takvim ekranı; ICS; DOX/MCP.
-- **Acceptance:** `/admin/notingen/dosyalar`, `/admin/notingen/takvim`; sunucu kapalıysa gövde yok; GitHub Contents API; deneme sihirbazı.
-- **Later in N6:** Google/Outlook OAuth canlı, sürükle-bırak, P2P sync.
-- **ADR:** `docs/adr/004-note-storage-markdown.md`, `docs/adr/005-calendar-date-management.md`
+Mesaj / sosyal / eşleşme yeni özellik yok (kod kalır). WhatsApp klonu yok. Canlı SAP/LRP işlem yok (şimdilik mimari).
 
 ---
 
-## Now (önceki maddeler)
+## Faz 1–11 (dürüst durum)
 
-### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası) ✅
-- **Done:** PR #16 canlı (`notingen-vault-polish-20261211`).
+| Faz | Kapsam | Durum |
+| --- | --- | --- |
+| **1** Kritik düzeltmeler | Hatırlatıcı mükerrerliği, Bugün etiketleri, TZ, MCP `write`/tasks, card_search | **Kısmi ✅** — MCP çift yazım/`write`/etiket OK; LocalTime Notlar due + Bağlantılar card_search (#32); birleşik Bugün paneli → Faz 2 |
+| **2** IA sadeleştirme | 5 menü, Alanlar, ＋, arama | **Açık** (hedef IA dokümanda; UI hâlâ 4 sekme) |
+| **3** Not/dosya | Markdown, DOX, çoklu depolama, sync | **Kısmi ✅** (#29 MdNotes/GitHub; Drive/P2P Later) |
+| **4** Takvim | Dört tarih, görünümler, bağlar | **Kısmi ✅** (ADR 005 + CalendarLive; OAuth Later) |
+| **5** Masraf | Fiş, OCR, kart, rapor | **Spec ✅ / kod yok** |
+| **6** AI merkezi | MCP genişleme, AI kimlikleri, hafıza | **Kısmi** (MCP+vault; ajan kartları yok) |
+| **7** Kasa/onay | Merkezi erişim, TTL izin, geçmiş | **Kısmi** (vault_request+Onaylar) |
+| **8** Takım | Roller, paylaşım, onay | **Later** |
+| **9** Finans | Hakediş, fatura, tahsilat, kârlılık | **Spec ✅ / kod yok** |
+| **10** Harici | Drive, takvim, WhatsApp, e-posta | **Later** |
+| **11** ERP | LRP + SAP FI adaptörleri | **Mimari prep ✅ / canlı yok** |
 
-### N2 — Notion kalitesinde mobil notlar ✅
-- **Done:** PR #17 canlı (`notingen-mobile-notes-20261211`).
-
-### N3 — WhatsApp-basit mesajlaşma ✅ (özellik donduruldu)
-- **Done:** PR #18 / #27. Yeni mesaj özelliği eklenmez.
-
-### N4 — SAP Bugün: ticket + günlük dakika (WIP)
-- **Goal:** Telefondan hızlı ticket aç/takip; bugün hangi müşteriye kaç dakika; ay özeti.
-- **Acceptance:** `/admin/notingen/isler`; mobil ilk sekme Bugün; ticket_no/transport/modül; hızlı satır; deneme sihirbazı; yatay taşma yok.
-- **Approach:** Mevcut `hub_entries` kind=activity (büyük `items` migration yok; sahip onayı gerekir).
-- **Done when:** Bu PR merge + canlı smoke.
-
-### N5 — Mantık + görünüm oturtma (WIP)
-- **Goal:** Çekirdek 4 sekme (Bugün · Notlar · Şifreler · Onaylar); ilk viewport tek iş; sakin teal/koyu tüketici görünümü.
-- **Acceptance:** Mesajlar Daha’da; Bugün formu kapalı başlar; notlarda arama önde; `NOTINGEN-MANTIK-GORUNUM-v1.0.md`; deneme sihirbazı.
-- **Done when:** Bu PR merge + canlı smoke.
+Hedef IA: **Bugün · Alanlar · ＋ · Kasa · Ben** (Masraf ＋ ve alanda).
 
 ---
 
-## Next
+## Now (PR stack)
 
-### X1 — Sosyal paylaşım ✅ (freeze sonrası yeni iş yok)
-### X2 — Eşleşme ✅ (freeze sonrası yeni iş yok)
-### X3 — Universal Card / providers (spec önce; brif §8)
-### X4 — Android APK ✅
-### X5 — Mesaj içi onay + Bağla ✅ (çekirdek kaldı; genişletme Bağla ile)
-### X6 — Müşteri ekranı: sistem / VPN alanları (VPN açılmaz; kayıt + deep link)
-### X7 — TipTap editör cilası (`/` menü, sürüm geçmişi) mevcut not yolu üzerinde
-- JSON kaydet; Yjs / `y_ex` yok. Bkz. brif v1.1 sıra.
-### X8 — Ortak items modeli (geri alınabilir migration; yedek zorunlu; ayrı onay)
-### X9 — Yjs + y_ex + Channels (yalnızca çoklu cihaz / ortak not ihtiyacı + brif v1.1 kabul ölçütleri yeşil)
+| Madde | PR | Durum |
+| --- | --- | --- |
+| N6 MdNotes + takvim | #29 | açık / WIP merge |
+| N7 Bugün day picker + demo | #31 | açık |
+| N8 Vizyon + DOX + ERP prep | #32 | açık (bu dal) |
 
 ---
 
-## Later (sahip onayı)
+## Next (öncelik)
 
-- İstemci E2E kasa (Argon2 WASM + tehdit modeli belgesi)
-- Oban (hatırlatma/fiyat arka planı)
-- Android Autofill + paylaşım hedefi
-- FCM push + AI bağlama ekranı
-- Mesaj medyası (yalnızca onay/AI akışını destekleyecek kadar)
-- Human Gateway / Marketplace
+- **X16** Masraf modeli + manuel/foto (Faz 5)
+- **X17** OCR/AI + MCP expense_* + dedupe
+- **X18** Hakediş paketi (aktivite × masraf × tahsilat)
+- **X11** ＋ evrensel hızlı kayıt + doğal Türkçe parse
+- **X12** Alanlar iskeleti
+- **X10** Bugün birleşik paneller (kişiye özel)
+- **X14–X15** AI kimlikleri + işlem yetki matrisi
+- **X6–X9** müşteri sistem kartı, TipTap, Card modeli, Yjs (ihtiyaçla)
+
+---
+
+## Later
+
+V5 takım · V6 OAuth/Drive · SAP FI / LRP canlı adaptör (kaynak keşfinden sonra) · E2E kasa · Oban · FCM · Human Gateway
