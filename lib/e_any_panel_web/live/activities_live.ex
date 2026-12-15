@@ -1,0 +1,499 @@
+defmodule EAnyPanelWeb.ActivitiesLive do
+  @moduledoc "SAP consultant Bugün screen: tickets, minutes by customer, open work."
+  use EAnyPanelWeb, :live_view
+
+  alias EAnyPanel.{Hub, LocalTime}
+
+  def mount(_params, _session, socket) do
+    user = socket.assigns.current_user
+
+    if user.role == "admin" do
+      today = LocalTime.today()
+
+      {:ok,
+       socket
+       |> assign(
+         current_scope: %{user: user},
+         page_title: "Bugün",
+         today: today,
+         month: LocalTime.current_month(),
+         query: "",
+         customers: Hub.customer_names(user.id),
+         form: blank_form(today),
+         quick_line: "",
+         edit_id: nil
+       )
+       |> load()}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Bu kişisel alana yalnızca yönetici erişebilir.")
+       |> redirect(to: "/admin/dashboard")}
+    end
+  end
+
+  def handle_event("search", %{"q" => query}, socket) do
+    {:noreply, socket |> assign(:query, query) |> load()}
+  end
+
+  def handle_event("set_month", %{"month" => month}, socket) do
+    {:noreply, socket |> assign(:month, month) |> load()}
+  end
+
+  def handle_event("validate", %{"activity" => params}, socket) do
+    {:noreply, assign(socket, form: to_form(params, as: :activity))}
+  end
+
+  def handle_event("save", %{"activity" => params}, socket) do
+    user_id = socket.assigns.current_user.id
+    attrs = normalize_attrs(params)
+
+    result =
+      case socket.assigns.edit_id do
+        nil -> Hub.save(user_id, nil, attrs)
+        id -> Hub.save(user_id, id, attrs)
+      end
+
+    case result do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(form: blank_form(socket.assigns.today), edit_id: nil, quick_line: "")
+         |> put_flash(:info, "Aktivite kaydedildi.")
+         |> load()}
+
+      {:error, changeset} ->
+        {:noreply,
+         socket
+         |> assign(form: to_form(changeset_to_params(changeset), as: :activity))
+         |> put_flash(:error, "Kaydedilemedi. Müşteri, başlık ve tarih gerekli.")}
+    end
+  end
+
+  def handle_event("quick_save", %{"quick" => %{"line" => line}}, socket) do
+    attrs = Hub.parse_quick_activity(line || "", socket.assigns.today)
+
+    case Hub.save(socket.assigns.current_user.id, nil, attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(quick_line: "", form: blank_form(socket.assigns.today))
+         |> put_flash(:info, "Hızlı aktivite eklendi.")
+         |> load()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Hızlı satır kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("edit", %{"id" => id}, socket) do
+    entry = Hub.get!(socket.assigns.current_user.id, id)
+
+    {:noreply,
+     assign(socket,
+       edit_id: entry.id,
+       form: to_form(entry_to_params(entry), as: :activity)
+     )}
+  end
+
+  def handle_event("cancel_edit", _, socket) do
+    {:noreply, assign(socket, edit_id: nil, form: blank_form(socket.assigns.today))}
+  end
+
+  def handle_event("mark_done", %{"id" => id}, socket) do
+    entry = Hub.get!(socket.assigns.current_user.id, id)
+
+    {:ok, _} =
+      Hub.save(socket.assigns.current_user.id, entry.id, %{
+        "status" => "done",
+        "kind" => "activity",
+        "title" => entry.title,
+        "category" => entry.category,
+        "work_date" => entry.work_date && Date.to_iso8601(entry.work_date),
+        "minutes" => entry.minutes,
+        "ticket_no" => entry.ticket_no,
+        "transport_no" => entry.transport_no,
+        "sap_module" => entry.sap_module,
+        "billable" => entry.billable
+      })
+
+    {:noreply, socket |> put_flash(:info, "İş tamamlandı.") |> load()}
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    {:ok, _} = Hub.delete(socket.assigns.current_user.id, id)
+
+    {:noreply,
+     socket
+     |> assign(edit_id: nil, form: blank_form(socket.assigns.today))
+     |> put_flash(:info, "Silindi.")
+     |> load()}
+  end
+
+  defp load(socket) do
+    user_id = socket.assigns.current_user.id
+    today = socket.assigns.today
+    month = socket.assigns.month
+    query = socket.assigns.query
+
+    today_rows = Hub.activities_on(user_id, today)
+    month_rows = Hub.list(user_id, "activity", query, month)
+    open_rows = Hub.open_tickets(user_id)
+
+    socket
+    |> assign(
+      today_rows: today_rows,
+      today_totals: Hub.totals(today_rows),
+      today_minutes: Enum.sum(Enum.map(today_rows, & &1.minutes)),
+      month_rows: month_rows,
+      month_totals: Hub.totals(month_rows),
+      open_rows: open_rows,
+      customers: Hub.customer_names(user_id)
+    )
+  end
+
+  defp blank_form(%Date{} = day) do
+    to_form(
+      %{
+        "title" => "",
+        "category" => "",
+        "work_date" => Date.to_iso8601(day),
+        "minutes" => "60",
+        "status" => "open",
+        "ticket_no" => "",
+        "transport_no" => "",
+        "sap_module" => "",
+        "billable" => "true",
+        "body" => ""
+      },
+      as: :activity
+    )
+  end
+
+  defp entry_to_params(entry) do
+    %{
+      "title" => entry.title || "",
+      "category" => entry.category || "",
+      "work_date" => (entry.work_date && Date.to_iso8601(entry.work_date)) || "",
+      "minutes" => to_string(entry.minutes || 0),
+      "status" => entry.status || "open",
+      "ticket_no" => entry.ticket_no || "",
+      "transport_no" => entry.transport_no || "",
+      "sap_module" => entry.sap_module || "",
+      "billable" => if(entry.billable == false, do: "false", else: "true"),
+      "body" => entry.body || ""
+    }
+  end
+
+  defp normalize_attrs(params) do
+    billable =
+      case Map.get(params, "billable") do
+        "false" -> false
+        false -> false
+        _ -> true
+      end
+
+    minutes =
+      case Integer.parse(to_string(Map.get(params, "minutes", "0"))) do
+        {n, _} -> max(0, min(n, 1440))
+        :error -> 0
+      end
+
+    %{
+      "kind" => "activity",
+      "title" => String.trim(Map.get(params, "title", "")),
+      "category" => String.trim(Map.get(params, "category", "")),
+      "work_date" => Map.get(params, "work_date"),
+      "minutes" => minutes,
+      "status" => Map.get(params, "status", "open"),
+      "ticket_no" => blank_to_nil(Map.get(params, "ticket_no")),
+      "transport_no" => blank_to_nil(Map.get(params, "transport_no")),
+      "sap_module" => blank_to_nil(Map.get(params, "sap_module")),
+      "billable" => billable,
+      "body" => Map.get(params, "body", "")
+    }
+  end
+
+  defp blank_to_nil(nil), do: nil
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(v), do: String.trim(v)
+
+  defp changeset_to_params(changeset) do
+    data = Ecto.Changeset.apply_changes(changeset)
+
+    %{
+      "title" => data.title || "",
+      "category" => data.category || "",
+      "work_date" => (data.work_date && Date.to_iso8601(data.work_date)) || "",
+      "minutes" => to_string(data.minutes || 0),
+      "status" => data.status || "open",
+      "ticket_no" => data.ticket_no || "",
+      "transport_no" => data.transport_no || "",
+      "sap_module" => data.sap_module || "",
+      "billable" => if(data.billable == false, do: "false", else: "true"),
+      "body" => data.body || ""
+    }
+  end
+
+  defp format_hours(minutes) when is_integer(minutes) do
+    h = div(minutes, 60)
+    m = rem(minutes, 60)
+
+    cond do
+      h > 0 and m > 0 -> "#{h}sa #{m}dk"
+      h > 0 -> "#{h}sa"
+      true -> "#{m}dk"
+    end
+  end
+
+  def render(assigns) do
+    ~H"""
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="work"
+      title="Bugün"
+      show_fab={false}
+      compact_header={true}
+    >
+      <section id="today-summary" class="mb-4 overflow-x-hidden">
+        <div class="flex items-end justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm opacity-70">{Calendar.strftime(@today, "%d.%m.%Y")}</p>
+            <p id="today-minutes-total" class="text-3xl font-semibold tracking-tight">
+              {format_hours(@today_minutes)}
+            </p>
+          </div>
+          <form id="month-filter" phx-change="set_month" class="shrink-0">
+            <input
+              type="month"
+              name="month"
+              value={@month}
+              class="input input-bordered input-sm min-h-11"
+              aria-label="Ay filtresi"
+            />
+          </form>
+        </div>
+
+        <div
+          id="today-customer-totals"
+          class="mt-3 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <div
+            :for={row <- @today_totals}
+            class="min-w-[7.5rem] shrink-0 rounded-2xl border border-base-300 bg-base-100 px-3 py-2"
+          >
+            <p class="truncate text-sm font-medium">{row.name}</p>
+            <p class="text-xs opacity-70">{format_hours(row.minutes)} · {row.count} kayıt</p>
+          </div>
+          <p :if={@today_totals == []} class="text-sm opacity-60">Bugün henüz aktivite yok.</p>
+        </div>
+      </section>
+
+      <section id="quick-activity" class="mb-4 rounded-2xl border border-base-300 bg-base-100 p-3">
+        <h2 class="mb-2 text-sm font-semibold">Hızlı satır</h2>
+        <form id="quick-activity-form" phx-submit="quick_save" class="flex flex-col gap-2">
+          <input
+            type="text"
+            name="quick[line]"
+            value={@quick_line}
+            class="input input-bordered min-h-11 w-full"
+            placeholder="2 saat, Köksan, QAS, talep 4512 FI"
+            aria-label="Hızlı aktivite satırı"
+          />
+          <button id="quick-activity-submit" type="submit" class="btn btn-primary min-h-11">
+            Ekle
+          </button>
+        </form>
+      </section>
+
+      <section
+        id="activity-form-panel"
+        class="mb-4 rounded-2xl border border-base-300 bg-base-100 p-3"
+      >
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">
+            {if @edit_id, do: "İşi düzenle", else: "Ticket / aktivite"}
+          </h2>
+          <button
+            :if={@edit_id}
+            id="cancel-edit-activity"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            phx-click="cancel_edit"
+          >
+            Vazgeç
+          </button>
+        </div>
+
+        <.form
+          for={@form}
+          id="activity-form"
+          phx-change="validate"
+          phx-submit="save"
+          class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+        >
+          <.input field={@form[:category]} type="text" label="Müşteri" list="customer-options" />
+          <datalist id="customer-options">
+            <option :for={name <- @customers} value={name} />
+          </datalist>
+          <.input field={@form[:title]} type="text" label="Başlık" />
+          <.input field={@form[:ticket_no]} type="text" label="Talep / ticket no" />
+          <.input field={@form[:transport_no]} type="text" label="Transport" />
+          <.input field={@form[:sap_module]} type="text" label="Modül" placeholder="FI / RE-FX" />
+          <.input field={@form[:work_date]} type="date" label="Tarih" />
+          <.input field={@form[:minutes]} type="number" label="Dakika" />
+          <.input
+            field={@form[:status]}
+            type="select"
+            label="Durum"
+            options={[
+              {"Açık", "open"},
+              {"Bekliyor", "waiting"},
+              {"Bitti", "done"}
+            ]}
+          />
+          <.input
+            field={@form[:billable]}
+            type="select"
+            label="Faturalanabilir"
+            options={[
+              {"Evet", "true"},
+              {"Hayır", "false"}
+            ]}
+          />
+          <div class="sm:col-span-2">
+            <.input field={@form[:body]} type="textarea" label="Özet" />
+          </div>
+          <div class="sm:col-span-2">
+            <button id="activity-save" type="submit" class="btn btn-primary min-h-11 w-full">
+              Kaydet
+            </button>
+          </div>
+        </.form>
+      </section>
+
+      <section id="open-tickets" class="mb-4">
+        <h2 class="mb-2 text-sm font-semibold">Açık işler</h2>
+        <div class="flex flex-col gap-2">
+          <article
+            :for={row <- @open_rows}
+            id={"open-ticket-#{row.id}"}
+            class="rounded-2xl border border-base-300 bg-base-100 p-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate font-medium">{row.title}</p>
+                <p class="truncate text-xs opacity-70">
+                  {row.category}
+                  <%= if row.ticket_no do %>
+                    · #{row.ticket_no}
+                  <% end %>
+                  <%= if row.sap_module do %>
+                    · {row.sap_module}
+                  <% end %>
+                  · {format_hours(row.minutes || 0)}
+                </p>
+              </div>
+              <div class="flex shrink-0 gap-1">
+                <button
+                  id={"edit-open-#{row.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  phx-click="edit"
+                  phx-value-id={row.id}
+                >
+                  Düzenle
+                </button>
+                <button
+                  id={"done-open-#{row.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  phx-click="mark_done"
+                  phx-value-id={row.id}
+                >
+                  Bitti
+                </button>
+              </div>
+            </div>
+          </article>
+          <p :if={@open_rows == []} id="open-tickets-empty" class="text-sm opacity-60">
+            Açık ticket yok.
+          </p>
+        </div>
+      </section>
+
+      <section id="month-report">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">Ay özeti · {@month}</h2>
+          <form id="activity-search" phx-change="search" class="min-w-0 flex-1 max-w-[12rem]">
+            <input
+              type="search"
+              name="q"
+              value={@query}
+              class="input input-bordered input-sm min-h-11 w-full"
+              placeholder="Ara"
+              aria-label="Aktivite ara"
+            />
+          </form>
+        </div>
+
+        <div id="month-customer-totals" class="mb-3 grid gap-2 sm:grid-cols-2">
+          <div
+            :for={row <- @month_totals}
+            class="rounded-xl border border-base-300 px-3 py-2"
+          >
+            <p class="font-medium">{row.name}</p>
+            <p class="text-xs opacity-70">
+              {format_hours(row.minutes)} · {row.count} · açık {row.open}
+            </p>
+          </div>
+        </div>
+
+        <div id="month-activity-list" class="flex flex-col gap-2">
+          <article
+            :for={row <- @month_rows}
+            id={"activity-#{row.id}"}
+            class="rounded-2xl border border-base-300 bg-base-100 p-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate font-medium">{row.title}</p>
+                <p class="truncate text-xs opacity-70">
+                  {row.work_date && Calendar.strftime(row.work_date, "%d.%m")} · {row.category}
+                  <%= if row.ticket_no do %>
+                    · #{row.ticket_no}
+                  <% end %>
+                  · {format_hours(row.minutes || 0)} · {row.status}
+                </p>
+              </div>
+              <div class="flex shrink-0 gap-1">
+                <button
+                  id={"edit-activity-#{row.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  phx-click="edit"
+                  phx-value-id={row.id}
+                >
+                  Düzenle
+                </button>
+                <button
+                  id={"delete-activity-#{row.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs text-error"
+                  phx-click="delete"
+                  phx-value-id={row.id}
+                  data-confirm="Silinsin mi?"
+                >
+                  Sil
+                </button>
+              </div>
+            </div>
+          </article>
+          <p :if={@month_rows == []} class="text-sm opacity-60">Bu ayda kayıt yok.</p>
+        </div>
+      </section>
+    </EAnyPanelWeb.MobileShell.shell>
+    """
+  end
+end

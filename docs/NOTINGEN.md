@@ -5,6 +5,7 @@
 - Access: existing panel sign-in; admin only. Every hub query and mutation uses the signed-in user's ID.
 - Notes: title, customer/category, status, source URL and Markdown text; manual UTF-8 .md/.markdown/.txt import (200 KB maximum), filtered Markdown export.
 - Daily work: customer/category, date, minutes and status. Month/search filters determine displayed records and hour totals. Zero minutes is allowed for an unestimated record; no hours are invented.
+- Bugün UI: `/admin/notingen/isler` — quick ticket line, ticket/transport/module/billable fields, today totals by customer, open tickets, month report. Mobile first tab is Bugün.
 - Links: HTTP/HTTPS bookmarks and document references.
 - OneDrive, Google Drive and Bitwarden open their existing services. Google Drive customer uploads remain blocked until explicit user approval.
 - OneNote bridge (on-demand): customer cards for Köksan/Gratis/Mata, Graph read via `MICROSOFT_GRAPH_ACCESS_TOKEN` (or optional free public client device-code), and `NOTINGEN-DURUM.md` paste import. Activity rows use `external_id` (e.g. GRA-20261203-001). Conflicts are listed; hub rows are never silently overwritten. No OneNote writes, no background sync, no Drive upload.

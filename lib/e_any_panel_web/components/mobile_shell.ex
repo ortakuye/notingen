@@ -216,9 +216,9 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp tabs do
     [
-      {"feed", ~p"/admin/feed", "Akış", "hero-rss"},
-      {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
+      {"work", ~p"/admin/notingen/isler", "Bugün", "hero-clock"},
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
+      {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
       {"approvals", ~p"/admin/approvals", "Onaylar", "hero-shield-check"}
     ]
   end
@@ -231,6 +231,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
       {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
+      {"feed", ~p"/admin/feed", "Akış"},
       {"match", ~p"/admin/match", "Eşleşme"},
       {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
       {"apk", ~p"/admin/notingen/indir", "Android indir"},
@@ -246,10 +247,10 @@ defmodule EAnyPanelWeb.MobileShell do
     [
       {"NOTINGEN",
        [
+         {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
          {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"messages", ~p"/admin/messages", "Mesajlar"},
-         {"feed", ~p"/admin/feed", "Akış"}
+         {"messages", ~p"/admin/messages", "Mesajlar"}
        ]},
       {"Daha", more_links()}
     ]

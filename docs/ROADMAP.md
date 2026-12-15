@@ -1,6 +1,6 @@
 # NOTINGEN yol haritası
 
-**Özet (TR):** Önce yapay zekâya güvenli kasa/onay (vault_request) cilası; sonra mobilde Notion kalitesinde notlar; ardından WhatsApp kadar basit mesajlaşma; paylaşım varsayılan gizli; eşleşme; Card/provider/marketplace; Human Gateway en sonda. Legacy toolkit NOTINGEN’e katlandı (`docs/LEGACY_CLEANUP.md`).
+**Özet (TR):** SAP danışmanı kişisel alanı: not, şifre, bookmark, müşteri eksenli aktivite/ticket. AI onay kapısı ikincil. Mesajlaşma / sosyal / eşleşme kodu kalır, yeni özellik dondurulur. Brif: `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.0.md`. Değerlendirme: `docs/briefs/NOTINGEN-AJAN-BRIFI-DEGERLENDIRME-v1.0.md`. Manifesto: `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`.
 
 **Deneme sihirbazı:** Her sürümden sonra `/admin/notingen/deneme` — her PR `priv/test_wizards/` altına adım ekler.
 
@@ -8,56 +8,52 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 
 ---
 
+## Dondurulan (freeze)
+
+- Mesajlaşmaya yeni özellik ekleme (medya/ses vb. brifteki sıra 8'e kadar yok)
+- Sosyal paylaşım / akış yeni özellik
+- Eşleşme (matchmaking) yeni özellik
+- Mevcut kod bozulmadan kalır
+
+---
+
 ## Now (şimdi — sırayla, PR başına bir madde)
 
 ### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası) ✅
-- **Goal:** Telefonda PIN veya passkey ile onay; ajan scoped token; Control Center’da audit; secret asla MCP/log/memory’de yok.
-- **Acceptance:** Onaylar’da WebAuthn veya PIN; token scope `vault` zorunlu örnek; audit listesinde request/approve/deny/revoke/broker; canlı smoke + testler yeşil; Human Gateway kodlanmaz.
-- **Done:** PR #16 canlı (`notingen-vault-polish-20261211`). PIN + audit; passkey sonraki adım.
+- **Done:** PR #16 canlı (`notingen-vault-polish-20261211`).
 
 ### N2 — Notion kalitesinde mobil notlar ✅
-- **Goal:** Slash menü, bloklar, şablonlar ve editör mobilde akıcı; paylaşım şifreli notlarda kapalı kalsın.
-- **Acceptance:** iPhone 390 viewport’ta slash + autosave + reload; boşluk/kaydırma sürtünmesi yok; mevcut not regresyonu yok.
 - **Done:** PR #17 canlı (`notingen-mobile-notes-20261211`).
 
-### N3 — WhatsApp-basit / Discord-hızlı mesajlaşma ✅
-- **Goal:** İki kullanıcı arası sohbet anlık, düşük gecikme, okundu hissi net.
-- **Acceptance:** Ölçülen round-trip < ~100ms lab; thread UI sade; eski mesajlar korunur; okundu (✓✓) + yazıyor….
-- **Done:** PR #18 canlı (`notingen-messaging-n3-20261211`).
+### N3 — WhatsApp-basit mesajlaşma ✅ (özellik donduruldu)
+- **Done:** PR #18 / #27. Yeni mesaj özelliği eklenmez.
+
+### N4 — SAP Bugün: ticket + günlük dakika (WIP)
+- **Goal:** Telefondan hızlı ticket aç/takip; bugün hangi müşteriye kaç dakika; ay özeti.
+- **Acceptance:** `/admin/notingen/isler`; mobil ilk sekme Bugün; ticket_no/transport/modül; hızlı satır; deneme sihirbazı; yatay taşma yok.
+- **Approach:** Mevcut `hub_entries` kind=activity (büyük `items` migration yok; sahip onayı gerekir).
+- **Done when:** Bu PR merge + canlı smoke.
 
 ---
 
 ## Next
 
-### X1 — Sosyal paylaşım (private by default) ✅
-- **Goal:** Not yalnızca İlker paylaşırsa görünür; unshare → 404.
-- **Acceptance:** followers/public confirm; password notu paylaşılamaz; feed yalnızca izinli içerik; followers görünürlüğü gerçek takip grafına bağlı.
-
-### X2 — Eşleşme (matchmaking) ✅
-- **Goal:** Opt-in profil, öneri + gerekçe, karşılıklı kabul → sohbet.
-- **Acceptance:** Kapalı profilde öneri yok; mutual accept thread açar.
-
-### X3 — Universal Card / providers / marketplace temeli
-- **Goal:** Capability + Native provider genişlemesi; harici provider sadece lisanslı API sonrası.
-- **Acceptance:** MCP card_* kararlı; yeni capability kırmaz; marketplace yok (Later).
-
-### X5 — Mesaj içi onay + Bağla çekirdeği (WIP → bu PR)
-- **Goal:** Varsayılan: Notlar · Mesajlar · Kasa · Onay (mesaj kartı). AI/ERP/CRM sonra Bağla.
-- **Acceptance:** N kişi quorum; `source_system`; sohbette vault_request kartı; `/admin/notingen/baglantilar` katalog.
-
-### X4 — Android APK (Capacitor shell) ✅
-- **Goal:** İlker’in telefonuna kurulabilir imzalı APK; kalıcı package id.
-- **Acceptance:** Release APK + Deneme sihirbazı adımları; keystore git dışı.
-- **Done:** `online.eany.notingen` · tag `notingen-android-v0.1.0` · docs/MOBILE.md.
+### X1 — Sosyal paylaşım ✅ (freeze sonrası yeni iş yok)
+### X2 — Eşleşme ✅ (freeze sonrası yeni iş yok)
+### X3 — Universal Card / providers (spec önce; brif §8)
+### X4 — Android APK ✅
+### X5 — Mesaj içi onay + Bağla ✅ (çekirdek kaldı; genişletme Bağla ile)
+### X6 — Müşteri ekranı: sistem / VPN alanları (VPN açılmaz; kayıt + deep link)
+### X7 — TipTap editör cilası (`/` menü, sürüm geçmişi) mevcut not yolu üzerinde
+### X8 — Ortak items modeli (geri alınabilir migration; yedek zorunlu; ayrı onay)
 
 ---
 
-## Later
+## Later (sahip onayı)
 
-### L1 — Universal Human Gateway
-- **Goal:** AI executes · Human authorizes · NOTINGEN bağlar (`docs/roadmap/universal-human-gateway.md`).
-- **Acceptance:** HAP / SSH / payment vb. yalnızca Now+Next yeşil ve İlker onayı sonrası başlar. Şimdilik yalnızca rezerv Capability + `EAnyPanel.HumanGateway`.
-
-### L2 — Human Marketplace / Task Broker
-- **Goal:** İnsan–AI görev ekonomisi.
-- **Acceptance:** Kimlik, ücret, gizlilik politikası yazılı olmadan kod yok.
+- İstemci E2E kasa (Argon2 WASM + tehdit modeli belgesi)
+- Oban (hatırlatma/fiyat arka planı)
+- Android Autofill + paylaşım hedefi
+- FCM push + AI bağlama ekranı
+- Mesaj medyası (yalnızca onay/AI akışını destekleyecek kadar)
+- Human Gateway / Marketplace
