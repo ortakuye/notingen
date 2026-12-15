@@ -21,6 +21,12 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
+  # (and GET uses text/event-stream only). Do not force accepts: ["json"] alone.
+  pipeline :mcp do
+    plug EAnyPanelWeb.ApiTokenAuth
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -83,6 +89,7 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
@@ -125,9 +132,16 @@ defmodule EAnyPanelWeb.Router do
     post "/broker/http", BrokerController, :http
   end
 
+  # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.
+  # (Authenticated GET that returned 401 made official SDK treat the transport as closed.)
+  scope "/", EAnyPanelWeb do
+    get "/mcp", MCPController, :sse_not_offered
+    delete "/mcp", MCPController, :delete_session
+  end
+
   # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
   scope "/", EAnyPanelWeb do
-    pipe_through :api_authenticated
+    pipe_through :mcp
 
     post "/mcp", MCPController, :handle
     get "/mcp/tools", MCPController, :tools

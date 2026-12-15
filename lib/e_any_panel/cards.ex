@@ -60,7 +60,12 @@ defmodule EAnyPanel.Cards do
   end
 
   def search(user_id, query, _opts \\ []) do
-    Hub.list(user_id, "note", query || "", "")
+    q = query || ""
+
+    # Notes hold customer cards; links often hold VPN / system portal URLs.
+    (Hub.list(user_id, "note", q, "") ++ Hub.list(user_id, "link", q, ""))
+    |> Enum.uniq_by(& &1.id)
+    |> Enum.sort_by(& &1.updated_at, {:desc, DateTime})
     |> Enum.map(&card_json(user_id, &1))
   end
 

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "NOTINGEN": {
+      "url": "https://panel.e-any.online/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:NOTINGEN_MCP_TOKEN}"
+      }
+    }
+  }
+}

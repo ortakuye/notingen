@@ -293,15 +293,28 @@ body {
 }
 
 .notingen-app .mobile-tabbar {
-  background: rgba(18, 20, 28, 0.92);
-  border-top-color: rgba(255, 255, 255, 0.08);
-  color: #e8eaef;
+  background: color-mix(in oklab, oklch(16% 0.02 250) 88%, transparent);
+  border-top-color: color-mix(in oklab, white 8%, transparent);
+  color: oklch(93% 0.01 250);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.notingen-app .mobile-tab {
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    transform 160ms ease;
 }
 
 .notingen-app .mobile-tab.is-active,
 .notingen-app .more-tab summary.is-active {
-  color: oklch(72% 0.17 277);
-  background: color-mix(in oklab, oklch(58% 0.233 277.117) 18%, transparent);
+  color: var(--ntg-accent);
+  background: color-mix(in oklab, var(--ntg-accent) 14%, transparent);
+}
+
+.notingen-app .mobile-tab:active {
+  transform: scale(0.96);
 }
 
 .mobile-tab {
@@ -311,8 +324,10 @@ body {
   justify-content: center;
   gap: 0.15rem;
   min-height: 44px;
-  border-radius: 0.75rem;
-  font-size: 0.7rem;
+  border-radius: 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1;
   color: inherit;
   text-decoration: none;
@@ -409,6 +424,37 @@ body {
   max-width: 100%;
 }
 
+.note-editor-modes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.45rem 0.55rem 0;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+}
+
+.note-editor-modes .mode-btn {
+  min-height: 2.5rem;
+  min-width: 4.5rem;
+  padding: 0 0.85rem;
+  border-radius: 0.65rem 0.65rem 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.note-editor-modes .mode-btn.is-active {
+  opacity: 1;
+  background: color-mix(in oklab, var(--color-base-200) 70%, transparent);
+  border-color: var(--color-base-300);
+}
+
+.note-editor-wrap[data-mode="source"] .note-editor-modes {
+  border-bottom-color: var(--color-base-300);
+}
+
 .note-editor-toolbar {
   position: sticky;
   top: 0;
@@ -426,6 +472,28 @@ body {
   backdrop-filter: blur(8px);
   scrollbar-width: none;
   max-width: 100%;
+}
+
+.note-editor-source {
+  display: block;
+  width: 100%;
+  min-height: 55vh;
+  padding: 1rem 1rem 6rem;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.note-editor-source[hidden] {
+  display: none !important;
 }
 
 .note-editor-toolbar::-webkit-scrollbar {
@@ -684,21 +752,161 @@ body {
 
 /* —— NOTINGEN consumer shell (2026) —— */
 .notingen-app {
-  --ntg-radius: 16px;
+  --ntg-font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --ntg-font-display: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --ntg-radius: 14px;
   --ntg-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  --ntg-accent: oklch(79% 0.1 195);
+  --ntg-accent-strong: oklch(70% 0.11 195);
+  --ntg-surface: oklch(23% 0.018 250);
+  --ntg-ink: oklch(97% 0.008 250);
+  --color-primary: var(--ntg-accent-strong);
+  --color-primary-content: oklch(16% 0.02 250);
+  font-family: var(--ntg-font-sans);
+  font-feature-settings: "ss01" on, "kern" on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.011em;
+}
+
+.notingen-app input,
+.notingen-app textarea,
+.notingen-app select,
+.notingen-app button,
+.notingen-app .btn,
+.notingen-app .mobile-tab,
+.notingen-app .ntg-search-input,
+.notingen-app .note-editor-prose,
+.notingen-app .note-editor-source,
+.notingen-app .ntg-menu-item,
+.notingen-app .ntg-chip-btn,
+.notingen-app .ntg-view-tab,
+.notingen-app .ntg-segment {
+  font-family: var(--ntg-font-sans);
 }
 
 .notingen-dark {
   color-scheme: dark;
+  background:
+    radial-gradient(1100px 520px at 8% -12%, oklch(34% 0.05 195 / 0.38), transparent 58%),
+    radial-gradient(820px 460px at 100% 0%, oklch(26% 0.035 240 / 0.42), transparent 52%),
+    linear-gradient(180deg, oklch(17% 0.02 250), oklch(14.5% 0.018 250));
+  color: var(--ntg-ink);
+}
+
+.ntg-brand {
+  font-family: var(--ntg-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.ntg-brand-word {
+  font-family: var(--ntg-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ntg-nav-brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+.ntg-page-title {
+  font-family: var(--ntg-font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.ntg-page-title.is-compact {
+  font-size: 1.15rem;
+}
+
+.ntg-page-title.is-hero {
+  font-size: clamp(1.45rem, 4.5vw, 1.75rem);
+}
+
+.ntg-kicker {
+  font-family: var(--ntg-font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+.ntg-hero-metric {
+  font-family: var(--ntg-font-display);
+  font-size: clamp(2.55rem, 8vw, 3.35rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  animation: ntg-metric-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ntg-customer-chip {
+  min-width: 7.5rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 80%, transparent);
+  padding: 0.65rem 0.85rem;
+}
+
+.ntg-composer {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 70%, transparent);
+  padding: 0.85rem;
+}
+
+.ntg-composer-input,
+.ntg-month-input {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  background: color-mix(in oklab, black 25%, transparent);
+  padding: 0 0.85rem;
+  color: inherit;
+}
+
+.ntg-text-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ntg-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 2.5rem;
+  padding: 0 0.15rem;
+  text-decoration: none;
+}
+
+.ntg-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.ntg-banner-quiet {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .ntg-icon-btn {
@@ -774,10 +982,11 @@ body {
   min-width: 0;
   border: 0;
   background: transparent;
-  font-size: clamp(1.65rem, 5vw, 2.1rem);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-family: var(--ntg-font-display);
+  font-size: clamp(1.7rem, 5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
   outline: none;
 }
 
@@ -845,10 +1054,14 @@ body {
   margin: 0 0 0.75rem;
   break-inside: avoid;
   border-radius: var(--ntg-radius);
-  background: var(--color-base-100);
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 8%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 88%, transparent);
   box-shadow: var(--ntg-shadow);
   overflow: hidden;
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
 }
 
 .ntg-pin-card:active {
@@ -927,28 +1140,42 @@ body {
 
 .ntg-view-tab {
   flex: 0 0 auto;
-  min-height: 2.75rem;
-  padding: 0 0.9rem;
+  min-height: 2.65rem;
+  padding: 0 0.95rem;
   border-radius: 999px;
-  border: 0;
-  background: var(--color-base-200);
-  font-size: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 10%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 55%, transparent);
+  font-size: 0.84rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 .ntg-view-tab.is-active {
   background: var(--color-primary);
+  border-color: transparent;
   color: var(--color-primary-content);
 }
 
 .ntg-search {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ntg-search-input,
+input.ntg-search {
   width: 100%;
   min-height: 2.75rem;
   border-radius: 999px;
-  border: 1px solid var(--color-base-300);
-  background: var(--color-base-100);
+  border: 1px solid color-mix(in oklab, var(--ntg-ink, var(--color-base-content)) 14%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface, var(--color-base-100)) 80%, transparent);
   padding: 0 1rem;
   outline: none;
+  color: inherit;
 }
 
 .ntg-sheet-backdrop {
@@ -1018,6 +1245,50 @@ body {
   }
 }
 
+@keyframes ntg-metric-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45rem) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ntg-shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notingen-app #notingen-header,
+.notingen-app #desktop-nav {
+  animation: ntg-shell-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntg-hero-metric,
+  .notingen-app #notingen-header,
+  .notingen-app #desktop-nav,
+  .ntg-sheet,
+  .ntg-sheet-backdrop,
+  .ntg-skeleton {
+    animation: none !important;
+  }
+
+  .notingen-app .mobile-tab,
+  .ntg-pin-card,
+  .ntg-icon-btn {
+    transition: none !important;
+  }
+}
+
 .ntg-skeleton {
   border-radius: var(--ntg-radius);
   background: linear-gradient(
@@ -1046,12 +1317,21 @@ body {
 }
 
 .note-editor-prose h1 {
-  font-size: 1.85rem;
-  letter-spacing: -0.02em;
+  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.note-editor-prose h2 {
+  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 .note-editor-prose p {
-  line-height: 1.65;
+  line-height: 1.7;
+  letter-spacing: -0.01em;
 }
 
 /* —— Messaging upgrade —— */

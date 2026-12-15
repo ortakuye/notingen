@@ -1,0 +1,26 @@
+{
+  "version": "2026.12.15-editor-markdown",
+  "title": "Not editörü: Yazı / Kaynak",
+  "released_at": "2026-12-15T21:00:00Z",
+  "summary": "TipTap Yazı görünümü ve Markdown Kaynak sekmesi.",
+  "steps": [
+    {
+      "id": "open-note",
+      "title": "Not aç",
+      "what": "Yeni not veya mevcut notu açın; Yazı ve Kaynak sekmeleri görünür.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-modes",
+      "expect": "editor-mode-visual + editor-mode-source",
+      "safe_note": "FAB ile yeni not açabilirsiniz."
+    },
+    {
+      "id": "source-edit",
+      "title": "Kaynak Markdown",
+      "what": "Kaynak'a geçin; ham Markdown yazın (örn. # Başlık). Yazı'ya dönünce biçimli görünür; otomatik kayıt çalışır.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-shell",
+      "expect": "data-editor-source",
+      "safe_note": "Kaynak monospace metin alanıdır."
+    }
+  ]
+}

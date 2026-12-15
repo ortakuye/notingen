@@ -17,18 +17,22 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     {:ok, view, _} = live(conn, "/admin/notingen")
 
     assert has_element?(view, "#mobile-tabbar")
-    assert has_element?(view, "#tab-feed")
-    assert has_element?(view, "#tab-messages")
+    assert has_element?(view, "#tab-work")
+    assert has_element?(view, "#tab-passwords")
     assert has_element?(view, "#tab-notingen")
     assert has_element?(view, "#tab-approvals")
+    assert has_element?(view, "#desktop-nav-work")
     assert has_element?(view, "#desktop-nav-notingen")
+    assert has_element?(view, "#desktop-nav-passwords")
+    assert has_element?(view, "#more-messages")
     assert has_element?(view, "#more-shopping")
+    assert has_element?(view, "#more-feed")
     assert has_element?(view, "#view-todos")
-    assert has_element?(view, "#more-passwords")
     assert has_element?(view, "#more-match")
     assert has_element?(view, "#quick-switcher")
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
+    assert has_element?(view, "#apk-download-card")
 
     assert has_element?(view, "#simple-notes.ntg-masonry") ||
              has_element?(view, "#simple-notes")
@@ -37,13 +41,18 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     path = assert_patch(view)
     assert path =~ ~r|/admin/notingen/n/\d+|
     assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-editor-modes")
+    assert has_element?(view, "#editor-mode-visual")
+    assert has_element?(view, "#editor-mode-source")
     assert has_element?(view, "#note-editor-toolbar")
     assert has_element?(view, "#slash-menu")
+    assert has_element?(view, "[data-editor-source]")
     assert has_element?(view, "#note-share-box")
     assert has_element?(view, "#note-visibility", "private")
     assert has_element?(view, "#open-share-sheet")
     note = hd(Hub.list(admin.id, "note", "", ""))
     refute has_element?(view, "#delete-note-#{note.id}")
+    assert has_element?(view, "#note-editor-source-#{note.id}")
 
     render_hook(view, "autosave_note", %{
       "body" => "# Alışveriş\n\n- süt",

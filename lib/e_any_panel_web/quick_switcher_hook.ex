@@ -11,20 +11,18 @@ defmodule EAnyPanelWeb.QuickSwitcherHook do
 
     items =
       [
+        %{label: "Bugün", href: ~p"/admin/notingen/isler"},
         %{label: "Notlar", href: ~p"/admin/notingen"},
+        %{label: "Şifreler", href: ~p"/admin/passwords"},
+        %{label: "Onaylar", href: ~p"/admin/approvals"},
+        %{label: "Mesajlar", href: ~p"/admin/messages"},
         %{label: "Yapılacaklar", href: ~p"/admin/notingen?view=todos"},
         %{label: "Alışveriş", href: ~p"/admin/notingen?view=shopping"},
         %{label: "Bağlantılar", href: ~p"/admin/notingen?view=links"},
         %{label: "Fiyatlar", href: ~p"/admin/notingen?view=prices"},
-        %{label: "Mesajlar", href: ~p"/admin/messages"},
         %{label: "Akış", href: ~p"/admin/feed"},
-        %{label: "Onaylar", href: ~p"/admin/approvals"},
         %{label: "Eşleşme", href: ~p"/admin/match"},
-        %{label: "Şifreler", href: ~p"/admin/passwords"},
         %{label: "NOTINGEN", href: ~p"/admin/notingen"},
-        %{label: "Alışveriş", href: ~p"/admin/notingen?view=shopping"},
-        %{label: "Yapılacaklar", href: ~p"/admin/notingen?view=todos"},
-        %{label: "Fiyatlar", href: ~p"/admin/notingen?view=prices"},
         %{label: "Ops panel", href: ~p"/admin/dashboard"}
       ]
       |> Enum.filter(fn item -> q == "" or String.contains?(String.downcase(item.label), q) end)

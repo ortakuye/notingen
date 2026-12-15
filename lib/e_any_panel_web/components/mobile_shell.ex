@@ -46,13 +46,11 @@ defmodule EAnyPanelWeb.MobileShell do
             ]}
           >
             <div class="min-w-0 flex-1">
-              <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-primary">
-                NOTINGEN
-              </p>
+              <p class="ntg-brand text-primary">NOTINGEN</p>
               <h1 class={[
-                "truncate font-semibold tracking-tight",
-                @compact_header && "text-lg",
-                !@compact_header && "text-2xl"
+                "ntg-page-title truncate",
+                @compact_header && "is-compact",
+                !@compact_header && "is-hero"
               ]}>
                 {@title}
               </h1>
@@ -117,9 +115,9 @@ defmodule EAnyPanelWeb.MobileShell do
       class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
       aria-label="Sol menü"
     >
-      <.link navigate={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
+      <.link navigate={~p"/admin/notingen"} class="ntg-nav-brand mb-5 flex items-center gap-2.5">
         <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
-        <span class="font-bold">NOTINGEN</span>
+        <span class="ntg-brand-word">NOTINGEN</span>
       </.link>
       <nav class="flex flex-1 flex-col gap-3">
         <div :for={{group, items} <- desktop_groups()}>
@@ -216,21 +214,22 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp tabs do
     [
-      {"feed", ~p"/admin/feed", "Akış", "hero-rss"},
-      {"messages", ~p"/admin/messages", "Mesajlar", "hero-chat-bubble-left-right"},
+      {"work", ~p"/admin/notingen/isler", "Bugün", "hero-clock"},
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
+      {"passwords", ~p"/admin/passwords", "Şifreler", "hero-key"},
       {"approvals", ~p"/admin/approvals", "Onaylar", "hero-shield-check"}
     ]
   end
 
   defp more_links do
     [
-      {"passwords", ~p"/admin/passwords", "Şifreler"},
+      {"messages", ~p"/admin/messages", "Mesajlar"},
       {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
       {"todos", ~p"/admin/notingen?view=todos", "Yapılacaklar"},
       {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
       {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
       {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"},
+      {"feed", ~p"/admin/feed", "Akış"},
       {"match", ~p"/admin/match", "Eşleşme"},
       {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
       {"apk", ~p"/admin/notingen/indir", "Android indir"},
@@ -246,10 +245,10 @@ defmodule EAnyPanelWeb.MobileShell do
     [
       {"NOTINGEN",
        [
+         {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"messages", ~p"/admin/messages", "Mesajlar"},
-         {"feed", ~p"/admin/feed", "Akış"}
+         {"passwords", ~p"/admin/passwords", "Şifreler"},
+         {"approvals", ~p"/admin/approvals", "Onaylar"}
        ]},
       {"Daha", more_links()}
     ]

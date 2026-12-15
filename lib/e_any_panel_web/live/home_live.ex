@@ -645,6 +645,34 @@ defmodule EAnyPanelWeb.HomeLive do
 
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div
+              id="note-editor-modes"
+              data-editor-modes
+              class="note-editor-modes"
+              role="tablist"
+              aria-label="Editör görünümü"
+            >
+              <button
+                id="editor-mode-visual"
+                type="button"
+                role="tab"
+                data-mode="visual"
+                class="mode-btn is-active"
+                aria-selected="true"
+              >
+                Yazı
+              </button>
+              <button
+                id="editor-mode-source"
+                type="button"
+                role="tab"
+                data-mode="source"
+                class="mode-btn"
+                aria-selected="false"
+              >
+                Kaynak
+              </button>
+            </div>
+            <div
               id="note-editor-toolbar"
               data-editor-toolbar
               class="note-editor-toolbar"
@@ -683,6 +711,17 @@ defmodule EAnyPanelWeb.HomeLive do
               class="note-editor-host"
             >
             </div>
+            <textarea
+              id={"note-editor-source-#{@note.id}"}
+              data-editor-source
+              class="note-editor-source"
+              hidden
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="Markdown kaynağı"
+              placeholder="# Başlık\n\nMarkdown yazın…"
+            ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
 
@@ -826,37 +865,46 @@ defmodule EAnyPanelWeb.HomeLive do
           </div>
         </div>
       <% else %>
-        <section id="notes-home" class="grid min-w-0 gap-4 overflow-x-hidden">
+        <section id="notes-home" class="grid min-w-0 gap-3 overflow-x-hidden">
+          <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
+            <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
+              <input
+                type="search"
+                name="q"
+                value={@query}
+                phx-debounce="250"
+                class="ntg-search-input"
+                placeholder="Notlarda ara"
+                aria-label="Notlarda ara"
+              />
+            </form>
+            <.link
+              id="apk-download-card"
+              navigate={~p"/admin/notingen/indir"}
+              class="ntg-quiet-link shrink-0"
+            >
+              <span id="apk-download-card-btn">APK</span>
+            </.link>
+          </div>
+
           <div
             :if={@wizard_banner}
             id="wizard-banner"
-            class="ntg-banner"
+            class="ntg-banner ntg-banner-quiet"
           >
-            <p class="text-sm font-semibold text-primary">Yenilikleri dene</p>
-            <p class="mt-1 text-sm opacity-80">
-              {@wizard_banner.title} · {@wizard_banner.remaining}/{@wizard_banner.total} kaldı
-            </p>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold">{@wizard_banner.title}</p>
+              <p class="text-xs opacity-70">
+                {@wizard_banner.remaining}/{@wizard_banner.total} adım kaldı
+              </p>
+            </div>
             <a
               id="wizard-banner-start"
               href={@wizard_banner.href}
-              class="btn btn-primary btn-sm mt-3 min-h-11"
+              class="ntg-text-btn shrink-0"
             >
-              Başla
+              Dene
             </a>
-          </div>
-
-          <div id="apk-download-card" class="ntg-list-card">
-            <p class="text-sm font-semibold text-primary">Android uygulaması</p>
-            <p class="mt-1 text-sm opacity-80">
-              Telefona kurmak için APK’yı panel üzerinden indirin (giriş gerekir).
-            </p>
-            <.link
-              id="apk-download-card-btn"
-              navigate={~p"/admin/notingen/indir"}
-              class="btn btn-outline mt-3 min-h-11 w-full sm:w-auto"
-            >
-              Android uygulamasını indir
-            </.link>
           </div>
 
           <div
@@ -891,17 +939,6 @@ defmodule EAnyPanelWeb.HomeLive do
               {tpl.title}
             </button>
           </div>
-
-          <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search" class="min-w-0">
-            <input
-              name="q"
-              value={@query}
-              phx-debounce="250"
-              class="ntg-search"
-              placeholder="Notlarda ara"
-              aria-label="Notlarda ara"
-            />
-          </.form>
 
           <section :if={@view != "all"} id="view-blocks" class="min-w-0">
             <form
