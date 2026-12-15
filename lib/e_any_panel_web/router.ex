@@ -89,6 +89,8 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/dosyalar", NotesFilesLive, :index
+      live "/admin/notingen/takvim", CalendarLive, :index
       live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index

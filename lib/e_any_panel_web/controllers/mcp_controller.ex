@@ -13,8 +13,9 @@ defmodule EAnyPanelWeb.MCPController do
 
   use EAnyPanelWeb, :controller
 
-  alias EAnyPanel.{Cards, Content, Providers}
+  alias EAnyPanel.{Cards, Content, Notes, Providers}
   alias EAnyPanel.Cards.Capability
+  alias EAnyPanel.Notes.Dox
   alias EAnyPanel.Audit
 
   @latest_protocol_version "2025-11-25"
@@ -27,7 +28,13 @@ defmodule EAnyPanelWeb.MCPController do
 
   @tools ~w(
     card_create card_read card_update card_delete card_search
-    note_save bookmark_save task_create task_complete reminder_create
+    note_save note_create note_read note_update note_append note_search note_move note_history
+    note_set_dates note_complete note_reopen
+    folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start
+    dox_read dox_index dox_validate
+    calendar_list calendar_events calendar_event_create calendar_sync
+    overdue_list completed_list today_summary weekly_summary monthly_summary
+    bookmark_save task_create task_complete reminder_create
     memory_save memory_recall vault_request vault_status provider_list capability_list
   )
 
@@ -232,6 +239,347 @@ defmodule EAnyPanelWeb.MCPController do
   defp dispatch(user_id, "note_save", args, meta),
     do: Providers.dispatch(user_id, "note", :save, args, meta)
 
+  defp dispatch(user_id, "note_create", args, meta) do
+    targets = args["storage_targets"] || ["server"]
+
+    case Notes.create_note(user_id, %{
+           "title" => args["title"] || "Not",
+           "body" => args["body"] || "",
+           "folder_path" => args["folder_path"] || args["folder"] || "",
+           "filename" => args["filename"],
+           "storage_targets" => targets,
+           "github_owner" => args["github_owner"],
+           "github_repo" => args["github_repo"],
+           "github_path" => args["github_path"]
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_create", "md_note", note.id, meta, %{
+          targets: note.storage_targets
+        })
+
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_read", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        {:ok, Map.put(Notes.public_note(note), :body, Notes.readable_body(note))}
+    end
+  end
+
+  defp dispatch(user_id, "note_update", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.save_note(user_id, id, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_update", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_append", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.get_note(user_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        body = (Notes.readable_body(note) || "") <> "\n" <> (args["text"] || args["body"] || "")
+
+        case Notes.save_note(user_id, note.id, %{"body" => body}) do
+          {:ok, updated} ->
+            Audit.log(user_id, "note_append", "md_note", updated.id, meta, %{})
+            {:ok, Notes.public_note(updated)}
+
+          error ->
+            error
+        end
+    end
+  end
+
+  defp dispatch(user_id, "note_search", args, _meta) do
+    q = args["query"] || args["q"] || ""
+    {:ok, Enum.map(Notes.list_notes(user_id, q: q), &Notes.public_note/1)}
+  end
+
+  defp dispatch(user_id, "note_move", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.save_note(user_id, id, %{
+           "folder_path" => args["folder_path"] || args["folder"] || "",
+           "filename" => args["filename"],
+           "body" =>
+             case Notes.get_note(user_id, id) do
+               nil -> ""
+               n -> Notes.readable_body(n) || ""
+             end
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_move", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_history", args, _meta) do
+    id = args["id"] || args["note_uid"]
+
+    revs =
+      Notes.history(user_id, id)
+      |> Enum.map(fn r ->
+        %{
+          revision: r.revision,
+          parent_revision: r.parent_revision,
+          content_hash: r.content_hash,
+          source: r.source
+        }
+      end)
+
+    {:ok, %{items: revs}}
+  end
+
+  defp dispatch(user_id, "folder_list", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    {:ok, Enum.map(Notes.list_notes(user_id, folder: folder), &Notes.public_note/1)}
+  end
+
+  defp dispatch(user_id, "folder_create", args, meta) do
+    folder = args["folder"] || args["folder_path"] || args["name"] || ""
+
+    case Dox.ensure_agents(user_id, folder, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "folder_create", "md_note", note.id, meta, %{folder: folder})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "markdown_open", args, _meta),
+    do: dispatch(user_id, "note_read", args, %{})
+
+  defp dispatch(user_id, "markdown_save", args, meta),
+    do: dispatch(user_id, "note_update", args, meta)
+
+  defp dispatch(user_id, "storage_list", _args, _meta) do
+    settings = Notes.get_settings(user_id)
+
+    {:ok,
+     %{
+       targets: EAnyPanel.Notes.Storage.first_class(),
+       later: EAnyPanel.Notes.Storage.later(),
+       settings: EAnyPanel.Notes.StorageSettings.public_map(settings)
+     }}
+  end
+
+  defp dispatch(user_id, "sync_status", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        {:ok,
+         Map.take(Notes.public_note(note), [
+           :note_uid,
+           :sync_status,
+           :storage_targets,
+           :last_synced_at,
+           :revision
+         ])}
+    end
+  end
+
+  defp dispatch(user_id, "sync_start", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.sync_note(user_id, id) do
+      {:ok, note} ->
+        _ = Notes.process_pending_jobs(user_id)
+        Audit.log(user_id, "sync_start", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "dox_read", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    chain = Dox.chain(user_id, folder)
+
+    {:ok,
+     %{
+       folder: folder,
+       agents:
+         Enum.map(chain, fn n ->
+           %{
+             title: n.title,
+             folder_path: n.folder_path,
+             body: Notes.readable_body(n),
+             open_url: Notes.open_url(n)
+           }
+         end)
+     }}
+  end
+
+  defp dispatch(user_id, "dox_index", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    {:ok, %{folder: folder, child_index: Dox.index_children(user_id, folder)}}
+  end
+
+  defp dispatch(user_id, "dox_validate", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil -> {:error, :not_found}
+      note -> {:ok, Dox.validate_links(user_id, note)}
+    end
+  end
+
+  defp dispatch(user_id, "note_set_dates", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.set_dates(user_id, id, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_set_dates", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_complete", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.complete_note(user_id, id) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_complete", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_reopen", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.reopen_note(user_id, id) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_reopen", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(_user_id, "calendar_list", _args, _meta) do
+    {:ok, %{providers: EAnyPanel.Notes.CalendarProvider.providers()}}
+  end
+
+  defp dispatch(user_id, "calendar_events", args, _meta) do
+    kinds = args["date_kinds"] || ["document_date", "due_at"]
+    events = Notes.calendar_events(user_id, date_kinds: kinds)
+    {:ok, %{items: events}}
+  end
+
+  defp dispatch(user_id, "calendar_event_create", args, meta) do
+    # Creates a note with document_date (single auto date); optional due_at.
+    case Notes.create_note(user_id, %{
+           "title" => args["title"] || "Takvim notu",
+           "body" => args["body"] || "",
+           "document_date" => args["document_date"],
+           "due_at" => args["due_at"],
+           "storage_targets" => args["storage_targets"] || ["server"]
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "calendar_event_create", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "calendar_sync", args, _meta) do
+    # OAuth providers not live yet; ICS export of current window.
+    kinds = args["date_kinds"] || ["due_at", "document_date"]
+    events = Notes.calendar_events(user_id, date_kinds: kinds)
+    ics = EAnyPanel.Notes.Ics.export_occurrences(events)
+    {:ok, %{status: "ics_export", providers_live: false, ics: ics, count: length(events)}}
+  end
+
+  defp dispatch(user_id, "overdue_list", _args, _meta) do
+    {:ok, %{items: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)}}
+  end
+
+  defp dispatch(user_id, "completed_list", _args, _meta) do
+    {:ok, %{items: Enum.map(Notes.completed_list(user_id), &Notes.public_note/1)}}
+  end
+
+  defp dispatch(user_id, "today_summary", _args, _meta) do
+    {:ok, Notes.today_summary(user_id)}
+  end
+
+  defp dispatch(user_id, "weekly_summary", _args, _meta) do
+    today = EAnyPanel.LocalTime.today()
+    from = Date.beginning_of_week(today, :monday)
+    to = Date.add(from, 7)
+
+    from_dt =
+      DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    to_dt =
+      DateTime.new!(to, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    {:ok,
+     %{
+       from: from,
+       to: Date.add(to, -1),
+       completed:
+         Enum.map(Notes.completed_list(user_id, from: from_dt, to: to_dt), &Notes.public_note/1),
+       overdue: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)
+     }}
+  end
+
+  defp dispatch(user_id, "monthly_summary", _args, _meta) do
+    today = EAnyPanel.LocalTime.today()
+    from = Date.beginning_of_month(today)
+    to = Date.end_of_month(today) |> Date.add(1)
+
+    from_dt =
+      DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    to_dt =
+      DateTime.new!(to, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    {:ok,
+     %{
+       month: String.slice(Date.to_iso8601(today), 0, 7),
+       completed:
+         Enum.map(Notes.completed_list(user_id, from: from_dt, to: to_dt), &Notes.public_note/1),
+       overdue: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)
+     }}
+  end
+
   defp dispatch(user_id, "bookmark_save", args, meta),
     do: Providers.dispatch(user_id, "bookmark", :save, args, meta)
 
@@ -327,6 +675,17 @@ defmodule EAnyPanelWeb.MCPController do
           "write" in scopes ->
         true
 
+      String.starts_with?(method, "note_") and "write" in scopes ->
+        true
+
+      method in ~w(folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start dox_read dox_index dox_validate note_set_dates note_complete note_reopen calendar_event_create calendar_sync) and
+          "write" in scopes ->
+        true
+
+      method in ~w(folder_list storage_list sync_status dox_read dox_index dox_validate note_search note_read note_history calendar_list calendar_events overdue_list completed_list today_summary weekly_summary monthly_summary) and
+          ("cards" in scopes or "write" in scopes) ->
+        true
+
       method in ~w(provider_list capability_list) ->
         true
 
@@ -388,6 +747,69 @@ defmodule EAnyPanelWeb.MCPController do
       },
       required: ["title"]
     }
+  end
+
+  defp tool_schema("note_create") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"},
+        folder_path: %{type: "string"},
+        filename: %{type: "string"},
+        storage_targets: %{
+          type: "array",
+          items: %{type: "string"},
+          description: "desktop | mobile | server | github"
+        },
+        github_owner: %{type: "string"},
+        github_repo: %{type: "string"},
+        github_path: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema(name)
+       when name in ~w(note_read note_update note_append note_move note_history sync_status sync_start dox_validate markdown_open markdown_save) do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        note_uid: %{type: "string"},
+        body: %{type: "string"},
+        text: %{type: "string"},
+        folder_path: %{type: "string"},
+        filename: %{type: "string"},
+        storage_targets: %{type: "array", items: %{type: "string"}}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("note_search") do
+    %{
+      type: "object",
+      properties: %{query: %{type: "string"}},
+      required: []
+    }
+  end
+
+  defp tool_schema(name) when name in ~w(folder_list folder_create dox_read dox_index) do
+    %{
+      type: "object",
+      properties: %{
+        folder: %{type: "string"},
+        folder_path: %{type: "string"},
+        name: %{type: "string"},
+        purpose: %{type: "string"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("storage_list") do
+    %{type: "object", properties: %{}, required: []}
   end
 
   defp tool_schema("card_search") do

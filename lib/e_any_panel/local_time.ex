@@ -61,6 +61,15 @@ defmodule EAnyPanel.LocalTime do
     |> DateTime.to_date()
   end
 
+  @doc "Calendar date of a UTC DateTime in İstanbul."
+  def today_for_dt(%DateTime{} = dt) do
+    dt
+    |> DateTime.add(@offset_seconds, :second)
+    |> DateTime.to_date()
+  end
+
+  def today_for_dt(_), do: nil
+
   def current_month do
     today() |> Date.to_iso8601() |> String.slice(0, 7)
   end

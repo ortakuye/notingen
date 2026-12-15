@@ -1,0 +1,42 @@
+{
+  "version": "2026.12.16-md-storage-calendar",
+  "title": "Markdown depolama + takvim tarihleri",
+  "steps": [
+    {
+      "id": "files-open",
+      "title": "Dosyalar ekranı",
+      "path": "/admin/notingen/dosyalar",
+      "expect": "Dosyalar başlığı ve yeni not formu görünür"
+    },
+    {
+      "id": "single-date",
+      "title": "Tek otomatik tarih",
+      "path": "/admin/notingen/dosyalar",
+      "expect": "Yeni notta belge tarihi bugün; vade ve gerçekleşme boş"
+    },
+    {
+      "id": "github-target",
+      "title": "GitHub hedefi",
+      "path": "/admin/notingen/dosyalar",
+      "expect": "Depolama ayarlarında GitHub owner/repo/token alanları; hedef olarak GitHub seçilebilir"
+    },
+    {
+      "id": "no-server-body",
+      "title": "Sunucusuz kayıt",
+      "path": "/admin/notingen/dosyalar",
+      "expect": "Sunucu hedefi kapalıyken gövde sunucuya yazılmaz uyarısı"
+    },
+    {
+      "id": "calendar",
+      "title": "Takvim",
+      "path": "/admin/notingen/takvim",
+      "expect": "Belge/vade tür filtreleri; ay görünümü"
+    },
+    {
+      "id": "existing-notes",
+      "title": "Eski notlar",
+      "path": "/admin/notingen",
+      "expect": "Mevcut hub notları ve Bugün ekranı çalışır"
+    }
+  ]
+}
