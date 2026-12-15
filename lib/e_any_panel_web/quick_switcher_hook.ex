@@ -13,6 +13,7 @@ defmodule EAnyPanelWeb.QuickSwitcherHook do
       [
         %{label: "Bugün", href: ~p"/admin/notingen/isler"},
         %{label: "Notlar", href: ~p"/admin/notingen"},
+        %{label: "Dosyalar", href: ~p"/admin/notingen/dosyalar"},
         %{label: "Şifreler", href: ~p"/admin/passwords"},
         %{label: "Onaylar", href: ~p"/admin/approvals"},
         %{label: "Mesajlar", href: ~p"/admin/messages"},

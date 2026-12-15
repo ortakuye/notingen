@@ -123,6 +123,7 @@ const NoteEditor = {
     this.bindToolbar()
     this.bindModes()
     this.bindSource()
+    this.bindPasteImage()
     this.syncToolbar()
     this.applyModeUi()
 
@@ -187,14 +188,14 @@ const NoteEditor = {
   },
 
   setMode(mode) {
-    if (mode !== "visual" && mode !== "source") return
+    if (mode !== "visual" && mode !== "source" && mode !== "preview") return
     if (mode === this.mode) return
 
+    const md = this.currentMarkdown()
+
     if (mode === "source") {
-      const md = this.editor ? htmlToMarkdown(this.editor.getHTML()) : this.source?.value || ""
       if (this.source) {
         this.source.value = md
-        this.source.hidden = false
         this.source.focus()
       }
       this.hideSlash()
@@ -203,12 +204,19 @@ const NoteEditor = {
       return
     }
 
-    const md = this.source ? this.source.value || "" : ""
+    if (mode === "preview") {
+      this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
+      if (this.preview) this.preview.innerHTML = markdownToHtml(md)
+      this.hideSlash()
+      this.mode = "preview"
+      this.applyModeUi()
+      return
+    }
+
     if (this.editor) {
       this.editor.commands.setContent(markdownToHtml(md), false)
       this.editor.commands.focus("end")
     }
-    if (this.source) this.source.hidden = true
     this.mode = "visual"
     this.applyModeUi()
     this.scheduleSaveMarkdown(md)
@@ -216,6 +224,7 @@ const NoteEditor = {
 
   applyModeUi() {
     if (this.wrap) this.wrap.dataset.mode = this.mode
+    this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
     if (this.modes) {
       this.modes.querySelectorAll("[data-mode]").forEach((btn) => {
         const on = btn.dataset.mode === this.mode
@@ -223,9 +232,10 @@ const NoteEditor = {
         btn.setAttribute("aria-selected", on ? "true" : "false")
       })
     }
-    if (this.toolbar) this.toolbar.hidden = this.mode === "source"
-    if (this.el) this.el.hidden = this.mode === "source"
+    if (this.toolbar) this.toolbar.hidden = this.mode !== "visual"
+    if (this.el) this.el.hidden = this.mode !== "visual"
     if (this.source) this.source.hidden = this.mode !== "source"
+    if (this.preview) this.preview.hidden = this.mode !== "preview"
   },
 
   bindToolbar() {
@@ -316,7 +326,28 @@ const NoteEditor = {
     } catch (_err) {
       /* ignore */
     }
+    const hidden = document.getElementById("md-note-body-hidden")
+    if (hidden) hidden.value = markdown
     this.pushEvent("autosave_note", {body: markdown, title})
+  },
+
+  bindPasteImage() {
+    this.el.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items
+      if (!items || !this.editor) return
+      for (const item of items) {
+        if (!item.type.startsWith("image/")) continue
+        e.preventDefault()
+        const file = item.getAsFile()
+        if (!file) return
+        const reader = new FileReader()
+        reader.onload = () => {
+          this.editor.chain().focus().setImage({src: reader.result}).run()
+        }
+        reader.readAsDataURL(file)
+        return
+      }
+    })
   },
 
   maybeOpenSlash(editor) {

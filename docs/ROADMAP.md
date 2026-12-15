@@ -19,6 +19,16 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 
 ## Now (şimdi — sırayla, PR başına bir madde)
 
+### N6 — Markdown çoklu depolama + GitHub + takvim tarihleri (WIP)
+- **Goal:** MdNotes; hedefler desktop/mobile/server/github; girişte tek tarih (belge); takvim ekranı; ICS; DOX/MCP.
+- **Acceptance:** `/admin/notingen/dosyalar`, `/admin/notingen/takvim`; sunucu kapalıysa gövde yok; GitHub Contents API; deneme sihirbazı.
+- **Later in N6:** Google/Outlook OAuth canlı, sürükle-bırak, P2P sync.
+- **ADR:** `docs/adr/004-note-storage-markdown.md`, `docs/adr/005-calendar-date-management.md`
+
+---
+
+## Now (önceki maddeler)
+
 ### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası) ✅
 - **Done:** PR #16 canlı (`notingen-vault-polish-20261211`).
 

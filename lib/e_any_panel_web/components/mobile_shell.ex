@@ -247,6 +247,8 @@ defmodule EAnyPanelWeb.MobileShell do
        [
          {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
+         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
+         {"calendar", ~p"/admin/notingen/takvim", "Takvim"},
          {"passwords", ~p"/admin/passwords", "Şifreler"},
          {"approvals", ~p"/admin/approvals", "Onaylar"}
        ]},
