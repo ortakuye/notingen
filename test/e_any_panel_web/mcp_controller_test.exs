@@ -238,4 +238,114 @@ defmodule EAnyPanelWeb.MCPControllerTest do
 
     assert json_response(conn, 400)["error"]["message"] =~ "scope"
   end
+
+  test "write scope allows task_create and task_complete", %{conn: conn, raw: raw} do
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 10,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "task_create",
+          "arguments" => %{"text" => "MCP görev"}
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["isError"] == false
+    id = body["result"]["structuredContent"]["id"]
+    assert is_integer(id)
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 11,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "task_complete",
+          "arguments" => %{"id" => id}
+        }
+      })
+
+    done = json_response(conn, 200)
+    assert done["result"]["structuredContent"]["checked"] == true
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 12,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "task_complete",
+          "arguments" => %{"id" => id}
+        }
+      })
+
+    again = json_response(conn, 200)
+    assert again["result"]["structuredContent"]["checked"] == true
+  end
+
+  test "reminder_create writes a single reminder via task dual-write", %{
+    conn: conn,
+    raw: raw,
+    user: user
+  } do
+    due =
+      DateTime.utc_now()
+      |> DateTime.add(7200, :second)
+      |> DateTime.truncate(:second)
+      |> DateTime.to_iso8601()
+
+    before = length(EAnyPanel.Reminders.list_open(user.id))
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 13,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "reminder_create",
+          "arguments" => %{"title" => "Tek hatırlatıcı", "due_at" => due}
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["isError"] == false
+    assert is_integer(body["result"]["structuredContent"]["block_id"])
+    assert length(EAnyPanel.Reminders.list_open(user.id)) == before + 1
+  end
+
+  test "card_search finds link bookmarks as well as notes", %{conn: conn, raw: raw, user: user} do
+    assert {:ok, _} =
+             EAnyPanel.Hub.save(user.id, nil, %{
+               "kind" => "link",
+               "title" => "Köksan VPN portal",
+               "url" => "https://vpn.example/koksan",
+               "tags" => "vpn"
+             })
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 14,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "card_search",
+          "arguments" => %{"query" => "VPN"}
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert inspect(body["result"]["structuredContent"]["items"]) =~ "Köksan VPN"
+  end
 end

@@ -5,7 +5,7 @@ defmodule EAnyPanel.Content do
   """
 
   import Ecto.Query
-  alias EAnyPanel.{Hub, HubEntry, Repo}
+  alias EAnyPanel.{Hub, HubEntry, LocalTime, Repo}
   alias EAnyPanel.Content.{Block, Registry, Template}
   alias EAnyPanel.Content.Templates
 
@@ -15,7 +15,7 @@ defmodule EAnyPanel.Content do
     "shopping" => %{label: "Alışveriş", types: ["checklist_item"]},
     "links" => %{label: "Bağlantılar", types: ["link"]},
     "prices" => %{label: "Fiyatlar", types: ["price_watch"]},
-    "due" => %{label: "Bugün", types: ["todo"]}
+    "due" => %{label: "Vadesi bugün", types: ["todo"]}
   }
 
   def views, do: @views
@@ -63,11 +63,17 @@ defmodule EAnyPanel.Content do
 
     q =
       if due_only? do
-        start = DateTime.utc_now() |> DateTime.to_date() |> DateTime.new!(~T[00:00:00], "Etc/UTC")
-        stop = DateTime.add(start, 86_400, :second)
+        # Istanbul calendar day (UTC+3), not UTC midnight — matches ActivitiesLive.
+        day = LocalTime.today()
+
+        start_utc =
+          DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
+          |> DateTime.add(-LocalTime.offset_seconds(), :second)
+
+        stop_utc = DateTime.add(start_utc, 86_400, :second)
 
         from b in q,
-          where: not is_nil(b.due_at) and b.due_at >= ^start and b.due_at < ^stop
+          where: not is_nil(b.due_at) and b.due_at >= ^start_utc and b.due_at < ^stop_utc
       else
         q
       end
@@ -169,8 +175,22 @@ defmodule EAnyPanel.Content do
   def toggle_block(user_id, id) do
     block = get_block!(user_id, id)
     checked? = !block.checked
+    apply_checked(user_id, block, checked?)
+  end
 
-    result = update_block(user_id, id, %{"checked" => checked?})
+  @doc "Mark a todo complete without toggling (MCP/task_complete)."
+  def complete_block(user_id, id) do
+    block = get_block!(user_id, id)
+
+    if block.checked do
+      {:ok, block}
+    else
+      apply_checked(user_id, block, true)
+    end
+  end
+
+  defp apply_checked(user_id, block, checked?) do
+    result = update_block(user_id, block.id, %{"checked" => checked?})
 
     _ =
       cond do

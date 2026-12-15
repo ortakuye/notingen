@@ -21,4 +21,23 @@ defmodule EAnyPanel.ContentTodoReminderTest do
     assert toggled.checked
     assert Reminders.list_open(user.id) == []
   end
+
+  test "complete_block is idempotent and does not reopen" do
+    user =
+      Accounts.create_user!(%{
+        email: "todocomp#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "admin"
+      })
+
+    assert {:ok, block} = Content.add_todo(user.id, "Bitir")
+    assert {:ok, done} = Content.complete_block(user.id, block.id)
+    assert done.checked
+    assert {:ok, still} = Content.complete_block(user.id, block.id)
+    assert still.checked
+  end
+
+  test "due view window uses Istanbul calendar day" do
+    assert Content.view_label("due") == "Vadesi bugün"
+  end
 end

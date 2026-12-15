@@ -13,7 +13,8 @@ Amac: ChatGPT masaustu Eklentiler → MCP'ler sekmesine NOTINGEN eklemek.
 1. Panelde giris: https://panel.e-any.online
 2. `/admin/api-tokens` → yeni token  
    - Ad: `chatgpt`  
-   - Kapsam: `vault,cards,write`  
+   - Kapsam: `vault,cards,write` (write = note_save, bookmark_save, reminder_create, task_create, task_complete)  
+
    - `eany_…` degerini kopyala (bir kez gosterilir)
 3. ChatGPT masaustu → Ayarlar → **Eklentiler** → **MCP'ler** → **Ekle**
 4. Form:

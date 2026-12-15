@@ -23,7 +23,7 @@ defmodule EAnyPanel.Providers.NativeTasks do
   end
 
   def handle(user_id, :complete, %{"id" => id}, meta) do
-    case Content.toggle_block(user_id, id) do
+    case Content.complete_block(user_id, id) do
       {:ok, block} ->
         Audit.log(user_id, "task_complete", "block", block.id, meta, %{checked: block.checked})
         {:ok, %{id: block.id, checked: block.checked}}

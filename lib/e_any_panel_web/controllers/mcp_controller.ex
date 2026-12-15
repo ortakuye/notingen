@@ -13,7 +13,7 @@ defmodule EAnyPanelWeb.MCPController do
 
   use EAnyPanelWeb, :controller
 
-  alias EAnyPanel.{Cards, Providers, Reminders}
+  alias EAnyPanel.{Cards, Content, Providers}
   alias EAnyPanel.Cards.Capability
   alias EAnyPanel.Audit
 
@@ -242,24 +242,40 @@ defmodule EAnyPanelWeb.MCPController do
     do: Providers.dispatch(user_id, "task", :complete, args, meta)
 
   defp dispatch(user_id, "reminder_create", args, meta) do
-    case Reminders.create(user_id, %{
-           "title" => args["title"] || args["text"],
-           "body" => args["body"],
-           "due_at" => args["due_at"],
-           "recurrence" => args["recurrence"] || "none"
-         }) do
-      {:ok, reminder} ->
-        _ =
-          Providers.dispatch(
-            user_id,
-            "task",
-            :create,
-            %{"text" => reminder.title, "due_at" => args["due_at"]},
-            meta
-          )
+    # Single write path: Content.add_todo dual-writes one legacy reminder when due_at is set.
+    # Calling Reminders.create + task create here used to create two reminder rows.
+    title = args["title"] || args["text"] || ""
 
-        Audit.log(user_id, "reminder_create", "reminder", reminder.id, meta, %{})
-        {:ok, %{id: reminder.id, title: reminder.title, due_at: reminder.due_at}}
+    case Providers.dispatch(
+           user_id,
+           "task",
+           :create,
+           %{
+             "text" => title,
+             "body" => args["body"] || "",
+             "due_at" => args["due_at"]
+           },
+           meta
+         ) do
+      {:ok, result} ->
+        reminder_id =
+          case Content.get_block!(user_id, result.id) do
+            %{legacy_id: id} when not is_nil(id) -> id
+            %{attrs: %{"reminder_id" => id}} when not is_nil(id) -> id
+            _ -> nil
+          end
+
+        Audit.log(user_id, "reminder_create", "block", result.id, meta, %{
+          reminder_id: reminder_id
+        })
+
+        {:ok,
+         %{
+           id: reminder_id || result.id,
+           block_id: result.id,
+           title: title,
+           due_at: result[:due_at] || result["due_at"]
+         }}
 
       error ->
         error
@@ -289,15 +305,33 @@ defmodule EAnyPanelWeb.MCPController do
     scopes = token.scopes || []
 
     cond do
-      scopes == [] or "*" in scopes -> true
-      method in scopes -> true
-      String.starts_with?(method, "card_") and "cards" in scopes -> true
-      String.starts_with?(method, "memory_") and "memory" in scopes -> true
-      String.starts_with?(method, "task_") and "tasks" in scopes -> true
-      method in ~w(vault_request vault_status) and "vault" in scopes -> true
-      method in ~w(note_save bookmark_save reminder_create) and "write" in scopes -> true
-      method in ~w(provider_list capability_list) -> true
-      true -> false
+      scopes == [] or "*" in scopes ->
+        true
+
+      method in scopes ->
+        true
+
+      String.starts_with?(method, "card_") and "cards" in scopes ->
+        true
+
+      String.starts_with?(method, "memory_") and "memory" in scopes ->
+        true
+
+      String.starts_with?(method, "task_") and "tasks" in scopes ->
+        true
+
+      method in ~w(vault_request vault_status) and "vault" in scopes ->
+        true
+
+      method in ~w(note_save bookmark_save reminder_create task_create task_complete) and
+          "write" in scopes ->
+        true
+
+      method in ~w(provider_list capability_list) ->
+        true
+
+      true ->
+        false
     end
   end
 

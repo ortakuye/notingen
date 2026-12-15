@@ -162,14 +162,20 @@ defmodule EAnyPanel.Hub do
         match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:gün|gun|day|days)/iu, text) ->
           days_to_minutes(Enum.at(match, 1))
 
-        match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, text) ->
-          hours_to_minutes(Enum.at(match, 1))
-
-        match = Regex.run(~r/(\d+)\s*(?:dk|dakika|min)/iu, text) ->
-          String.to_integer(Enum.at(match, 1))
-
         true ->
-          0
+          hours =
+            case Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, text) do
+              [_, h] -> hours_to_minutes(h)
+              _ -> 0
+            end
+
+          mins =
+            case Regex.run(~r/(\d+)\s*(?:dk|dakika|min)/iu, text) do
+              [_, m] -> String.to_integer(m)
+              _ -> 0
+            end
+
+          hours + mins
       end
 
     ticket_no =
@@ -184,14 +190,24 @@ defmodule EAnyPanel.Hub do
           nil
       end
 
+    # Prefer explicit transport|cts. Bare "tr" needs a separator so TRM ≠ transport.
     transport_no =
-      case Regex.run(~r/(?:transport|tr|cts)\s*[#:.]?\s*([A-Za-z0-9_-]+)/iu, text) do
-        [_, no] -> no
-        _ -> nil
+      cond do
+        match = Regex.run(~r/(?:transport|cts)\s*[#:.]?\s*([A-Za-z0-9_-]+)/iu, text) ->
+          Enum.at(match, 1)
+
+        match = Regex.run(~r/\btr(?:\s*[#:.]+\s*|\s+)([A-Za-z0-9_-]+)\b/iu, text) ->
+          Enum.at(match, 1)
+
+        true ->
+          nil
       end
 
     sap_module =
-      case Regex.run(~r/\b(FI|CO|MM|SD|PP|QM|PM|HR|BASIS|RE-FX|IFRS\s*16|ABAP)\b/iu, text) do
+      case Regex.run(
+             ~r/\b(FI|CO|MM|SD|PP|QM|PM|HR|TRM|BASIS|RE-FX|IFRS\s*16|ABAP)\b/iu,
+             text
+           ) do
         [_, mod] -> String.upcase(String.replace(mod, ~r/\s+/, " "))
         _ -> nil
       end
@@ -209,7 +225,8 @@ defmodule EAnyPanel.Hub do
       |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, "")
       |> String.replace(~r/(\d+)\s*(?:dk|dakika|min)/iu, "")
       |> String.replace(~r/(?:talep|ticket|req)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
-      |> String.replace(~r/(?:transport|tr|cts)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
+      |> String.replace(~r/(?:transport|cts)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
+      |> String.replace(~r/\btr(?:\s*[#:.]+\s*|\s+)[A-Za-z0-9_-]+\b/iu, "")
       |> String.trim(" ,;-")
       |> case do
         "" -> if ticket_no, do: "Talep #{ticket_no}", else: "Aktivite"

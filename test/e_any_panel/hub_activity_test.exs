@@ -33,6 +33,28 @@ defmodule EAnyPanel.HubActivityTest do
     assert half["minutes"] == 240
   end
 
+  test "parse_quick_activity sums hours and minutes and recognizes TRM" do
+    day = ~D[2026-12-16]
+
+    attrs =
+      Hub.parse_quick_activity(
+        "Bugün Köksan'da TRM kavramsalı için 2 saat 30 dakika uzaktan çalıştım",
+        day
+      )
+
+    assert attrs["minutes"] == 150
+    assert attrs["sap_module"] == "TRM"
+    assert is_nil(attrs["transport_no"])
+    assert attrs["category"] == "Köksan"
+  end
+
+  test "parse_quick_activity still reads explicit tr transport codes" do
+    day = ~D[2026-12-16]
+    attrs = Hub.parse_quick_activity("1 saat, Gratis, tr KOKK900123 MM", day)
+    assert attrs["transport_no"] == "KOKK900123"
+    assert attrs["sap_module"] == "MM"
+  end
+
   test "activities_on and open_tickets and totals" do
     user = user!()
     today = Date.utc_today()
