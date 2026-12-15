@@ -9,7 +9,7 @@ NOTINGEN ürün adıdır. Card motoru, MCP gateway ve kasa onay akışı NOTINGE
    - Base: `https://panel.e-any.online`
    - `POST /mcp` — `Authorization: Bearer <token>`
    - `Content-Type: application/json`
-   - Standart MCP: `initialize`, `tools/list`, `tools/call` (ChatGPT Streamable HTTP)
+   - Streamable HTTP MCP: `initialize`, `tools/list`, `tools/call`; `notifications/*` → 202; `GET /mcp` → 405 (SSE yok)
 3. Araç listesi: `GET /mcp/tools` veya `tools/list`
 4. ChatGPT masaüstü adımları: `docs/briefs/CHATGPT-MCP-BAGLANTI-v1.0.md` ve `/admin/notingen/baglantilar` kartı
 

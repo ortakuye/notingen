@@ -30,7 +30,13 @@ Amac: ChatGPT masaustu Eklentiler → MCP'ler sekmesine NOTINGEN eklemek.
 
 ## Protokol
 
-Sunucu standart MCP JSON-RPC konusur: `initialize`, `tools/list`, `tools/call`.  
+Sunucu **Streamable HTTP** MCP konusur:
+
+- `POST /mcp` JSON-RPC: `initialize`, `tools/list`, `tools/call`, `ping`
+- `notifications/*` → HTTP **202** (bos govde)
+- `GET /mcp` → **405** (ayri SSE stream yok; normal)
+- Protokol surumu: istemcinin istedigi (`2025-11-25` / `2025-06-18` / `2025-03-26` / `2024-11-05`) yanitlanir
+
 Eski dogrudan `method: vault_request` cagrilari da calisir.
 
 ## Guvenlik

@@ -21,6 +21,12 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
+  # (and GET uses text/event-stream only). Do not force accepts: ["json"] alone.
+  pipeline :mcp do
+    plug EAnyPanelWeb.ApiTokenAuth
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -128,9 +134,11 @@ defmodule EAnyPanelWeb.Router do
 
   # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
   scope "/", EAnyPanelWeb do
-    pipe_through :api_authenticated
+    pipe_through :mcp
 
     post "/mcp", MCPController, :handle
+    get "/mcp", MCPController, :sse_not_offered
+    delete "/mcp", MCPController, :delete_session
     get "/mcp/tools", MCPController, :tools
   end
 end

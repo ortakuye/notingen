@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.MCPControllerTest do
   use EAnyPanelWeb.ConnCase, async: false
 
-  alias EAnyPanel.{Accounts, ApiTokens}
+  alias EAnyPanel.{Accounts, ApiTokens, Cards}
 
   setup do
     user =
@@ -11,7 +11,9 @@ defmodule EAnyPanelWeb.MCPControllerTest do
         role: "admin"
       })
 
-    {:ok, _token, raw} = ApiTokens.create(user.id, %{"name" => "t", "scopes" => []})
+    {:ok, _token, raw} =
+      ApiTokens.create(user.id, %{"name" => "t", "scopes" => "vault,cards,write"})
+
     %{user: user, raw: raw}
   end
 
@@ -54,6 +56,102 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     assert "vault_request" in names
     assert "memory_recall" in names
     assert Enum.all?(tools, &Map.has_key?(&1, "inputSchema"))
+  end
+
+  test "Streamable HTTP handshake: initialize, 202 notification, GET 405, tools/list", %{
+    conn: conn,
+    raw: raw
+  } do
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> put_req_header("content-type", "application/json")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 1,
+        "method" => "initialize",
+        "params" => %{
+          "protocolVersion" => "2025-11-25",
+          "capabilities" => %{},
+          "clientInfo" => %{"name" => "chatgpt", "version" => "1"}
+        }
+      })
+
+    assert %{
+             "result" => %{
+               "protocolVersion" => "2025-11-25",
+               "serverInfo" => %{"name" => "notingen"},
+               "capabilities" => %{"tools" => _}
+             }
+           } = json_response(conn, 200)
+
+    assert get_resp_header(conn, "mcp-protocol-version") == ["2025-11-25"]
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> put_req_header("mcp-protocol-version", "2025-11-25")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "method" => "notifications/initialized"
+      })
+
+    assert response(conn, 202) == ""
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> put_req_header("accept", "text/event-stream")
+      |> get("/mcp")
+
+    assert response(conn, 405) == ""
+    assert "POST" in get_resp_header(conn, "allow")
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> put_req_header("mcp-protocol-version", "2025-11-25")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 2,
+        "method" => "tools/list",
+        "params" => %{}
+      })
+
+    assert %{"result" => %{"tools" => tools}} = json_response(conn, 200)
+    names = Enum.map(tools, & &1["name"])
+    assert "card_search" in names
+    assert "note_save" in names
+    assert "vault_request" in names
+  end
+
+  test "tools/call card_search works for authorized token", %{conn: conn, raw: raw, user: user} do
+    assert {:ok, _card} =
+             Cards.create(user.id, %{"title" => "VPN ACME", "body" => "portal"}, %{
+               "actor" => "test"
+             })
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 3,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "card_search",
+          "arguments" => %{"query" => "ACME"}
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["isError"] == false
+    assert hd(body["result"]["content"])["type"] == "text"
+    assert inspect(body["result"]["structuredContent"]) =~ "VPN ACME"
   end
 
   test "ChatGPT-style initialize tools/list tools/call", %{conn: conn, raw: raw} do
@@ -108,6 +206,25 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     assert body["result"]["isError"] == false
     assert hd(body["result"]["content"])["type"] == "text"
     assert body["result"]["structuredContent"]["title"] == "ChatGPT MCP"
+  end
+
+  test "unauthorized without bearer", %{conn: conn} do
+    conn =
+      conn
+      |> put_req_header("accept", "application/json, text/event-stream")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 1,
+        "method" => "initialize",
+        "params" => %{
+          "protocolVersion" => "2025-03-26",
+          "capabilities" => %{},
+          "clientInfo" => %{}
+        }
+      })
+
+    assert json_response(conn, 401)["error"] == "unauthorized"
+    assert get_resp_header(conn, "www-authenticate") == ["Bearer"]
   end
 
   test "scope denial", %{conn: conn, user: user} do

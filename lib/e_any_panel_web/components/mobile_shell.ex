@@ -46,13 +46,11 @@ defmodule EAnyPanelWeb.MobileShell do
             ]}
           >
             <div class="min-w-0 flex-1">
-              <p class="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-primary">
-                NOTINGEN
-              </p>
+              <p class="ntg-brand text-primary">NOTINGEN</p>
               <h1 class={[
-                "truncate font-semibold tracking-tight",
-                @compact_header && "text-lg",
-                !@compact_header && "text-2xl"
+                "ntg-page-title truncate",
+                @compact_header && "is-compact",
+                !@compact_header && "is-hero"
               ]}>
                 {@title}
               </h1>
@@ -117,9 +115,9 @@ defmodule EAnyPanelWeb.MobileShell do
       class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
       aria-label="Sol menü"
     >
-      <.link navigate={~p"/admin/notingen"} class="mb-4 flex items-center gap-2">
+      <.link navigate={~p"/admin/notingen"} class="ntg-nav-brand mb-5 flex items-center gap-2.5">
         <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
-        <span class="font-bold">NOTINGEN</span>
+        <span class="ntg-brand-word">NOTINGEN</span>
       </.link>
       <nav class="flex flex-1 flex-col gap-3">
         <div :for={{group, items} <- desktop_groups()}>

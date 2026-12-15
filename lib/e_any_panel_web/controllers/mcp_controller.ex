@@ -1,10 +1,12 @@
 defmodule EAnyPanelWeb.MCPController do
   @moduledoc """
-  MCP endpoint for ChatGPT / Codex / Claude-style clients.
+  MCP endpoint for ChatGPT Desktop, Codex, Claude and similar clients.
 
-  Supports:
-  - Standard MCP JSON-RPC: `initialize`, `tools/list`, `tools/call`, `ping`
-  - Legacy direct tool methods (e.g. `vault_request`) for older clients
+  Streamable HTTP (spec 2025-03-26+):
+  - POST JSON-RPC requests → `application/json` (or SSE)
+  - POST notifications/responses → HTTP 202 empty body
+  - GET `/mcp` → 405 when no standalone SSE stream is offered
+  - DELETE `/mcp` → 405 (stateless; no session store)
 
   Auth: `Authorization: Bearer eany_…`. vault_request never returns secrets.
   """
@@ -15,7 +17,13 @@ defmodule EAnyPanelWeb.MCPController do
   alias EAnyPanel.Cards.Capability
   alias EAnyPanel.Audit
 
-  @protocol_version "2024-11-05"
+  @latest_protocol_version "2025-11-25"
+  @supported_protocol_versions ~w(
+    2025-11-25
+    2025-06-18
+    2025-03-26
+    2024-11-05
+  )
 
   @tools ~w(
     card_create card_read card_update card_delete card_search
@@ -30,9 +38,13 @@ defmodule EAnyPanelWeb.MCPController do
     args = params["params"] || params["arguments"] || %{}
     id = params["id"]
     meta = tool_meta(conn, method, token)
+    notification? = is_nil(id) and String.starts_with?(method, "notifications/")
 
     cond do
-      method in ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"] ->
+      notification? ->
+        accept_notification(conn)
+
+      method in ["initialize", "ping", "tools/list", "tools/call"] ->
         respond_protocol(conn, id, method, args, user, token, meta)
 
       method in @tools and scope_allows?(token, method) ->
@@ -49,17 +61,50 @@ defmodule EAnyPanelWeb.MCPController do
     end
   end
 
+  @doc """
+  Streamable HTTP clients may open GET for a hanging SSE stream.
+  We do not offer one; return 405 as required by the spec.
+  """
+  def sse_not_offered(conn, _params) do
+    conn
+    |> put_resp_header("allow", "POST")
+    |> put_resp_header("mcp-protocol-version", @latest_protocol_version)
+    |> send_resp(405, "")
+  end
+
+  @doc """
+  Stateless server: clients may DELETE to end a session; we allow 405.
+  """
+  def delete_session(conn, _params) do
+    conn
+    |> put_resp_header("allow", "POST")
+    |> send_resp(405, "")
+  end
+
   def tools(conn, _params) do
     json(conn, %{tools: Enum.map(@tools, &tool_descriptor/1)})
   end
 
-  defp respond_protocol(conn, id, "initialize", _args, _user, _token, _meta) do
-    json(conn, %{
+  defp accept_notification(conn) do
+    # Spec: notifications MUST be acknowledged with 202 Accepted and no body.
+    # Returning 200 JSON here makes official Streamable HTTP clients fail the
+    # handshake (and a subsequent GET 404 closes the transport).
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> send_resp(202, "")
+  end
+
+  defp respond_protocol(conn, id, "initialize", args, _user, _token, _meta) do
+    version = negotiate_protocol_version(args)
+
+    conn
+    |> put_resp_header("mcp-protocol-version", version)
+    |> json(%{
       jsonrpc: "2.0",
       id: id,
       result: %{
-        protocolVersion: @protocol_version,
-        capabilities: %{tools: %{}},
+        protocolVersion: version,
+        capabilities: %{tools: %{listChanged: false}},
         serverInfo: %{
           name: "notingen",
           version: "1.0.0",
@@ -71,13 +116,10 @@ defmodule EAnyPanelWeb.MCPController do
     })
   end
 
-  defp respond_protocol(conn, id, "notifications/initialized", _args, _user, _token, _meta) do
-    # Notification: no result body required; return empty JSON-RPC ack.
-    json(conn, %{jsonrpc: "2.0", id: id, result: %{}})
-  end
-
   defp respond_protocol(conn, id, "ping", _args, _user, _token, _meta) do
-    json(conn, %{jsonrpc: "2.0", id: id, result: %{}})
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> json(%{jsonrpc: "2.0", id: id, result: %{}})
   end
 
   defp respond_protocol(conn, id, "tools/list", _args, _user, token, _meta) do
@@ -86,19 +128,24 @@ defmodule EAnyPanelWeb.MCPController do
       |> Enum.filter(&scope_allows?(token, &1))
       |> Enum.map(&tool_descriptor/1)
 
-    json(conn, %{jsonrpc: "2.0", id: id, result: %{tools: tools}})
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> json(%{jsonrpc: "2.0", id: id, result: %{tools: tools}})
   end
 
   defp respond_protocol(conn, id, "tools/call", args, user, token, meta) do
     name = args["name"] || ""
     tool_args = args["arguments"] || %{}
+    version = protocol_version_for(conn, %{})
 
     if name in @tools and scope_allows?(token, name) do
       case dispatch(user.id, name, tool_args, Map.put(meta, "tool", name)) do
         {:ok, result} ->
           text = Jason.encode!(scrub_secrets(result))
 
-          json(conn, %{
+          conn
+          |> put_resp_header("mcp-protocol-version", version)
+          |> json(%{
             jsonrpc: "2.0",
             id: id,
             result: %{
@@ -109,7 +156,9 @@ defmodule EAnyPanelWeb.MCPController do
           })
 
         {:error, reason} ->
-          json(conn, %{
+          conn
+          |> put_resp_header("mcp-protocol-version", version)
+          |> json(%{
             jsonrpc: "2.0",
             id: id,
             result: %{
@@ -142,6 +191,24 @@ defmodule EAnyPanelWeb.MCPController do
           id: id,
           error: %{code: -32000, message: error_message(reason)}
         })
+    end
+  end
+
+  defp negotiate_protocol_version(args) when is_map(args) do
+    requested = args["protocolVersion"] || args[:protocolVersion]
+
+    cond do
+      is_binary(requested) and requested in @supported_protocol_versions -> requested
+      true -> @latest_protocol_version
+    end
+  end
+
+  defp negotiate_protocol_version(_), do: @latest_protocol_version
+
+  defp protocol_version_for(conn, args) do
+    case get_req_header(conn, "mcp-protocol-version") do
+      [version] when version in @supported_protocol_versions -> version
+      _ -> negotiate_protocol_version(args)
     end
   end
 
@@ -351,7 +418,7 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("vault_request"),
     do:
-      "NOTINGEN: request secret use/reveal or human approval. Returns id only — never the secret. Humans approve in Onaylar."
+      "NOTINGEN: request secret use/reveal or human approval. Returns id only - never the secret. Humans approve in Onaylar."
 
   defp tool_description("vault_status"),
     do: "NOTINGEN: poll vault_request status. Never returns secret values."
