@@ -1,6 +1,6 @@
 # Universal Digital Workspace — durum, boşluklar, backlog
 
-**Ürün north star (2026-12-16):** `docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md` + ADR 006 — NOTINGEN = SSOT + AI + operasyon merkezi (aktivite · masraf · hakediş). Bu dosya Universal Card / Gateway teknik backlog’udur; öncelik çakışırsa vizyon + `docs/ROADMAP.md` kazanır.
+**Ürün north star:** `docs/PRODUCT_VISION.md` + ADR 006 (+ TR brief v1.1). Bu dosya Universal Card / Gateway teknik backlog’udur; öncelik çakışırsa PRODUCT_VISION + `docs/ROADMAP.md` kazanır.
 
 Hard rules korunur: private-by-default; şifreler asla paylaşılmaz / AI context’e gitmez; cihaz-içi kasa sunucuya plaintext göndermez. AI’ya mümkün olduğunca secret yerine süreli brokered işlem.
 

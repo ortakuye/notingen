@@ -20,8 +20,9 @@ Durable product/architecture contracts for humans and agents (not diary).
 - Doc-only changes: no mix required; if contracts affect code, run related tests
 
 ## Child DOX Index
-- `adr/` — architecture decision records (004 markdown, 005 calendar, 006 SSOT/AI coordination)
-- `roadmap/` — Human Gateway and long-horizon visions (Later; do not implement early)
-- `briefs/` — sürümlü ajan brifleri, değerlendirmeler, IA/görünüm sözleşmeleri (v1.0 silinmez; revizyon v1.1+)
-- `briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md` — ürün north star (SSOT + AI + operasyon merkezi; v1.0 arşiv)
-- `briefs/NOTINGEN-MASRAF-HAKEDIS-v1.0.md` — masraf / hakediş / tahsilat sözleşmesi
+- `PRODUCT_VISION.md` — canonical product north star
+- `EXPENSE_MANAGEMENT.md` · `AI_WORKSPACE.md` · `STORAGE_SYNC.md` · `CALENDAR.md` · `ACCESS_MANAGEMENT.md`
+- `ERP_INTEGRATIONS.md` · `SAP_INTEGRATION.md` · `LRP_INTEGRATION.md` (prep only; no live ERP)
+- `adr/` — 004 markdown, 005 calendar, 006 SSOT/AI
+- `roadmap/` — Human Gateway (Later)
+- `briefs/` — sürümlü TR brifler (v1.0 silinmez); `NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`

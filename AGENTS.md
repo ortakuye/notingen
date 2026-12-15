@@ -351,7 +351,7 @@ And **never** do this:
 ## NOTINGEN = the product (north star)
 - **NOTINGEN matters.** SSOT + AI coordination center for İlker, team, and external AIs — one product. Do not rename or demote NOTINGEN.
 - Never regress notes, blocks, messaging, prices, bookmarklet, or existing `/api` routes.
-- Product vision: `docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md` + ADR 006. Expenses: `docs/briefs/NOTINGEN-MASRAF-HAKEDIS-v1.0.md`. Card/workspace backlog: `docs/UNIVERSAL_WORKSPACE.md`. Vault/MCP: `docs/NOTINGEN_MCP_VAULT.md`. Roadmap: `docs/ROADMAP.md`. Core UX ADR: `docs/adr/003-connectors-default-core.md`.
+- Product vision: `docs/PRODUCT_VISION.md` (+ TR `briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`) + ADR 006. Expenses: `docs/EXPENSE_MANAGEMENT.md`. ERP prep: `docs/ERP_INTEGRATIONS.md`. Card/workspace backlog: `docs/UNIVERSAL_WORKSPACE.md`. Vault/MCP: `docs/NOTINGEN_MCP_VAULT.md`. Roadmap: `docs/ROADMAP.md`. Core UX ADR: `docs/adr/003-connectors-default-core.md`.
 - `vault_request`: AI never gets secrets in tool responses; humans approve (messaging card + PIN); prefer brokered timed ops over plaintext; brokered → sealed → plain(non-secret) → none(approval).
 - Privacy: private-by-default; passwords never shareable / never in AI context, logs, memory, or embeddings.
 - Freeze: no new messaging/social/matchmaking features; keep code. Prefer V1–V4 over module sprawl.

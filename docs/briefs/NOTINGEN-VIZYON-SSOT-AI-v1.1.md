@@ -4,7 +4,7 @@ Sürüm: v1.1
 Tarih: 2026-12-16  
 Önceki: `NOTINGEN-VIZYON-SSOT-AI-v1.0.md` (silinmez; bu sürüm geçerli north star).  
 Delta: operasyon merkezi çerçevesi + **masraf / hakediş / tahsilat** çekirdek alan. Detay: `docs/briefs/NOTINGEN-MASRAF-HAKEDIS-v1.0.md`.  
-İlgili: `docs/ROADMAP.md`, ADR 006, `docs/NOTINGEN_MCP_VAULT.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md`
+Canonical EN: `docs/PRODUCT_VISION.md`. İlgili: `docs/ROADMAP.md`, ADR 006, `docs/NOTINGEN_MCP_VAULT.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md`
 
 ## Tek cümle
 
