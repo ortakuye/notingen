@@ -39,7 +39,7 @@ Every meaningful change needs a DOX pass before done. Update the closest owning 
 ## User Preferences (durable)
 
 - **Product shape:** SAP danışmanı mobil çalışma alanı. Default core = **Bugün (aktivite/ticket) · Notlar · Şifre kasası · Onay**. Mesajlaşma durur (freeze); Onay messaging kartı + `/admin/approvals` yedek
-- **North star docs:** `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.0.md`, değerlendirme `...-DEGERLENDIRME-v1.0.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md` (sürümlü; üzerine yazma)
+- **North star docs:** `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (v1.0 silinmez), değerlendirme `...-DEGERLENDIRME-v1.1.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md` (sürümlü; üzerine yazma). Editör: TipTap JSON önce; `y_ex`/Yjs sonra ve yalnızca kabul ölçütleri yeşilse. Paket adı `y_ex` (`yex` değil).
 - **Bağla later:** ChatGPT, Grok, Claude/Cursor, agentandbot, ERP/CRM deep, Bitwarden-deep, feed, match — opt-in; do not dump on home
 - **Freeze:** mesajlaşma / sosyal / eşleşme yeni özellik yok; mevcut kod kalsın
 - **Independence:** NOTINGEN is not agentandbot-only; personal notes/bookmarks/passwords/activities work offline of any AI

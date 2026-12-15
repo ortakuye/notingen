@@ -1,6 +1,6 @@
 # NOTINGEN yol haritası
 
-**Özet (TR):** SAP danışmanı kişisel alanı: not, şifre, bookmark, müşteri eksenli aktivite/ticket. AI onay kapısı ikincil. Mesajlaşma / sosyal / eşleşme kodu kalır, yeni özellik dondurulur. Brif: `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.0.md`. Değerlendirme: `docs/briefs/NOTINGEN-AJAN-BRIFI-DEGERLENDIRME-v1.0.md`. Manifesto: `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`.
+**Özet (TR):** SAP danışmanı kişisel alanı: not, şifre, bookmark, müşteri eksenli aktivite/ticket. AI onay kapısı ikincil. Mesajlaşma / sosyal / eşleşme kodu kalır, yeni özellik dondurulur. Brif: `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (delta; v1.0 silinmez). Değerlendirme: `...-DEGERLENDIRME-v1.1.md`. Manifesto: `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`.
 
 **Deneme sihirbazı:** Her sürümden sonra `/admin/notingen/deneme` — her PR `priv/test_wizards/` altına adım ekler.
 
@@ -45,7 +45,9 @@ Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-g
 ### X5 — Mesaj içi onay + Bağla ✅ (çekirdek kaldı; genişletme Bağla ile)
 ### X6 — Müşteri ekranı: sistem / VPN alanları (VPN açılmaz; kayıt + deep link)
 ### X7 — TipTap editör cilası (`/` menü, sürüm geçmişi) mevcut not yolu üzerinde
+- JSON kaydet; Yjs / `y_ex` yok. Bkz. brif v1.1 sıra.
 ### X8 — Ortak items modeli (geri alınabilir migration; yedek zorunlu; ayrı onay)
+### X9 — Yjs + y_ex + Channels (yalnızca çoklu cihaz / ortak not ihtiyacı + brif v1.1 kabul ölçütleri yeşil)
 
 ---
 
