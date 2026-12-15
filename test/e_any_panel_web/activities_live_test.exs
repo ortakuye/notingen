@@ -2,7 +2,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
   use EAnyPanelWeb.ConnCase, async: false
   import Phoenix.LiveViewTest
 
-  alias EAnyPanel.{Accounts, Hub}
+  alias EAnyPanel.{Accounts, Hub, LocalTime}
 
   defp admin_conn(conn) do
     admin =
@@ -23,6 +23,8 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
     refute has_element?(view, "#activity-form")
     assert has_element?(view, "#quick-activity-form")
     assert has_element?(view, "#today-summary")
+    assert has_element?(view, "#today-date-button")
+    assert has_element?(view, "#scope-view-day")
     assert has_element?(view, "#toggle-activity-form")
 
     view |> element("#toggle-activity-form") |> render_click()
@@ -36,7 +38,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
         ticket_no: "4512",
         transport_no: "KOKK900123",
         sap_module: "FI",
-        work_date: Date.to_iso8601(Date.utc_today()),
+        work_date: Date.to_iso8601(LocalTime.today()),
         hours: "1.5",
         status: "open",
         billable: "true",
@@ -52,6 +54,25 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
 
     assert [%{ticket_no: "4512", minutes: 90, category: "Köksan"}] =
              Hub.list(admin.id, "activity", "4512", "")
+  end
+
+  test "date click opens day picker and month scope", %{conn: conn} do
+    {conn, _admin} = admin_conn(conn)
+    {:ok, view, _html} = live(conn, ~p"/admin/notingen/isler")
+
+    refute has_element?(view, "#day-picker-panel")
+    view |> element("#today-date-button") |> render_click()
+    assert has_element?(view, "#day-picker-panel")
+    assert has_element?(view, "#day-picker-grid")
+
+    view |> element("#scope-view-month") |> render_click()
+    assert has_element?(view, "#day-picker-panel")
+    html = render(view)
+    assert html =~ "Ay ·"
+
+    view |> element("#scope-view-day") |> render_click()
+    view |> element("#close-day-picker") |> render_click()
+    refute has_element?(view, "#day-picker-panel")
   end
 
   test "quick line creates activity with minutes and ticket", %{conn: conn} do
@@ -94,7 +115,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
         category: "Köksan",
         title: "Tam gün",
         ticket_no: "9002",
-        work_date: Date.to_iso8601(Date.utc_today()),
+        work_date: Date.to_iso8601(LocalTime.today()),
         hours: "1g",
         status: "done",
         billable: "true"
