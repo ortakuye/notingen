@@ -20,6 +20,7 @@ Durable product/architecture contracts for humans and agents (not diary).
 - Doc-only changes: no mix required; if contracts affect code, run related tests
 
 ## Child DOX Index
-- `adr/` — architecture decision records (004 markdown storage, 005 calendar dates)
+- `adr/` — architecture decision records (004 markdown, 005 calendar, 006 SSOT/AI coordination)
 - `roadmap/` — Human Gateway and long-horizon visions (Later; do not implement early)
 - `briefs/` — sürümlü ajan brifleri, değerlendirmeler, IA/görünüm sözleşmeleri (v1.0 silinmez; revizyon v1.1+)
+- `briefs/NOTINGEN-VIZYON-SSOT-AI-v1.0.md` — ürün north star (SSOT + AI çalışma merkezi)

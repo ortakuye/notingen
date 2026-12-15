@@ -1,76 +1,96 @@
 # NOTINGEN yol haritası
 
-**Özet (TR):** SAP danışmanı kişisel alanı: not, şifre, bookmark, müşteri eksenli aktivite/ticket. AI onay kapısı ikincil. Mesajlaşma / sosyal / eşleşme kodu kalır, yeni özellik dondurulur. Brif: `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (delta; v1.0 silinmez). Değerlendirme: `...-DEGERLENDIRME-v1.1.md`. Manifesto: `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`.
+**Özet (TR):** NOTINGEN = İlker + ekip + AI’ların ortak çalışma merkezi (SSOT). Bilgi, yetki, geçmiş ve koordinasyon burada; modeller değişse hafıza kalır.  
+**Vizyon:** `docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.0.md` · ADR: `docs/adr/006-ssot-ai-coordination.md`  
+**Slogan:** Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.
 
-**Deneme sihirbazı:** Her sürümden sonra `/admin/notingen/deneme` — her PR `priv/test_wizards/` altına adım ekler.
+**Deneme sihirbazı:** `/admin/notingen/deneme` — güncel demo `2026.12.16-notingen-demo`. Her kullanıcıya görünür PR adım ekler veya demoyu günceller.
 
-Kaynak vizyonlar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/roadmap/universal-human-gateway.md`, `docs/NOTINGEN_MCP_VAULT.md`.
+Diğer kaynaklar: `docs/UNIVERSAL_WORKSPACE.md`, `docs/NOTINGEN_MCP_VAULT.md`, manifesto `docs/briefs/AND-NOTINGEN-MATTERS-v1.0.md`, brif `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md`.
 
 ---
 
 ## Dondurulan (freeze)
 
-- Mesajlaşmaya yeni özellik ekleme (medya/ses vb. brifteki sıra 8'e kadar yok)
+- Mesajlaşmaya yeni özellik (medya/ses vb. brifteki sıra 8’e kadar yok)
 - Sosyal paylaşım / akış yeni özellik
 - Eşleşme (matchmaking) yeni özellik
-- Mevcut kod bozulmadan kalır
+- Mevcut kod bozulmadan kalır; UI Daha / isteğe bağlı modüle kayar
+
+**Bilerek şimdi yapılmayan:** kendi büyük AI sohbet uygulaması, kapsamlı ERP, alışveriş/fiyat platformu genişletmesi, bağımsız WhatsApp klonu.
+
+---
+
+## Faz haritası (vizyon V1–V6)
+
+| Faz | Kapsam | Durum (2026-12-16) |
+| --- | --- | --- |
+| **V1** Kişisel çalışma alanı | Not, Markdown, görev, tarihler, takvim, aktivite, Bugün | İlerliyor (N4–N6, day picker) |
+| **V2** Veri bağımsızlığı | Yerel / telefon / bilgisayar / sunucu / GitHub senkron | Kısmi (MdNotes hedefleri; P2P Later) |
+| **V3** AI çalışma merkezi | MCP, DOX (AGENTS/DURUM/KARARLAR), ortak hafıza, AI görevleri | MCP + vault_request var; DOX/hafıza inceltilir |
+| **V4** Güvenli erişim | Kasa, onay, süreli işlem yetkileri, AI ajan kartları, denetim | Onaylar + brokered/sealed var; işlem matrisi Next |
+| **V5** Takım | Alanlar, üyeler, roller, ortak proje | Later |
+| **V6** Ekosistem | Drive, OneDrive, takvim OAuth, e-posta | Later (sahip onayı) |
+
+Hedef IA (aşamalı): **Bugün · Alanlar · ＋ · Kasa · Ben**. Bugün canlı; Kasa = Şifreler+Onaylar birleşimi; Alanlar / ＋ / Ben V1→V5.
 
 ---
 
 ## Now (şimdi — sırayla, PR başına bir madde)
 
-### N6 — Markdown çoklu depolama + GitHub + takvim tarihleri (WIP)
-- **Goal:** MdNotes; hedefler desktop/mobile/server/github; girişte tek tarih (belge); takvim ekranı; ICS; DOX/MCP.
-- **Acceptance:** `/admin/notingen/dosyalar`, `/admin/notingen/takvim`; sunucu kapalıysa gövde yok; GitHub Contents API; deneme sihirbazı.
+### N6 — Markdown çoklu depolama + GitHub + takvim (#29) ✅ / Later cilası
+- **Done:** MdNotes, dosyalar, takvim, ICS, GitHub Contents, DOX/MCP iskeleti.
 - **Later in N6:** Google/Outlook OAuth canlı, sürükle-bırak, P2P sync.
-- **ADR:** `docs/adr/004-note-storage-markdown.md`, `docs/adr/005-calendar-date-management.md`
+- **ADR:** 004, 005
+
+### N7 — Bugün day/month picker + tek deneme demosu (#31)
+- **Goal:** Tarihe tıkla → gün/ay seçici; parçalı wizard’lar yerine tek anlaşılır demo.
+- **Acceptance:** `#today-date-button`, `#day-picker-panel`; `2026.12.16-notingen-demo`; precommit yeşil.
+- **Faz:** V1
+
+### N8 — Vizyon kilidi (bu PR)
+- **Goal:** SSOT + AI koordinasyon vizyonunu brief + ADR + ROADMAP’e yaz; IA/faz sözleşmesi.
+- **Acceptance:** `NOTINGEN-VIZYON-SSOT-AI-v1.0.md`, ADR 006; freeze listesi korunur.
+- **Faz:** ürün sözleşmesi (kod yok)
 
 ---
 
 ## Now (önceki maddeler)
 
-### N1 — Güvenli AI secret / link paylaşımı (vault_request cilası) ✅
-- **Done:** PR #16 canlı (`notingen-vault-polish-20261211`).
-
+### N1 — Güvenli AI secret / link paylaşımı ✅
 ### N2 — Notion kalitesinde mobil notlar ✅
-- **Done:** PR #17 canlı (`notingen-mobile-notes-20261211`).
-
-### N3 — WhatsApp-basit mesajlaşma ✅ (özellik donduruldu)
-- **Done:** PR #18 / #27. Yeni mesaj özelliği eklenmez.
-
-### N4 — SAP Bugün: ticket + günlük dakika (WIP)
-- **Goal:** Telefondan hızlı ticket aç/takip; bugün hangi müşteriye kaç dakika; ay özeti.
-- **Acceptance:** `/admin/notingen/isler`; mobil ilk sekme Bugün; ticket_no/transport/modül; hızlı satır; deneme sihirbazı; yatay taşma yok.
-- **Approach:** Mevcut `hub_entries` kind=activity (büyük `items` migration yok; sahip onayı gerekir).
-- **Done when:** Bu PR merge + canlı smoke.
-
-### N5 — Mantık + görünüm oturtma (WIP)
-- **Goal:** Çekirdek 4 sekme (Bugün · Notlar · Şifreler · Onaylar); ilk viewport tek iş; sakin teal/koyu tüketici görünümü.
-- **Acceptance:** Mesajlar Daha’da; Bugün formu kapalı başlar; notlarda arama önde; `NOTINGEN-MANTIK-GORUNUM-v1.0.md`; deneme sihirbazı.
-- **Done when:** Bu PR merge + canlı smoke.
+### N3 — WhatsApp-basit mesajlaşma ✅ (freeze)
+### N4 — SAP Bugün: ticket + günlük dakika (WIP → V1)
+### N5 — Mantık + görünüm (çekirdek 4 sekme; hedef 5’e evrilecek) (WIP → V1)
 
 ---
 
-## Next
+## Next (V1–V4 öncelik)
 
-### X1 — Sosyal paylaşım ✅ (freeze sonrası yeni iş yok)
-### X2 — Eşleşme ✅ (freeze sonrası yeni iş yok)
-### X3 — Universal Card / providers (spec önce; brif §8)
-### X4 — Android APK ✅
-### X5 — Mesaj içi onay + Bağla ✅ (çekirdek kaldı; genişletme Bağla ile)
+### X10 — Bugün kişiselleştirilebilir paneller (onay / görev / aktivite / son çalışmalar)
+### X11 — ＋ hızlı kayıt + serbest metinden aktivite/görev önerisi
+### X12 — Alanlar iskeleti (müşteri/proje ağacı; alan içi Genel·Notlar·İşler·Takvim·Dosyalar)
+### X13 — DOX ayrımı: AGENTS / DURUM / KARARLAR (alan başına; AGENTS şişmesin)
+### X14 — Yapay zekâlarım kartları (alan kapsamı, onay politikası, son iş)
+### X15 — AI işlem yetki matrisi (okuma/düzenleme/çalıştırma/… + TTL + denetim) — vault_request üstüne
 ### X6 — Müşteri ekranı: sistem / VPN alanları (VPN açılmaz; kayıt + deep link)
-### X7 — TipTap editör cilası (`/` menü, sürüm geçmişi) mevcut not yolu üzerinde
-- JSON kaydet; Yjs / `y_ex` yok. Bkz. brif v1.1 sıra.
-### X8 — Ortak items modeli (geri alınabilir migration; yedek zorunlu; ayrı onay)
-### X9 — Yjs + y_ex + Channels (yalnızca çoklu cihaz / ortak not ihtiyacı + brif v1.1 kabul ölçütleri yeşil)
+### X7 — TipTap cilası (`/` menü, sürüm geçmişi); JSON kaydet; Yjs yok
+### X8 — Ortak items / Card modeli (geri alınabilir; yedek + sahip onayı) — tek kayıt ilişkileri
+### X3 — Universal Card / providers (spec önce)
+### X9 — Yjs + y_ex + Channels (yalnızca çoklu cihaz ihtiyacı + brif kabul ölçütleri)
+
+### X1 / X2 — Sosyal / eşleşme ✅ sonra freeze
 
 ---
 
 ## Later (sahip onayı)
 
-- İstemci E2E kasa (Argon2 WASM + tehdit modeli belgesi)
-- Oban (hatırlatma/fiyat arka planı)
+- V5 takım rolleri ve alan üyeliği
+- V6 Google Drive / OneDrive / takvim / e-posta OAuth
+- İstemci E2E kasa (Argon2 WASM + tehdit modeli)
+- Oban (hatırlatma arka planı)
 - Android Autofill + paylaşım hedefi
 - FCM push + AI bağlama ekranı
+- Ctrl+K, evrensel arama, gelen kutusu, zaman çizelgesi (ürün kalitesi paketi)
+- Human Gateway / Marketplace (`docs/roadmap/universal-human-gateway.md`)
 - Mesaj medyası (yalnızca onay/AI akışını destekleyecek kadar)
-- Human Gateway / Marketplace

@@ -7,7 +7,9 @@ Durum: Urun IA + gorunum sozlesmesi. Brif v1.1 ve manifesto ile uyumlu.
 
 NOTINGEN, SAP danismaninin gununu musteri ekseninde yuruttugu kisisel mobil calisma alanidir: Bugun isler, notlar, sifreler, onaylar.
 
-## Bilgi mimarisi (cekirdek 4)
+Urun north star (v1.0 uzerine yazilmaz; IA evrimi vizyon + ROADMAP): `docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.0.md` — hedef bes nokta Bugun · Alanlar · ＋ · Kasa · Ben. Bu dosya cekirdek 4’u dondurur; gecis asamalidir.
+
+## Bilgi mimarisi (cekirdek 4 — canli)
 
 | Sekme | Is | Ilk bakista |
 | --- | --- | --- |

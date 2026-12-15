@@ -1,7 +1,8 @@
 # Universal Digital Workspace — durum, boşluklar, backlog
 
-North star (İlker): sağlayıcıdan bağımsız kişisel çalışma ve kontrol ortamı.  
-Hard rules korunur: private-by-default; şifreler asla paylaşılmaz / AI context’e gitmez; cihaz-içi kasa sunucuya plaintext göndermez.
+**Ürün north star (2026-12-16):** `docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.0.md` + ADR 006 — NOTINGEN = SSOT + AI koordinasyon merkezi (İlker · ekip · AI). Bu dosya Universal Card / Gateway teknik backlog’udur; öncelik çakışırsa vizyon + `docs/ROADMAP.md` kazanır.
+
+Hard rules korunur: private-by-default; şifreler asla paylaşılmaz / AI context’e gitmez; cihaz-içi kasa sunucuya plaintext göndermez. AI’ya mümkün olduğunca secret yerine süreli brokered işlem.
 
 ## Mevcut durum (2026-12-11)
 
