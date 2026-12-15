@@ -39,4 +39,20 @@ defmodule EAnyPanelWeb.MessagesLiveTest do
     send(view.pid, {:read_receipt, %{user_id: b.id, last_read_at: DateTime.utc_now()}})
     assert render(view) =~ "✓✓"
   end
+
+  test "inbox shows search, spaces panel and pin controls", %{conn: conn} do
+    a = user!("lv-pin")
+    b = user!("lv-pinb")
+    {:ok, conv} = Messaging.ensure_direct(a.id, b.id)
+    {:ok, _, _} = Messaging.send_message(a.id, conv.id, "selam")
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: a.id})
+    {:ok, view, _} = live(conn, ~p"/admin/messages")
+
+    assert has_element?(view, "#inbox-search")
+    assert has_element?(view, "#spaces-panel")
+    assert has_element?(view, "#conv-#{conv.id}")
+    assert has_element?(view, "#pin-conv-#{conv.id}")
+    assert has_element?(view, "#mute-conv-#{conv.id}")
+  end
 end

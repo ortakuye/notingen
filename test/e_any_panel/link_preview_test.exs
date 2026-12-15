@@ -32,6 +32,18 @@ defmodule EAnyPanel.LinkPreviewTest do
              LinkPreview.extract_urls("see https://a.example/x and https://b.example/y.")
   end
 
+  test "IP hosts use title letter and title-derived accent" do
+    assert "D" ==
+             LinkPreview.initial_for_card("Dozzle", "100.98.86.15", "http://100.98.86.15:8080")
+
+    refute LinkPreview.initial_for_card(nil, "100.98.86.15", "http://100.98.86.15") == "1"
+
+    a = LinkPreview.accent_for_card("Dozzle", "100.98.86.15", "http://100.98.86.15")
+    # Title drives the seed — same title keeps color even if IP changes.
+    assert a == LinkPreview.accent_for_card("Dozzle", "1.2.3.4", "http://1.2.3.4")
+    assert is_binary(a) and String.starts_with?(a, "oklch(")
+  end
+
   test "blocks private and non-http urls" do
     assert {:error, :blocked_url} = HttpGuard.validate_url("http://127.0.0.1/secret")
     assert {:error, :blocked_url} = HttpGuard.validate_url("http://169.254.169.254/latest")
