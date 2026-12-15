@@ -37,7 +37,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
         transport_no: "KOKK900123",
         sap_module: "FI",
         work_date: Date.to_iso8601(Date.utc_today()),
-        minutes: "90",
+        hours: "1.5",
         status: "open",
         billable: "true",
         body: "QAS kontrol"
@@ -70,6 +70,40 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
     assert row.category == "Köksan"
     assert row.sap_module == "FI"
     assert has_element?(view, "#open-ticket-#{row.id}")
+  end
+
+  test "1 gün equals 8 hours in quick line and form", %{conn: conn} do
+    {conn, admin} = admin_conn(conn)
+    {:ok, view, html} = live(conn, ~p"/admin/notingen/isler")
+    assert html =~ "8 saat = 1 gün"
+
+    view
+    |> form("#quick-activity-form", %{
+      quick: %{line: "1 gün, Köksan, talep 9001 FI"}
+    })
+    |> render_submit()
+
+    [row] = Hub.list(admin.id, "activity", "9001", "")
+    assert row.minutes == 480
+
+    view |> element("#toggle-activity-form") |> render_click()
+
+    view
+    |> form("#activity-form", %{
+      activity: %{
+        category: "Köksan",
+        title: "Tam gün",
+        ticket_no: "9002",
+        work_date: Date.to_iso8601(Date.utc_today()),
+        hours: "1g",
+        status: "done",
+        billable: "true"
+      }
+    })
+    |> render_submit()
+
+    [row2] = Hub.list(admin.id, "activity", "9002", "")
+    assert row2.minutes == 480
   end
 
   test "viewer cannot open Bugün", %{conn: conn} do

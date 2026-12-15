@@ -139,10 +139,19 @@ defmodule EAnyPanel.Hub do
     |> Enum.sort_by(&String.downcase/1)
   end
 
+  # SAP consultant workday: 8 saat = 1 gün.
+  @workday_hours 8
+  @workday_minutes @workday_hours * 60
+
+  @doc "Workday length in minutes (8 saat = 1 gün)."
+  def workday_minutes, do: @workday_minutes
+
   @doc """
   Parse a one-line SAP activity draft.
 
-  Example: \"2 saat, Köksan, QAS, talep 4512 FI\"
+  Examples:
+  - \"2 saat, Köksan, QAS, talep 4512 FI\"
+  - \"1 gün, Gratis, talep 88\" (1 gün = 8 saat)
   Returns a string-keyed attrs map suitable for Hub.save/3.
   """
   def parse_quick_activity(line, %Date{} = default_day) when is_binary(line) do
@@ -150,7 +159,10 @@ defmodule EAnyPanel.Hub do
 
     minutes =
       cond do
-        match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour)/iu, text) ->
+        match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:gün|gun|day|days)/iu, text) ->
+          days_to_minutes(Enum.at(match, 1))
+
+        match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, text) ->
           hours_to_minutes(Enum.at(match, 1))
 
         match = Regex.run(~r/(\d+)\s*(?:dk|dakika|min)/iu, text) ->
@@ -193,7 +205,8 @@ defmodule EAnyPanel.Hub do
 
     title =
       text
-      |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour)/iu, "")
+      |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:gün|gun|day|days)/iu, "")
+      |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, "")
       |> String.replace(~r/(\d+)\s*(?:dk|dakika|min)/iu, "")
       |> String.replace(~r/(?:talep|ticket|req)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
       |> String.replace(~r/(?:transport|tr|cts)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
@@ -229,6 +242,16 @@ defmodule EAnyPanel.Hub do
     |> Float.parse()
     |> case do
       {n, _} -> round(n * 60)
+      :error -> 0
+    end
+  end
+
+  defp days_to_minutes(value) when is_binary(value) do
+    value
+    |> String.replace(",", ".")
+    |> Float.parse()
+    |> case do
+      {n, _} -> round(n * @workday_minutes)
       :error -> 0
     end
   end

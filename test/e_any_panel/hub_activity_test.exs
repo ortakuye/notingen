@@ -23,6 +23,16 @@ defmodule EAnyPanel.HubActivityTest do
     assert attrs["kind"] == "activity"
   end
 
+  test "parse_quick_activity treats 1 gün as 8 hours" do
+    day = ~D[2026-12-15]
+    attrs = Hub.parse_quick_activity("1 gün, Gratis, talep 88", day)
+    assert attrs["minutes"] == Hub.workday_minutes()
+    assert attrs["minutes"] == 480
+
+    half = Hub.parse_quick_activity("0,5 gün, Gratis", day)
+    assert half["minutes"] == 240
+  end
+
   test "activities_on and open_tickets and totals" do
     user = user!()
     today = Date.utc_today()

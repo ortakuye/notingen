@@ -63,7 +63,8 @@ defmodule EAnyPanel.HubEntry do
     |> validate_length(:transport_no, max: 80)
     |> validate_length(:sap_module, max: 40)
     |> validate_length(:external_id, max: 80)
-    |> validate_number(:minutes, greater_than_or_equal_to: 0, less_than_or_equal_to: 1440)
+    # Cap ~21 workdays (8h each); consultants sometimes log multi-day tickets.
+    |> validate_number(:minutes, greater_than_or_equal_to: 0, less_than_or_equal_to: 10_080)
     |> validate_format(:url, ~r/^https?:\/\/[^\s]+$/i,
       message: "http veya https bağlantısı girin"
     )

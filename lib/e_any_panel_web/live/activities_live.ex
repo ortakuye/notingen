@@ -189,7 +189,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
         "title" => "",
         "category" => "",
         "work_date" => Date.to_iso8601(day),
-        "minutes" => "60",
+        "hours" => "1",
         "status" => "open",
         "ticket_no" => "",
         "transport_no" => "",
@@ -206,7 +206,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       "title" => entry.title || "",
       "category" => entry.category || "",
       "work_date" => (entry.work_date && Date.to_iso8601(entry.work_date)) || "",
-      "minutes" => to_string(entry.minutes || 0),
+      "hours" => minutes_to_hours_string(entry.minutes || 0),
       "status" => entry.status || "open",
       "ticket_no" => entry.ticket_no || "",
       "transport_no" => entry.transport_no || "",
@@ -224,18 +224,12 @@ defmodule EAnyPanelWeb.ActivitiesLive do
         _ -> true
       end
 
-    minutes =
-      case Integer.parse(to_string(Map.get(params, "minutes", "0"))) do
-        {n, _} -> max(0, min(n, 1440))
-        :error -> 0
-      end
-
     %{
       "kind" => "activity",
       "title" => String.trim(Map.get(params, "title", "")),
       "category" => String.trim(Map.get(params, "category", "")),
       "work_date" => Map.get(params, "work_date"),
-      "minutes" => minutes,
+      "minutes" => parse_duration_minutes(params),
       "status" => Map.get(params, "status", "open"),
       "ticket_no" => blank_to_nil(Map.get(params, "ticket_no")),
       "transport_no" => blank_to_nil(Map.get(params, "transport_no")),
@@ -243,6 +237,60 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       "billable" => billable,
       "body" => Map.get(params, "body", "")
     }
+  end
+
+  # Form is hour-first. 8 saat = 1 gün (workday). Also accepts "1g" / "1 gün" in hours field.
+  defp parse_duration_minutes(params) do
+    raw =
+      params
+      |> Map.get("hours", Map.get(params, "minutes", "0"))
+      |> to_string()
+      |> String.trim()
+      |> String.downcase()
+
+    minutes =
+      cond do
+        match = Regex.run(~r/^(\d+(?:[.,]\d+)?)\s*(?:g|gün|gun|d|day)$/u, raw) ->
+          {n, _} =
+            match
+            |> Enum.at(1)
+            |> String.replace(",", ".")
+            |> Float.parse()
+
+          round(n * Hub.workday_minutes())
+
+        match = Regex.run(~r/^(\d+(?:[.,]\d+)?)\s*(?:sa|saat|h)?$/u, raw) ->
+          {n, _} =
+            match
+            |> Enum.at(1)
+            |> String.replace(",", ".")
+            |> Float.parse()
+
+          round(n * 60)
+
+        match = Regex.run(~r/^(\d+)\s*(?:dk|m)$/u, raw) ->
+          String.to_integer(Enum.at(match, 1))
+
+        true ->
+          case Float.parse(String.replace(raw, ",", ".")) do
+            {n, _} -> round(n * 60)
+            :error -> 0
+          end
+      end
+
+    max(0, min(minutes, 10_080))
+  end
+
+  defp minutes_to_hours_string(minutes) when is_integer(minutes) do
+    hours = minutes / 60
+
+    if hours == trunc(hours) do
+      Integer.to_string(trunc(hours))
+    else
+      :erlang.float_to_binary(hours * 1.0, decimals: 2)
+      |> String.trim_trailing("0")
+      |> String.trim_trailing(".")
+    end
   end
 
   defp blank_to_nil(nil), do: nil
@@ -256,7 +304,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
       "title" => data.title || "",
       "category" => data.category || "",
       "work_date" => (data.work_date && Date.to_iso8601(data.work_date)) || "",
-      "minutes" => to_string(data.minutes || 0),
+      "hours" => minutes_to_hours_string(data.minutes || 0),
       "status" => data.status || "open",
       "ticket_no" => data.ticket_no || "",
       "transport_no" => data.transport_no || "",
@@ -267,13 +315,21 @@ defmodule EAnyPanelWeb.ActivitiesLive do
   end
 
   defp format_hours(minutes) when is_integer(minutes) do
-    h = div(minutes, 60)
-    m = rem(minutes, 60)
+    workday = Hub.workday_minutes()
+    days = div(minutes, workday)
+    rest = rem(minutes, workday)
+    h = div(rest, 60)
+    m = rem(rest, 60)
 
-    cond do
-      h > 0 and m > 0 -> "#{h}sa #{m}dk"
-      h > 0 -> "#{h}sa"
-      true -> "#{m}dk"
+    parts =
+      []
+      |> then(fn acc -> if days > 0, do: acc ++ ["#{days}g"], else: acc end)
+      |> then(fn acc -> if h > 0, do: acc ++ ["#{h}sa"], else: acc end)
+      |> then(fn acc -> if m > 0, do: acc ++ ["#{m}dk"], else: acc end)
+
+    case parts do
+      [] -> "0sa"
+      list -> Enum.join(list, " ")
     end
   end
 
@@ -332,13 +388,14 @@ defmodule EAnyPanelWeb.ActivitiesLive do
               name="quick[line]"
               value={@quick_line}
               class="ntg-composer-input"
-              placeholder="2 saat, Köksan, talep 4512 FI"
+              placeholder="8 saat / 1 gün, Köksan, talep 4512 FI"
               aria-label="Hızlı aktivite satırı"
             />
             <button id="quick-activity-submit" type="submit" class="btn btn-primary min-h-11 shrink-0">
               Ekle
             </button>
           </div>
+          <p class="text-xs opacity-55">Süre saatten: <strong>8 saat = 1 gün</strong></p>
         </form>
         <button
           id="toggle-activity-form"
@@ -385,7 +442,16 @@ defmodule EAnyPanelWeb.ActivitiesLive do
           <.input field={@form[:transport_no]} type="text" label="Transport" />
           <.input field={@form[:sap_module]} type="text" label="Modül" placeholder="FI / RE-FX" />
           <.input field={@form[:work_date]} type="date" label="Tarih" />
-          <.input field={@form[:minutes]} type="number" label="Dakika" />
+          <div>
+            <.input
+              field={@form[:hours]}
+              type="text"
+              inputmode="decimal"
+              label="Saat"
+              placeholder="8 veya 1g"
+            />
+            <p class="mt-1 text-xs opacity-55">8 saat = 1 gün · 1g de yazılabilir</p>
+          </div>
           <.input
             field={@form[:status]}
             type="select"
