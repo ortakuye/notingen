@@ -39,13 +39,18 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     path = assert_patch(view)
     assert path =~ ~r|/admin/notingen/n/\d+|
     assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-editor-modes")
+    assert has_element?(view, "#editor-mode-visual")
+    assert has_element?(view, "#editor-mode-source")
     assert has_element?(view, "#note-editor-toolbar")
     assert has_element?(view, "#slash-menu")
+    assert has_element?(view, "[data-editor-source]")
     assert has_element?(view, "#note-share-box")
     assert has_element?(view, "#note-visibility", "private")
     assert has_element?(view, "#open-share-sheet")
     note = hd(Hub.list(admin.id, "note", "", ""))
     refute has_element?(view, "#delete-note-#{note.id}")
+    assert has_element?(view, "#note-editor-source-#{note.id}")
 
     render_hook(view, "autosave_note", %{
       "body" => "# Alışveriş\n\n- süt",

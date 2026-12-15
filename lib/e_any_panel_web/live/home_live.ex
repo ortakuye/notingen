@@ -645,6 +645,34 @@ defmodule EAnyPanelWeb.HomeLive do
 
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div
+              id="note-editor-modes"
+              data-editor-modes
+              class="note-editor-modes"
+              role="tablist"
+              aria-label="Editör görünümü"
+            >
+              <button
+                id="editor-mode-visual"
+                type="button"
+                role="tab"
+                data-mode="visual"
+                class="mode-btn is-active"
+                aria-selected="true"
+              >
+                Yazı
+              </button>
+              <button
+                id="editor-mode-source"
+                type="button"
+                role="tab"
+                data-mode="source"
+                class="mode-btn"
+                aria-selected="false"
+              >
+                Kaynak
+              </button>
+            </div>
+            <div
               id="note-editor-toolbar"
               data-editor-toolbar
               class="note-editor-toolbar"
@@ -683,6 +711,17 @@ defmodule EAnyPanelWeb.HomeLive do
               class="note-editor-host"
             >
             </div>
+            <textarea
+              id={"note-editor-source-#{@note.id}"}
+              data-editor-source
+              class="note-editor-source"
+              hidden
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="Markdown kaynağı"
+              placeholder="# Başlık\n\nMarkdown yazın…"
+            ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
 

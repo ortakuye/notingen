@@ -409,6 +409,37 @@ body {
   max-width: 100%;
 }
 
+.note-editor-modes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.45rem 0.55rem 0;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+}
+
+.note-editor-modes .mode-btn {
+  min-height: 2.5rem;
+  min-width: 4.5rem;
+  padding: 0 0.85rem;
+  border-radius: 0.65rem 0.65rem 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.note-editor-modes .mode-btn.is-active {
+  opacity: 1;
+  background: color-mix(in oklab, var(--color-base-200) 70%, transparent);
+  border-color: var(--color-base-300);
+}
+
+.note-editor-wrap[data-mode="source"] .note-editor-modes {
+  border-bottom-color: var(--color-base-300);
+}
+
 .note-editor-toolbar {
   position: sticky;
   top: 0;
@@ -426,6 +457,28 @@ body {
   backdrop-filter: blur(8px);
   scrollbar-width: none;
   max-width: 100%;
+}
+
+.note-editor-source {
+  display: block;
+  width: 100%;
+  min-height: 55vh;
+  padding: 1rem 1rem 6rem;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.note-editor-source[hidden] {
+  display: none !important;
 }
 
 .note-editor-toolbar::-webkit-scrollbar {
