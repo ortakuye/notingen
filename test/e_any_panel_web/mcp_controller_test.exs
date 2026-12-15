@@ -53,6 +53,61 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     assert "card_create" in names
     assert "vault_request" in names
     assert "memory_recall" in names
+    assert Enum.all?(tools, &Map.has_key?(&1, "inputSchema"))
+  end
+
+  test "ChatGPT-style initialize tools/list tools/call", %{conn: conn, raw: raw} do
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 1,
+        "method" => "initialize",
+        "params" => %{
+          "protocolVersion" => "2024-11-05",
+          "capabilities" => %{},
+          "clientInfo" => %{"name" => "chatgpt", "version" => "1"}
+        }
+      })
+
+    assert %{
+             "result" => %{
+               "protocolVersion" => "2024-11-05",
+               "serverInfo" => %{"name" => "notingen"}
+             }
+           } = json_response(conn, 200)
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 2,
+        "method" => "tools/list",
+        "params" => %{}
+      })
+
+    assert %{"result" => %{"tools" => tools}} = json_response(conn, 200)
+    assert Enum.any?(tools, &(&1["name"] == "note_save"))
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 3,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "card_create",
+          "arguments" => %{"title" => "ChatGPT MCP", "body" => "ok"}
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["isError"] == false
+    assert hd(body["result"]["content"])["type"] == "text"
+    assert body["result"]["structuredContent"]["title"] == "ChatGPT MCP"
   end
 
   test "scope denial", %{conn: conn, user: user} do

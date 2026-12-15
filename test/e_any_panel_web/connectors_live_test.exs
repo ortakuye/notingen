@@ -23,6 +23,8 @@ defmodule EAnyPanelWeb.ConnectorsLiveTest do
     {:ok, view, _html} = live(conn, ~p"/admin/notingen/baglantilar")
 
     assert has_element?(view, "#connectors-page")
+    assert has_element?(view, "#chatgpt-mcp-connect")
+    assert has_element?(view, "#mcp-server-url")
     assert has_element?(view, "#connector-notes")
     assert has_element?(view, "#connector-messaging")
     assert has_element?(view, "#connector-chatgpt")

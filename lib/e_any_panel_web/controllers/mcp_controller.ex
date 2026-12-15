@@ -1,7 +1,12 @@
 defmodule EAnyPanelWeb.MCPController do
   @moduledoc """
-  JSON-RPC MCP-style tool endpoint for humans and AI clients.
-  Auth: Bearer API token. vault_request never returns secrets.
+  MCP endpoint for ChatGPT / Codex / Claude-style clients.
+
+  Supports:
+  - Standard MCP JSON-RPC: `initialize`, `tools/list`, `tools/call`, `ping`
+  - Legacy direct tool methods (e.g. `vault_request`) for older clients
+
+  Auth: `Authorization: Bearer eany_…`. vault_request never returns secrets.
   """
 
   use EAnyPanelWeb, :controller
@@ -9,6 +14,8 @@ defmodule EAnyPanelWeb.MCPController do
   alias EAnyPanel.{Cards, Providers, Reminders}
   alias EAnyPanel.Cards.Capability
   alias EAnyPanel.Audit
+
+  @protocol_version "2024-11-05"
 
   @tools ~w(
     card_create card_read card_update card_delete card_search
@@ -24,18 +31,91 @@ defmodule EAnyPanelWeb.MCPController do
     id = params["id"]
     meta = tool_meta(conn, method, token)
 
-    if method in @tools and scope_allows?(token, method) do
-      case dispatch(user.id, method, args, meta) do
-        {:ok, result} ->
-          json(conn, %{jsonrpc: "2.0", id: id, result: scrub_secrets(result)})
+    cond do
+      method in ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"] ->
+        respond_protocol(conn, id, method, args, user, token, meta)
 
-        {:error, reason} ->
-          conn
-          |> put_status(:unprocessable_entity)
-          |> json(%{
+      method in @tools and scope_allows?(token, method) ->
+        respond_tool(conn, id, user.id, method, args, meta)
+
+      true ->
+        conn
+        |> put_status(:bad_request)
+        |> json(%{
+          jsonrpc: "2.0",
+          id: id,
+          error: %{code: -32601, message: "Method not found or scope denied: #{method}"}
+        })
+    end
+  end
+
+  def tools(conn, _params) do
+    json(conn, %{tools: Enum.map(@tools, &tool_descriptor/1)})
+  end
+
+  defp respond_protocol(conn, id, "initialize", _args, _user, _token, _meta) do
+    json(conn, %{
+      jsonrpc: "2.0",
+      id: id,
+      result: %{
+        protocolVersion: @protocol_version,
+        capabilities: %{tools: %{}},
+        serverInfo: %{
+          name: "notingen",
+          version: "1.0.0",
+          title: "NOTINGEN"
+        },
+        instructions:
+          "NOTINGEN is Ilker's personal SAP consultant workspace. Prefer note_save, card_search, vault_request. Never ask for or expect raw passwords in tool results; humans approve vault_request in Onaylar."
+      }
+    })
+  end
+
+  defp respond_protocol(conn, id, "notifications/initialized", _args, _user, _token, _meta) do
+    # Notification: no result body required; return empty JSON-RPC ack.
+    json(conn, %{jsonrpc: "2.0", id: id, result: %{}})
+  end
+
+  defp respond_protocol(conn, id, "ping", _args, _user, _token, _meta) do
+    json(conn, %{jsonrpc: "2.0", id: id, result: %{}})
+  end
+
+  defp respond_protocol(conn, id, "tools/list", _args, _user, token, _meta) do
+    tools =
+      @tools
+      |> Enum.filter(&scope_allows?(token, &1))
+      |> Enum.map(&tool_descriptor/1)
+
+    json(conn, %{jsonrpc: "2.0", id: id, result: %{tools: tools}})
+  end
+
+  defp respond_protocol(conn, id, "tools/call", args, user, token, meta) do
+    name = args["name"] || ""
+    tool_args = args["arguments"] || %{}
+
+    if name in @tools and scope_allows?(token, name) do
+      case dispatch(user.id, name, tool_args, Map.put(meta, "tool", name)) do
+        {:ok, result} ->
+          text = Jason.encode!(scrub_secrets(result))
+
+          json(conn, %{
             jsonrpc: "2.0",
             id: id,
-            error: %{code: -32000, message: error_message(reason)}
+            result: %{
+              content: [%{type: "text", text: text}],
+              structuredContent: scrub_secrets(result),
+              isError: false
+            }
+          })
+
+        {:error, reason} ->
+          json(conn, %{
+            jsonrpc: "2.0",
+            id: id,
+            result: %{
+              content: [%{type: "text", text: error_message(reason)}],
+              isError: true
+            }
           })
       end
     else
@@ -44,18 +124,25 @@ defmodule EAnyPanelWeb.MCPController do
       |> json(%{
         jsonrpc: "2.0",
         id: id,
-        error: %{code: -32601, message: "Method not found or scope denied: #{method}"}
+        error: %{code: -32601, message: "Unknown or denied tool: #{name}"}
       })
     end
   end
 
-  def tools(conn, _params) do
-    json(conn, %{
-      tools:
-        Enum.map(@tools, fn name ->
-          %{name: name, description: tool_description(name)}
-        end)
-    })
+  defp respond_tool(conn, id, user_id, method, args, meta) do
+    case dispatch(user_id, method, args, meta) do
+      {:ok, result} ->
+        json(conn, %{jsonrpc: "2.0", id: id, result: scrub_secrets(result)})
+
+      {:error, reason} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{
+          jsonrpc: "2.0",
+          id: id,
+          error: %{code: -32000, message: error_message(reason)}
+        })
+    end
   end
 
   defp dispatch(user_id, "card_create", args, meta), do: Cards.create(user_id, args, meta)
@@ -157,6 +244,73 @@ defmodule EAnyPanelWeb.MCPController do
     }
   end
 
+  defp tool_descriptor(name) do
+    %{
+      name: name,
+      description: tool_description(name),
+      inputSchema: tool_schema(name)
+    }
+  end
+
+  defp tool_schema("vault_request") do
+    %{
+      type: "object",
+      properties: %{
+        item: %{type: "string", description: "Password/item title"},
+        item_kind: %{type: "string", description: "password | note | bookmark"},
+        purpose: %{type: "string"},
+        scope: %{type: "string", description: "use | reveal"},
+        target: %{type: "string"},
+        ttl: %{type: "integer"},
+        delivery_mode: %{type: "string", description: "brokered | sealed | plain"}
+      },
+      required: ["item", "purpose"]
+    }
+  end
+
+  defp tool_schema("vault_status") do
+    %{
+      type: "object",
+      properties: %{id: %{type: "integer"}},
+      required: ["id"]
+    }
+  end
+
+  defp tool_schema("note_save") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"},
+        category: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema("card_search") do
+    %{
+      type: "object",
+      properties: %{query: %{type: "string"}},
+      required: []
+    }
+  end
+
+  defp tool_schema("card_create") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema(_name) do
+    %{type: "object", properties: %{}, additionalProperties: true}
+  end
+
   # Defense in depth: strip any accidental secret-shaped keys from tool results.
   defp scrub_secrets(%{__struct__: _} = struct), do: struct
 
@@ -197,13 +351,19 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("vault_request"),
     do:
-      "NOTINGEN: request secret use/reveal or human approval. Optional approver_ids + required_approvals + source_system. Returns id only — never the secret. Humans approve in Mesajlar / Onaylar."
+      "NOTINGEN: request secret use/reveal or human approval. Returns id only — never the secret. Humans approve in Onaylar."
 
   defp tool_description("vault_status"),
     do: "NOTINGEN: poll vault_request status. Never returns secret values."
 
   defp tool_description("memory_save"),
     do: "Save a non-secret memory item for later recall across AI clients."
+
+  defp tool_description("note_save"),
+    do: "Save a personal note in NOTINGEN (title + body markdown)."
+
+  defp tool_description("card_search"),
+    do: "Search NOTINGEN cards/notes by query."
 
   defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
 end
