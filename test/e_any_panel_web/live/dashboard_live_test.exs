@@ -15,7 +15,15 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
 
     {:ok, _view, html} = live(conn, ~p"/admin/dashboard?tab=proxy_hosts")
 
-    assert html =~ "Dashboard"
+    assert html =~ "Yönetim paneli"
+    assert html =~ "Şifreler"
+    assert html =~ "API anahtarları"
+    assert html =~ "Çıkış yap"
+    assert html =~ "Giriş yapan"
+    refute html =~ "Parolalar"
+    refute html =~ "Log out"
+    refute html =~ "Signed in as"
+    refute html =~ "Ops panel"
     assert html =~ "Proxy Hosts"
     assert html =~ "Access Lists"
     assert html =~ "Certificates"

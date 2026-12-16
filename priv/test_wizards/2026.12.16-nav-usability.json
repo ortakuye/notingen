@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.16-nav-usability",
+  "title": "Gezinme: Daha, rozet, ara",
+  "released_at": "2026-12-16T23:40:00Z",
+  "summary": "Telefonda Daha menüsü, okunmamış mesaj, üst arama ve Türkçe adlar. Gerçek şifre veya anahtar yazma.",
+  "steps": [
+    {
+      "id": "daha-bolumler",
+      "title": "1 · Daha menüsü bölümleri",
+      "what": "Alt şeritte Daha'ya dokun. Sayfa alttan tam genişlik açılır. Günlük, Paylaşım, Araçlar ve Hesap başlıklarını gör. Günlük içinde Mesajlar, Yapılacaklar, Alışveriş, Bağlantılar, Fiyatlar, Dosyalar ve Takvim var.",
+      "path": "/admin/notingen",
+      "anchor": "#more-sheet",
+      "expect": "more-section-gunluk, more-section-paylasim, more-section-araclar, more-section-hesap ve more-files, more-calendar görünür",
+      "safe_note": "Kapat ile kapat. Hiçbir not veya şifre açma."
+    },
+    {
+      "id": "baglanti-kaydet",
+      "title": "2 · Bağlantı kaydet",
+      "what": "Daha → Araçlar → Bağlantı kaydet. Sayfa açılır. İstersen örnek bir https adresi dene; kaydetmek zorunda değilsin.",
+      "path": "/admin/links/save",
+      "anchor": "#more-link-save",
+      "expect": "Bağlantı kaydet formu açılır",
+      "safe_note": "Gerçek hesap linki yapıştırma."
+    },
+    {
+      "id": "mesaj-rozet",
+      "title": "3 · Okunmamış mesaj",
+      "what": "Okunmamış bir sohbetin varsa Notlar ekranında Daha düğmesinde ve Daha → Mesajlar satırında sayı görünür. Sohbeti açıp geri dön; sayı düşer veya kaybolur.",
+      "path": "/admin/messages",
+      "anchor": "#more-messages",
+      "expect": "Okunmamış varsa tab-more-badge ve more-messages-badge; yoksa rozet gizli",
+      "safe_note": "Mesaj gövdesine şifre veya anahtar yazma."
+    },
+    {
+      "id": "sayfa-ara",
+      "title": "4 · Üstten ara",
+      "what": "Sağ üstteki büyütece dokun. Liste açılır. Dosyalar, Takvim, Bağla · Uygulamalar, Deneme sihirbazı, Android indir, Profil, API anahtarları ve Yönetim paneli satırlarını gör. Birine dokunup git.",
+      "path": "/admin/notingen",
+      "anchor": "#header-search",
+      "expect": "quick-switcher açılır; quick-switcher-results her sayfayı listeler",
+      "safe_note": "Klavyeden Ctrl+K de aynı listeyi açar."
+    },
+    {
+      "id": "cikis-hesap",
+      "title": "5 · Çıkış yalnızca Hesap'ta",
+      "what": "Üst çubukta çıkış simgesi yok. Daha → Hesap → Çıkış yap duruyor. Şimdi çıkış yapma; sadece satırı gör.",
+      "path": "/admin/notingen",
+      "anchor": "#more-logout",
+      "expect": "header-logout yok; more-logout ve masaüstünde desktop-logout Çıkış yap der",
+      "safe_note": "Yanlışlıkla çıkış yaparsan tekrar gir."
+    },
+    {
+      "id": "yonetim-dili",
+      "title": "6 · Yönetim paneli dili",
+      "what": "Daha → Hesap → Yönetim paneli. Solda Şifreler, API anahtarları ve Yönetim paneli yazıyor. Altta Giriş yapan ve Çıkış yap.",
+      "path": "/admin/dashboard",
+      "anchor": "#ops-account",
+      "expect": "Parolalar, Log out, Signed in as, Ops panel yazıları yok",
+      "safe_note": "Paneldeki gizli değerleri açma."
+    },
+    {
+      "id": "bagla-baslik",
+      "title": "7 · Bağla başlığı",
+      "what": "Daha → Araçlar → Bağla. Üst başlık Bağla · Uygulamalar. Bu, notlardaki Bağlantılar listesinden ayrı.",
+      "path": "/admin/notingen/baglantilar",
+      "anchor": "#connectors-page",
+      "expect": "Başlık Bağla · Uygulamalar",
+      "safe_note": "Yeni API anahtarı üretme."
+    }
+  ]
+}
