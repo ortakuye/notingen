@@ -14,10 +14,12 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.16-nav-usability"
-    assert length(wizard.steps) >= 5
-    assert Enum.any?(wizard.steps, &(&1.id == "daha-bolumler"))
+    assert wizard.version == "2026.12.17-tauri-cli"
+    assert length(wizard.steps) >= 4
+    assert Enum.any?(wizard.steps, &(&1.id == "cli-yank"))
+    assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.17-tauri-cli"))
     assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.16-notingen-demo"))
+    assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.16-nav-usability"))
   end
 
   test "saves pass/fail progress per user" do

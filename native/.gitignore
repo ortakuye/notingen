@@ -1,0 +1,7 @@
+target/
+**/node_modules/
+dist/
+.gen/
+gen/
+*.AppImage
+.DS_Store

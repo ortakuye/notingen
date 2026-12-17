@@ -277,7 +277,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry("Bağla · Uygulamalar", ~p"/admin/notingen/baglantilar", "bagla connector uygulama"),
       entry("Bağlantı kaydet", ~p"/admin/links/save", "link kaydet"),
       entry("Deneme sihirbazı", ~p"/admin/notingen/deneme", "deneme wizard"),
-      entry("Android indir", ~p"/admin/notingen/indir", "apk"),
+      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk windows indir tauri"),
       entry("Profil", ~p"/admin/profile", "hesap"),
       entry("API anahtarları", ~p"/admin/api-tokens", "api token anahtar"),
       entry("Yönetim paneli", ~p"/admin/dashboard", "ops dashboard yonetim")
@@ -326,7 +326,7 @@ defmodule EAnyPanelWeb.MobileShell do
          {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
          {"link-save", ~p"/admin/links/save", "Bağlantı kaydet"},
          {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
-         {"apk", ~p"/admin/notingen/indir", "Android indir"}
+         {"apk", ~p"/admin/notingen/indir", "Uygulama indir"}
        ]},
       {"hesap", "Hesap",
        [

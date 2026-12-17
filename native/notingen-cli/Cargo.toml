@@ -1,0 +1,18 @@
+[package]
+name = "notingen"
+version = "0.1.0"
+edition = "2021"
+description = "NOTINGEN terminal client — Elixir API over HTTPS"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "notingen"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "=1.0.95"
+arboard = "=3.4.1"
+clap = { version = "=4.5.27", features = ["derive", "env"] }
+notingen-client = { path = "../notingen-client" }
+serde_json = "=1.0.138"

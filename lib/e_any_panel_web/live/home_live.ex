@@ -879,7 +879,7 @@ defmodule EAnyPanelWeb.HomeLive do
               navigate={~p"/admin/notingen/indir"}
               class="ntg-quiet-link shrink-0"
             >
-              <span id="apk-download-card-btn">APK</span>
+              <span id="apk-download-card-btn">İndir</span>
             </.link>
           </div>
 

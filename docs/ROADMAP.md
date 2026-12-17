@@ -5,7 +5,7 @@
 **Masraf:** `EXPENSE_MANAGEMENT.md` · **ERP:** `ERP_INTEGRATIONS.md` / `SAP_INTEGRATION.md` / `LRP_INTEGRATION.md`  
 **Slogan:** Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.
 
-**Deneme:** `/admin/notingen/deneme` · `2026.12.16-notingen-demo`
+**Deneme:** `/admin/notingen/deneme` · güncel `2026.12.17-tauri-cli` (önceki: `2026.12.16-notingen-demo`)
 
 ---
 
@@ -41,7 +41,8 @@ Hedef IA: **Bugün · Alanlar · ＋ · Kasa · Ben** (Masraf ＋ ve alanda).
 | --- | --- | --- |
 | N6 MdNotes + takvim | #29 | açık / WIP merge |
 | N7 Bugün day picker + demo | #31 | açık |
-| N8 Vizyon + DOX + ERP prep | #32 | açık (bu dal) |
+| N8 Vizyon + DOX + ERP prep | #32 | açık |
+| N9 Rust CLI + Tauri desktop | (bu dal) | `native/notingen-*`; Ctrl+Y / yank |
 
 ---
 
