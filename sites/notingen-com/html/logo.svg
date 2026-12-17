@@ -1,29 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="NOTINGEN">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="NOTINGEN">
   <defs>
-    <linearGradient id="nMetal" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f7faf6"/>
-      <stop offset="22%" stop-color="#d5ddd6"/>
-      <stop offset="48%" stop-color="#8f9f94"/>
-      <stop offset="72%" stop-color="#d4a27f"/>
-      <stop offset="100%" stop-color="#eef5ef"/>
+    <linearGradient id="steel" x1="8" y1="4" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.18" stop-color="#e8ece7"/>
+      <stop offset="0.42" stop-color="#9eaea3"/>
+      <stop offset="0.62" stop-color="#c9a078"/>
+      <stop offset="0.82" stop-color="#6f8076"/>
+      <stop offset="1" stop-color="#dfe6e0"/>
     </linearGradient>
-    <linearGradient id="nShade" x1="10" y1="60" x2="54" y2="4" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1a2420" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#1a2420" stop-opacity="0"/>
+    <linearGradient id="bevel" x1="20" y1="90" x2="80" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#121a16" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.2"/>
     </linearGradient>
   </defs>
-  <!-- Transparent canvas — Metallica-angular N only -->
-  <path
-    fill="url(#nMetal)"
-    d="M4 60V6l8-4 1 34L42 4l14 5v51l-8 4V26L18 60H4z"
-  />
-  <path
-    fill="url(#nShade)"
-    d="M12 56V14l1 28L46 12l2 3v38l-2-1V28L16 58z"
-  />
-  <!-- sharp tips -->
-  <path fill="#d4a27f" d="M4 6l8-4-2 8z"/>
-  <path fill="#d4a27f" d="M56 58l-8 4 2-8z"/>
-  <!-- highlight slash -->
-  <path fill="#ffffff" fill-opacity="0.35" d="M8 10l5-2 8 18-5 2z"/>
+  <!-- Sharp Metallica-like N, transparent bg -->
+  <path fill="url(#steel)" d="
+    M6 94
+    L6 8
+    L22 2
+    L22 58
+    L72 4
+    L94 10
+    L94 92
+    L78 98
+    L78 42
+    L28 96
+    Z"/>
+  <path fill="url(#bevel)" d="
+    M14 86
+    L14 18
+    L20 16
+    L20 60
+    L76 14
+    L84 16
+    L84 86
+    L80 88
+    L80 40
+    L26 88
+    Z"/>
+  <path fill="#d4a27f" d="M6 8 L22 2 L18 14 Z"/>
+  <path fill="#d4a27f" d="M94 92 L78 98 L82 86 Z"/>
 </svg>
