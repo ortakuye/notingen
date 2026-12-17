@@ -31,14 +31,15 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
     %{user: user, android: android, windows: windows, dest: dest, win_dest: win_dest}
   end
 
-  test "download page and home card", %{conn: conn, user: user} do
+  test "download page reachable from Daha", %{conn: conn, user: user} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
-    assert has_element?(home, "#apk-download-card")
+    assert has_element?(home, "#more-apk", "Uygulama indir")
     assert has_element?(home, "#header-search")
     refute has_element?(home, "#header-logout")
     assert has_element?(home, "#more-logout", "Çıkış yap")
     assert has_element?(home, "#desktop-logout", "Çıkış yap")
+    refute has_element?(home, "#apk-download-card")
 
     {:ok, view, _} = live(conn, ~p"/admin/notingen/indir")
     assert has_element?(view, "#apk-download-page")

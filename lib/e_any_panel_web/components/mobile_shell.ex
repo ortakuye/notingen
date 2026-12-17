@@ -235,7 +235,7 @@ defmodule EAnyPanelWeb.MobileShell do
                 {min(@unread, 99)}
               </span>
             </.link>
-            <.logout_button :if={sid == "hesap"} id="more-logout" class="more-sheet-link text-error" />
+            <.logout_button :if={sid == "diger"} id="more-logout" class="more-sheet-link text-error" />
           </section>
         </div>
       </details>
@@ -261,25 +261,19 @@ defmodule EAnyPanelWeb.MobileShell do
   @doc "Every in-app page the quick switcher can open."
   def switcher_entries do
     [
-      entry("Bugün", ~p"/admin/notingen/isler", "isler"),
-      entry("Notlar", ~p"/admin/notingen", "not"),
-      entry("Dosyalar", ~p"/admin/notingen/dosyalar", "dosya"),
+      entry("Notlar", ~p"/admin/notingen", "not ara"),
+      entry("Anımsatıcılar", ~p"/admin/notingen?view=reminders", "hatirlatici reminder todo"),
       entry("Takvim", ~p"/admin/notingen/takvim", "calendar"),
+      entry("Bağlantılar", ~p"/admin/notingen?view=links", "yer imi bookmark"),
       entry("Şifreler", ~p"/admin/passwords", "parola sifre kasa"),
+      entry("Bugün", ~p"/admin/notingen/isler", "isler"),
+      entry("Dosyalar", ~p"/admin/notingen/dosyalar", "dosya"),
       entry("Onaylar", ~p"/admin/approvals", "onay"),
       entry("Mesajlar", ~p"/admin/messages", "mesaj sohbet"),
-      entry("Yapılacaklar", ~p"/admin/notingen?view=todos", "todo"),
-      entry("Alışveriş", ~p"/admin/notingen?view=shopping", "alisveris liste"),
-      entry("Bağlantılar", ~p"/admin/notingen?view=links", "yer imi bookmark"),
-      entry("Fiyatlar", ~p"/admin/notingen?view=prices", "fiyat"),
-      entry("Akış", ~p"/admin/feed", "feed"),
-      entry("Eşleşme", ~p"/admin/match", "match"),
-      entry("Bağla · Uygulamalar", ~p"/admin/notingen/baglantilar", "bagla connector uygulama"),
-      entry("Bağlantı kaydet", ~p"/admin/links/save", "link kaydet"),
-      entry("Deneme sihirbazı", ~p"/admin/notingen/deneme", "deneme wizard"),
-      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk windows indir tauri"),
-      entry("Profil", ~p"/admin/profile", "hesap"),
-      entry("API anahtarları", ~p"/admin/api-tokens", "api token anahtar"),
+      entry("Bağla · Uygulamalar", ~p"/admin/notingen/baglantilar", "bagla connector"),
+      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk windows"),
+      entry("Profil", ~p"/admin/profile", "hesap domain"),
+      entry("API anahtarları", ~p"/admin/api-tokens", "api token"),
       entry("Yönetim paneli", ~p"/admin/dashboard", "ops dashboard yonetim")
     ]
   end
@@ -288,48 +282,30 @@ defmodule EAnyPanelWeb.MobileShell do
     %{label: label, href: href, keywords: keywords}
   end
 
+  # Core note variants on the tab bar; vault + extras under Daha.
   defp tabs do
     [
-      {"work", ~p"/admin/notingen/isler", "Bugün", "hero-clock"},
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
-      {"passwords", ~p"/admin/passwords", "Şifreler", "hero-key"},
-      {"approvals", ~p"/admin/approvals", "Onaylar", "hero-shield-check"}
+      {"reminders", ~p"/admin/notingen?view=reminders", "Anımsatıcı", "hero-bell"},
+      {"calendar", ~p"/admin/notingen/takvim", "Takvim", "hero-calendar-days"},
+      {"links", ~p"/admin/notingen?view=links", "Bağlantı", "hero-bookmark"}
     ]
   end
 
-  defp more_sections(include_files?) do
-    daily =
-      [
-        {"messages", ~p"/admin/messages", "Mesajlar"},
-        {"todos", ~p"/admin/notingen?view=todos", "Yapılacaklar"},
-        {"shopping", ~p"/admin/notingen?view=shopping", "Alışveriş"},
-        {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
-        {"prices", ~p"/admin/notingen?view=prices", "Fiyatlar"}
-      ] ++
-        if(include_files?,
-          do: [
-            {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
-            {"calendar", ~p"/admin/notingen/takvim", "Takvim"}
-          ],
-          else: []
-        )
-
+  defp more_sections(_include_files?) do
     [
-      {"gunluk", "Günlük", daily},
-      {"paylasim", "Paylaşım",
+      {"cekirdek", "Çekirdek",
        [
-         {"feed", ~p"/admin/feed", "Akış"},
-         {"match", ~p"/admin/match", "Eşleşme"}
+         {"passwords", ~p"/admin/passwords", "Şifreler"},
+         {"messages", ~p"/admin/messages", "Mesajlar"},
+         {"approvals", ~p"/admin/approvals", "Onaylar"},
+         {"work", ~p"/admin/notingen/isler", "Bugün"}
        ]},
-      {"araclar", "Araçlar",
+      {"diger", "Diğer",
        [
+         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
          {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
-         {"link-save", ~p"/admin/links/save", "Bağlantı kaydet"},
-         {"wizard", ~p"/admin/notingen/deneme", "Deneme sihirbazı"},
-         {"apk", ~p"/admin/notingen/indir", "Uygulama indir"}
-       ]},
-      {"hesap", "Hesap",
-       [
+         {"apk", ~p"/admin/notingen/indir", "Uygulama indir"},
          {"profile", ~p"/admin/profile", "Profil"},
          {"api-tokens", ~p"/admin/api-tokens", "API anahtarları"},
          {"admin", ~p"/admin/dashboard", "Yönetim paneli"}
@@ -346,15 +322,22 @@ defmodule EAnyPanelWeb.MobileShell do
     [
       {"NOTINGEN",
        [
-         {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
+         {"reminders", ~p"/admin/notingen?view=reminders", "Anımsatıcılar"},
          {"calendar", ~p"/admin/notingen/takvim", "Takvim"},
-         {"passwords", ~p"/admin/passwords", "Şifreler"},
-         {"approvals", ~p"/admin/approvals", "Onaylar"}
+         {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
+         {"passwords", ~p"/admin/passwords", "Şifreler"}
+       ]},
+      {"Daha",
+       [
+         {"messages", ~p"/admin/messages", "Mesajlar"},
+         {"approvals", ~p"/admin/approvals", "Onaylar"},
+         {"work", ~p"/admin/notingen/isler", "Bugün"},
+         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
+         {"profile", ~p"/admin/profile", "Profil"},
+         {"admin", ~p"/admin/dashboard", "Yönetim paneli"}
        ]}
-    ] ++
-      Enum.map(more_sections(false), fn {_sid, group, items} -> {group, items} end)
+    ]
   end
 
   defp resolve_unread(%{unread: n}) when is_integer(n) and n >= 0, do: n

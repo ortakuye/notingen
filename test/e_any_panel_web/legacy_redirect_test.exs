@@ -17,9 +17,9 @@ defmodule EAnyPanelWeb.LegacyRedirectTest do
   test "legacy personal routes redirect into NOTINGEN", %{conn: conn} do
     conn = admin_conn(conn)
 
-    assert redirected_to(get(conn, "/admin/shopping")) == "/admin/notingen?view=shopping"
-    assert redirected_to(get(conn, "/admin/reminders")) == "/admin/notingen?view=todos"
-    assert redirected_to(get(conn, "/admin/lists")) == "/admin/notingen?view=todos"
+    assert redirected_to(get(conn, "/admin/shopping")) == "/admin/notingen"
+    assert redirected_to(get(conn, "/admin/reminders")) == "/admin/notingen?view=reminders"
+    assert redirected_to(get(conn, "/admin/lists")) == "/admin/notingen?view=reminders"
     assert redirected_to(get(conn, "/admin/bookmarks")) == "/admin/notingen?view=links"
     assert redirected_to(get(conn, "/admin/documents")) == "/admin/notingen"
     assert redirected_to(get(conn, "/admin/notingen/alan")) == "/admin/notingen"

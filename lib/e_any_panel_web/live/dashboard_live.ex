@@ -452,13 +452,13 @@ defmodule EAnyPanelWeb.DashboardLive do
             </li>
             <li><a id="side-link-save" href={~p"/admin/links/save"}>Bağlantı kaydet</a></li>
             <li>
-              <a id="side-reminders" href={~p"/admin/notingen?view=todos"}>Yapılacaklar</a>
+              <a id="side-reminders" href={~p"/admin/notingen?view=reminders"}>Anımsatıcılar</a>
             </li>
             <li>
-              <a id="side-shopping" href={~p"/admin/notingen?view=shopping"}>Alışveriş</a>
+              <a id="side-shopping" href={~p"/admin/notingen"}>Notlar</a>
             </li>
             <li>
-              <a id="side-prices" href={~p"/admin/notingen?view=prices"}>Fiyat takibi</a>
+              <a id="side-prices" href={~p"/admin/notingen"}>Fiyat / not</a>
             </li>
             <li><a id="side-passwords" href={~p"/admin/passwords"}>Şifreler</a></li>
             <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API anahtarları</a></li>

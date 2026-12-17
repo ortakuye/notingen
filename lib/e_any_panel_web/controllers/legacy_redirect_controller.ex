@@ -16,9 +16,9 @@ defmodule EAnyPanelWeb.LegacyRedirectController do
     end
   end
 
-  def shopping(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=shopping")
-  def reminders(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=todos")
-  def lists(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=todos")
+  def shopping(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
+  def reminders(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=reminders")
+  def lists(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=reminders")
   def bookmarks(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=links")
   def documents(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
   def alan(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
