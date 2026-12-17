@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NOTINGEN">
+  <defs>
+    <linearGradient id="n-face" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f4f7f2"/>
+      <stop offset="28%" stop-color="#c9d4cc"/>
+      <stop offset="52%" stop-color="#8a9a90"/>
+      <stop offset="78%" stop-color="#d4a27f"/>
+      <stop offset="100%" stop-color="#e8f5ef"/>
+    </linearGradient>
+    <linearGradient id="n-edge" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2a3a34"/>
+      <stop offset="45%" stop-color="#6e7f74"/>
+      <stop offset="100%" stop-color="#1a2420"/>
+    </linearGradient>
+    <linearGradient id="n-shine" x1="18" y1="6" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#c8f542" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Angular Metallica-style N: sharp terminals, forward aggression -->
+  <path
+    fill="url(#n-edge)"
+    d="M6.2 58.8 6.2 5.4 16.8 2.2 16.8 36.6 44.2 2.4 57.8 5.2 57.8 58.6 47.2 61.8 47.2 27.2 19.6 61.6Z"
+  />
+  <path
+    fill="url(#n-face)"
+    d="M8.4 56.6 8.4 7.8 15.2 5.6 15.2 38.8 45.8 5.8 55.6 8.2 55.6 56.8 48.8 59 48.8 25.8 18.2 58.8Z"
+  />
+  <path
+    fill="url(#n-shine)"
+    d="M9.2 18.4 9.2 8.4 14.6 6.6 14.6 24.2 28.4 10.2 34.2 11.8Z"
+  />
+  <!-- Copper tip accents -->
+  <path fill="#d4a27f" d="M6.2 5.4 16.8 2.2 14.2 8.6Z" opacity="0.9"/>
+  <path fill="#d4a27f" d="M57.8 58.6 47.2 61.8 49.8 55.4Z" opacity="0.9"/>
+</svg>

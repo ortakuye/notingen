@@ -423,7 +423,7 @@ defmodule EAnyPanelWeb.DashboardLive do
         }>
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
-              <img src={~p"/images/logo.svg"} width="32" alt="e-any" />
+              <img src={~p"/images/logo.svg"} width="32" height="32" alt="NOTINGEN" />
               <span class="font-bold text-lg">e-any panel</span>
             </div>
             <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">✕</button>
@@ -647,7 +647,7 @@ defmodule EAnyPanelWeb.DashboardLive do
               <div class="hero min-h-[60vh]">
                 <div class="hero-content text-center max-w-3xl">
                   <div class="flex flex-col items-center">
-                    <img src={~p"/images/logo.svg"} width="72" alt="e-any logo" class="mb-6" />
+                    <img src={~p"/images/logo.svg"} width="72" height="72" alt="NOTINGEN" class="mb-6" />
                     <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">
                       e-any.online Yönetim Paneli
                     </h1>

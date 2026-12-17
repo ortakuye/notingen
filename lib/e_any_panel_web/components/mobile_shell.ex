@@ -50,7 +50,10 @@ defmodule EAnyPanelWeb.MobileShell do
               ]}
             >
               <div class="min-w-0 flex-1">
-                <p class="ntg-brand text-primary">NOTINGEN</p>
+                <p class="ntg-brand text-primary inline-flex items-center gap-1.5">
+                  <img src={~p"/images/logo.svg"} width="18" height="18" alt="" aria-hidden="true" />
+                  NOTINGEN
+                </p>
                 <h1 class={[
                   "ntg-page-title truncate",
                   @compact_header && "is-compact",
@@ -135,7 +138,7 @@ defmodule EAnyPanelWeb.MobileShell do
       aria-label="Sol menü"
     >
       <.link navigate={~p"/admin/notingen"} class="ntg-nav-brand mb-5 flex items-center gap-2.5">
-        <img src={~p"/images/logo.svg"} width="28" alt="e-any" />
+        <img src={~p"/images/logo.svg"} width="28" height="28" alt="NOTINGEN" />
         <span class="ntg-brand-word">NOTINGEN</span>
       </.link>
       <nav class="flex flex-1 flex-col gap-3">
