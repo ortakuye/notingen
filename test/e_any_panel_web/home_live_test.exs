@@ -1,0 +1,166 @@
+defmodule EAnyPanelWeb.HomeLiveTest do
+  use EAnyPanelWeb.ConnCase, async: false
+  import Phoenix.LiveViewTest
+  alias EAnyPanel.{Accounts, Hub, PersonalPasswords, Repo}
+
+  defp user(role) do
+    Accounts.create_user!(%{
+      email: "home#{System.unique_integer([:positive])}@test.local",
+      password: "Testing123!",
+      role: role
+    })
+  end
+
+  test "notes home shows new tabs, device vault and creates an autosaved note", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+
+    assert has_element?(view, "#mobile-tabbar")
+    assert has_element?(view, "#tab-work")
+    assert has_element?(view, "#tab-passwords")
+    assert has_element?(view, "#tab-notingen")
+    assert has_element?(view, "#tab-approvals")
+    assert has_element?(view, "#desktop-nav-work")
+    assert has_element?(view, "#desktop-nav-notingen")
+    assert has_element?(view, "#desktop-nav-passwords")
+    assert has_element?(view, "#more-messages")
+    assert has_element?(view, "#more-shopping")
+    assert has_element?(view, "#more-feed")
+    assert has_element?(view, "#view-todos")
+    assert has_element?(view, "#more-match")
+    assert has_element?(view, "#quick-switcher")
+    assert has_element?(view, "#device-vault-notes")
+    assert has_element?(view, "#mobile-fab")
+    assert has_element?(view, "#apk-download-card")
+
+    assert has_element?(view, "#simple-notes.ntg-masonry") ||
+             has_element?(view, "#simple-notes")
+
+    view |> element("#mobile-fab") |> render_click()
+    path = assert_patch(view)
+    assert path =~ ~r|/admin/notingen/n/\d+|
+    assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-editor-modes")
+    assert has_element?(view, "#editor-mode-visual")
+    assert has_element?(view, "#editor-mode-source")
+    assert has_element?(view, "#note-editor-toolbar")
+    assert has_element?(view, "#slash-menu")
+    assert has_element?(view, "[data-editor-source]")
+    assert has_element?(view, "#note-share-box")
+    assert has_element?(view, "#note-visibility", "private")
+    assert has_element?(view, "#open-share-sheet")
+    note = hd(Hub.list(admin.id, "note", "", ""))
+    refute has_element?(view, "#delete-note-#{note.id}")
+    assert has_element?(view, "#note-editor-source-#{note.id}")
+
+    render_hook(view, "autosave_note", %{
+      "body" => "# Alışveriş\n\n- süt",
+      "title" => "Yeni not"
+    })
+
+    updated = Hub.get!(admin.id, note.id)
+    assert updated.title == "Alışveriş"
+    assert updated.visibility == "private"
+
+    view |> element("#open-share-sheet") |> render_click()
+    assert has_element?(view, "#share-sheet")
+    assert has_element?(view, "#share-segments")
+    view |> element("#share-public") |> render_click()
+    assert has_element?(view, "#share-confirm")
+    view |> element("#confirm-share") |> render_click()
+    assert has_element?(view, "#note-visibility", "public")
+    view |> element("#open-share-sheet") |> render_click()
+    view |> element("#unshare-note") |> render_click()
+    assert has_element?(view, "#note-visibility", "private")
+  end
+
+  test "mobile layout containers guard horizontal overflow", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, html} = live(conn, "/admin/notingen")
+
+    assert html =~ "overflow-x-hidden"
+    assert has_element?(view, "#notingen-shell")
+    assert has_element?(view, "#notes-home")
+
+    view |> element("#mobile-fab") |> render_click()
+    html = render(view)
+    assert has_element?(view, "#note-editor-page")
+    assert html =~ "note-editor-toolbar"
+    assert html =~ "overflow-x-hidden"
+  end
+
+  test "password page forbids sharing and keeps values encrypted", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, html} = live(conn, "/admin/passwords")
+    assert html =~ "paylaşılamaz"
+    assert has_element?(view, "#device-vault-passwords")
+    refute html =~ "gizli-deger"
+
+    view
+    |> form("#password-page-form")
+    |> render_submit(%{
+      password: %{
+        title: "Posta",
+        username: "ilker",
+        password: "gizli-deger",
+        url: "https://mail.example"
+      }
+    })
+
+    [saved] = PersonalPasswords.list(admin.id)
+    refute render(view) =~ "gizli-deger"
+
+    encrypted =
+      Repo.query!("SELECT password FROM personal_passwords WHERE id = $1", [saved.id]).rows
+      |> hd()
+      |> hd()
+
+    refute encrypted =~ "gizli-deger"
+
+    html = view |> element("#saved-passwords") |> render()
+    refute html =~ "Paylaş"
+  end
+
+  test "lists messages feed and match stubs are reachable", %{conn: conn} do
+    admin = user("admin")
+
+    peer =
+      Accounts.create_user!(%{
+        email: "peer#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "admin"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+
+    {:ok, todos, _} = live(conn, "/admin/notingen?view=todos")
+    assert has_element?(todos, "#add-due-todo")
+
+    {:ok, messages, _} = live(conn, "/admin/messages")
+    assert has_element?(messages, "#messages-home")
+    assert has_element?(messages, "#peer-search")
+    messages |> form("#peer-search", %{q: peer.email}) |> render_change()
+    assert has_element?(messages, "#peer-#{peer.id}")
+    messages |> element("#peer-#{peer.id}") |> render_click()
+    path = assert_patch(messages)
+    assert path =~ ~r|/admin/messages/\d+|
+    assert has_element?(messages, "#chat-thread")
+    assert has_element?(messages, "#chat-composer")
+
+    {:ok, feed, _} = live(conn, "/admin/feed")
+    assert has_element?(feed, "#feed-home")
+
+    {:ok, match, _} = live(conn, "/admin/match")
+    assert has_element?(match, "#match-home")
+  end
+
+  test "viewer cannot open notes", %{conn: conn} do
+    viewer = user("viewer")
+
+    assert {:error, {:redirect, %{to: "/admin/dashboard"}}} =
+             live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
+  end
+end

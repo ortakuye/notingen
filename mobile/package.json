@@ -1,0 +1,21 @@
+{
+  "name": "notingen-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOTINGEN Capacitor shell (online.eany.notingen)",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "build:apk": "npx cap build android --androidreleasetype APK"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/splash-screen": "^7.0.3",
+    "@capacitor/status-bar": "^7.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,1293 @@
+defmodule EAnyPanelWeb.HomeLive do
+  use EAnyPanelWeb, :live_view
+
+  alias EAnyPanel.{Content, Hub, LinkPreview, LocalTime, Prices, Sharing, Social, TestWizards}
+  alias EAnyPanel.Content.{Migrate, Templates}
+
+  def mount(_params, _session, socket) do
+    user = socket.assigns.current_user
+
+    if user.role == "admin" do
+      if connected?(socket) do
+        Content.ensure_builtins!()
+        Migrate.run_for_user(user.id)
+      end
+
+      {:ok,
+       socket
+       |> assign(
+         current_scope: %{user: user},
+         page_title: "Notlar",
+         query: "",
+         note: nil,
+         view: "all",
+         view_blocks: [],
+         templates: Templates.list(user.id),
+         editor_status: "",
+         import_open?: false,
+         share_confirm: nil,
+         share_sheet_open?: false,
+         note_menu_open?: false,
+         note_menu_id: nil,
+         link_cards: [],
+         note_has_password?: false,
+         device_count: 0,
+         draft_url: "",
+         draft_title: "",
+         wizard_banner: wizard_banner(user.id)
+       )
+       |> load_notes()}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Bu kişisel alana yalnızca yönetici erişebilir.")
+       |> redirect(to: "/admin/dashboard")}
+    end
+  end
+
+  defp wizard_banner(user_id) do
+    case TestWizards.current_wizard() do
+      nil ->
+        nil
+
+      wizard ->
+        progress = TestWizards.progress(user_id, wizard)
+
+        if progress.complete? do
+          nil
+        else
+          %{
+            version: wizard.version,
+            title: wizard.title,
+            remaining: progress.remaining,
+            total: progress.total,
+            href: "/admin/notingen/deneme/#{wizard.version}"
+          }
+        end
+    end
+  end
+
+  def handle_params(%{"id" => id}, _uri, socket) do
+    note = Hub.get!(socket.assigns.current_user.id, id)
+    has_password? = note_has_password?(socket.assigns.current_user.id, note.id)
+    link_cards = LinkPreview.cards_from_text(note.body || "")
+
+    {:noreply,
+     socket
+     |> assign(
+       note: note,
+       note_has_password?: has_password?,
+       page_title: note.title,
+       editor_status: "",
+       view: "all",
+       share_confirm: nil,
+       share_sheet_open?: false,
+       note_menu_open?: false,
+       link_cards: link_cards
+     )
+     |> push_event("note-editor:set", %{markdown: note.body || ""})}
+  end
+
+  def handle_params(params, _uri, socket) do
+    view = Map.get(params, "view", "all")
+    view = if Map.has_key?(Content.views(), view), do: view, else: "all"
+
+    {:noreply,
+     socket
+     |> assign(
+       note: nil,
+       view: view,
+       page_title: Content.view_label(view),
+       draft_url: params["url"] || "",
+       draft_title: params["title"] || ""
+     )
+     |> load_view()}
+  end
+
+  def handle_event("search", %{"q" => query}, socket) do
+    {:noreply, socket |> assign(:query, query) |> load_notes() |> load_view()}
+  end
+
+  def handle_event("set_view", %{"view" => view}, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen?view=#{view}")}
+  end
+
+  def handle_event("new", _, socket) do
+    {:ok, note} =
+      Content.create_page(socket.assigns.current_user.id, %{"title" => "Yeni not"})
+
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("new_from_template", %{"slug" => slug}, socket) do
+    {:ok, note} = Content.create_from_template(socket.assigns.current_user.id, slug)
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("toggle_block", %{"id" => id}, socket) do
+    {:ok, _} = Content.toggle_block(socket.assigns.current_user.id, id)
+    {:noreply, load_view(socket)}
+  end
+
+  def handle_event("open", %{"id" => id}, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{id}")}
+  end
+
+  def handle_event("back", _, socket) do
+    {:noreply, push_patch(socket, to: ~p"/admin/notingen")}
+  end
+
+  def handle_event("autosave_note", %{"body" => body} = params, socket) do
+    note = socket.assigns.note
+
+    if note do
+      title =
+        params
+        |> Map.get("title", note.title)
+        |> note_title(body)
+
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => title,
+             "body" => body || "",
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => note.tags || ""
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(
+             note: updated,
+             editor_status: "saved",
+             page_title: updated.title,
+             link_cards: LinkPreview.cards_from_text(updated.body || "")
+           )
+           |> push_event("note-editor:saved", %{})
+           |> load_notes()}
+
+        {:error, _} ->
+          {:noreply, assign(socket, editor_status: "error")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("update_meta", %{"note" => attrs}, socket) do
+    note = socket.assigns.note
+
+    case Hub.save(socket.assigns.current_user.id, note.id, %{
+           "kind" => "note",
+           "title" => attrs["title"] || note.title,
+           "body" => note.body || "",
+           "status" => note.status || "open",
+           "pinned" => note.pinned,
+           "tags" => attrs["tags"] || ""
+         }) do
+      {:ok, updated} ->
+        {:noreply, socket |> assign(note: updated, page_title: updated.title) |> load_notes()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("toggle_pin", %{"id" => id}, socket) do
+    {:ok, _} = Hub.toggle_pin(socket.assigns.current_user.id, id)
+
+    socket =
+      if socket.assigns.note && to_string(socket.assigns.note.id) == to_string(id) do
+        assign(socket,
+          note: Hub.get!(socket.assigns.current_user.id, id),
+          note_menu_open?: false
+        )
+      else
+        assign(socket, note_menu_open?: false, note_menu_id: nil)
+      end
+
+    {:noreply, load_notes(socket)}
+  end
+
+  def handle_event("delete_note", %{"id" => id}, socket) do
+    Hub.delete(socket.assigns.current_user.id, id)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, "Not silindi.")
+     |> push_navigate(to: ~p"/admin/notingen")}
+  end
+
+  def handle_event("toggle_import", _, socket) do
+    {:noreply, assign(socket, import_open?: !socket.assigns.import_open?)}
+  end
+
+  def handle_event("open_share_sheet", _, socket) do
+    {:noreply, assign(socket, share_sheet_open?: true, note_menu_open?: false)}
+  end
+
+  def handle_event("close_share_sheet", _, socket) do
+    {:noreply, assign(socket, share_sheet_open?: false, share_confirm: nil)}
+  end
+
+  def handle_event("toggle_note_menu", params, socket) do
+    id = Map.get(params, "id")
+
+    open? =
+      cond do
+        is_nil(id) -> !socket.assigns.note_menu_open?
+        socket.assigns.note_menu_id == id and socket.assigns.note_menu_open? -> false
+        true -> true
+      end
+
+    {:noreply, assign(socket, note_menu_open?: open?, note_menu_id: id)}
+  end
+
+  def handle_event("close_note_menu", _, socket) do
+    {:noreply, assign(socket, note_menu_open?: false, note_menu_id: nil)}
+  end
+
+  def handle_event("ask_share", %{"visibility" => visibility}, socket)
+      when visibility in ~w(followers public) do
+    note = socket.assigns.note
+
+    if socket.assigns[:note_has_password?] ||
+         note_has_password?(socket.assigns.current_user.id, note.id) do
+      {:noreply, put_flash(socket, :error, "Şifre bloğu içeren notlar paylaşılamaz.")}
+    else
+      audience =
+        case visibility do
+          "public" -> "Herkese açık bağlantı (internet)"
+          "followers" -> "Yalnızca sizi takip edenler"
+        end
+
+      {:noreply,
+       assign(socket,
+         share_confirm: %{visibility: visibility, audience: audience, id: note.id},
+         share_sheet_open?: true
+       )}
+    end
+  end
+
+  def handle_event("cancel_share", _, socket),
+    do: {:noreply, assign(socket, share_confirm: nil)}
+
+  def handle_event("confirm_share", _, socket) do
+    %{visibility: visibility, id: id} = socket.assigns.share_confirm
+
+    case Sharing.share_note!(socket.assigns.current_user, id, visibility, true) do
+      {:ok, note} ->
+        _ = Social.publish_from_note!(socket.assigns.current_user, note.id)
+
+        {:noreply,
+         socket
+         |> assign(note: note, share_confirm: nil, share_sheet_open?: false)
+         |> put_flash(:info, "Paylaşım açıldı. İstediğiniz zaman geri alabilirsiniz.")
+         |> load_notes()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Paylaşılamadı.")}
+    end
+  end
+
+  def handle_event("unshare", _, socket) do
+    {:ok, note} = Sharing.unshare_note!(socket.assigns.current_user, socket.assigns.note.id)
+    Social.revoke_for_note!(socket.assigns.current_user, note.id)
+
+    {:noreply,
+     socket
+     |> assign(note: note, share_sheet_open?: false)
+     |> put_flash(:info, "Paylaşım kapatıldı.")
+     |> load_notes()}
+  end
+
+  def handle_event("add_due_todo", %{"text" => text}, socket) do
+    due = LocalTime.end_of_today_utc()
+    {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
+    {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
+  end
+
+  def handle_event("add_shopping_item", %{"text" => text, "quantity" => qty}, socket) do
+    text = String.trim(to_string(text || ""))
+
+    if text == "" do
+      {:noreply, put_flash(socket, :error, "Ürün adı gerekli")}
+    else
+      {:ok, _} = Content.add_shopping_item(socket.assigns.current_user.id, text, qty || "1")
+      {:noreply, socket |> load_view() |> put_flash(:info, "Alışverişe eklendi")}
+    end
+  end
+
+  def handle_event("add_link", %{"url" => url} = params, socket) do
+    url = String.trim(to_string(url || ""))
+
+    if url == "" do
+      {:noreply, put_flash(socket, :error, "URL gerekli")}
+    else
+      {:ok, _} =
+        Content.add_link_block(socket.assigns.current_user.id, %{
+          "url" => url,
+          "title" => params["title"] || url
+        })
+
+      {:noreply,
+       socket
+       |> assign(draft_url: "", draft_title: "")
+       |> load_view()
+       |> put_flash(:info, "Bağlantı kaydedildi")}
+    end
+  end
+
+  def handle_event("add_price", %{"url" => url} = params, socket) do
+    url = String.trim(to_string(url || ""))
+    title = String.trim(to_string(params["title"] || ""))
+
+    if url == "" do
+      {:noreply, put_flash(socket, :error, "Ürün URL gerekli")}
+    else
+      case Prices.create(socket.assigns.current_user.id, %{
+             "url" => url,
+             "title" => if(title == "", do: url, else: title),
+             "target_price" => params["target_price"],
+             "currency" => params["currency"] || "TRY"
+           }) do
+        {:ok, product} ->
+          _ = Content.add_price_watch(socket.assigns.current_user.id, product)
+
+          {:noreply,
+           socket
+           |> assign(draft_url: "", draft_title: "")
+           |> load_view()
+           |> put_flash(:info, "Fiyat takibi eklendi")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Fiyat eklenemedi")}
+      end
+    end
+  end
+
+  def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
+
+  def handle_event("device_vault_index", %{"count" => count}, socket) do
+    {:noreply, assign(socket, device_count: count)}
+  end
+
+  def handle_event(
+        "import_markdown",
+        %{"markdown" => %{"body" => body, "title" => title}},
+        socket
+      ) do
+    body = body |> to_string() |> String.trim()
+    title = note_title(title, body)
+
+    if body == "" do
+      {:noreply, put_flash(socket, :error, "İçe aktarılacak metin boş.")}
+    else
+      {:ok, note} =
+        Hub.save(socket.assigns.current_user.id, nil, %{
+          "kind" => "note",
+          "title" => title,
+          "body" => body,
+          "status" => "open"
+        })
+
+      {:noreply,
+       socket
+       |> assign(import_open?: false)
+       |> put_flash(:info, "Not içe aktarıldı.")
+       |> push_navigate(to: ~p"/admin/notingen/n/#{note.id}")}
+    end
+  end
+
+  defp load_notes(socket) do
+    assign(
+      socket,
+      :notes,
+      Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
+    )
+  end
+
+  defp load_view(socket) do
+    view = socket.assigns[:view] || "all"
+
+    blocks =
+      if view == "all" do
+        []
+      else
+        Content.list_view(socket.assigns.current_user.id, view)
+        |> Enum.map(&enrich_block/1)
+      end
+
+    assign(socket, view_blocks: blocks, page_title: Content.view_label(view))
+  end
+
+  defp enrich_block(%{type: "link"} = block) do
+    attrs = block.attrs || %{}
+    url = Map.get(attrs, "url") || ""
+    title = Map.get(attrs, "title") || ""
+
+    if Map.get(attrs, "domain") in [nil, ""] and url != "" do
+      preview = LinkPreview.card(url)
+      title = if(title == "", do: preview[:title] || url, else: title)
+
+      %{
+        block
+        | attrs:
+            Map.merge(attrs, %{
+              "domain" => preview[:domain],
+              "image_url" => preview[:image_url] || Map.get(attrs, "image_url"),
+              "favicon_url" => preview[:favicon_url],
+              "description" => preview[:description] || Map.get(attrs, "description"),
+              "accent" => LinkPreview.accent_for_card(title, preview[:domain], url),
+              "initial" => LinkPreview.initial_for_card(title, preview[:domain], url),
+              "title" => title
+            })
+      }
+    else
+      domain = Map.get(attrs, "domain")
+      title = if(title == "", do: domain || url, else: title)
+
+      %{
+        block
+        | attrs:
+            Map.merge(attrs, %{
+              "accent" => LinkPreview.accent_for_card(title, domain, url),
+              "initial" => LinkPreview.initial_for_card(title, domain, url),
+              "title" => title
+            })
+      }
+    end
+  end
+
+  defp enrich_block(block), do: block
+
+  defp note_cover_color(note) do
+    seed = to_string(note.id) <> (note.title || "")
+    LinkPreview.accent_color(seed)
+  end
+
+  defp note_snippet(note) do
+    note.body
+    |> to_string()
+    |> String.replace(~r/https?:\/\/\S+/i, "")
+    |> String.replace(~r/[#>*`\[\]]/, "")
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
+    |> String.slice(0, 120)
+  end
+
+  defp tag_list(nil), do: []
+  defp tag_list(""), do: []
+
+  defp tag_list(tags) when is_binary(tags) do
+    tags
+    |> String.split([",", " "], trim: true)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.take(6)
+  end
+
+  defp tag_list(_), do: []
+
+  defp note_title(title, body) do
+    title = title |> to_string() |> String.trim()
+
+    if title == "" or title == "Yeni not" do
+      body
+      |> to_string()
+      |> String.split("\n", parts: 2)
+      |> hd()
+      |> String.trim()
+      |> String.replace(~r/^#+\s*/, "")
+      |> String.slice(0, 80)
+      |> case do
+        "" -> "Yeni not"
+        value -> value
+      end
+    else
+      title
+    end
+  end
+
+  def render(assigns) do
+    ~H"""
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="notingen"
+      title={if(@note, do: "Not", else: @page_title)}
+      show_fab={is_nil(@note)}
+      fab_event="new"
+      fab_label="Yeni not"
+      compact_header={not is_nil(@note)}
+    >
+      <:actions>
+        <%= if @note do %>
+          <button
+            id="back-notes"
+            type="button"
+            class="ntg-icon-btn"
+            phx-click="back"
+            aria-label="Liste"
+          >
+            <.icon name="hero-chevron-left" class="size-5" />
+          </button>
+          <button
+            id="open-share-sheet"
+            type="button"
+            class="ntg-chip-btn"
+            phx-click="open_share_sheet"
+          >
+            <.icon name="hero-share" class="size-4" />
+            <span>Paylaş</span>
+          </button>
+          <div class="relative">
+            <button
+              id={"note-menu-btn-#{@note.id}"}
+              type="button"
+              class="ntg-icon-btn"
+              phx-click="toggle_note_menu"
+              phx-value-id={@note.id}
+              aria-label="Diğer"
+            >
+              <.icon name="hero-ellipsis-horizontal" class="size-5" />
+            </button>
+            <div
+              :if={@note_menu_open?}
+              id={"note-menu-#{@note.id}"}
+              class="ntg-menu"
+              phx-click-away="close_note_menu"
+            >
+              <button
+                id={"pin-note-#{@note.id}"}
+                type="button"
+                class="ntg-menu-item"
+                phx-click="toggle_pin"
+                phx-value-id={@note.id}
+              >
+                {if @note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
+              </button>
+              <button
+                id={"delete-note-#{@note.id}"}
+                type="button"
+                class="ntg-menu-item text-error"
+                phx-click="delete_note"
+                phx-value-id={@note.id}
+                data-confirm="Bu not silinsin mi?"
+              >
+                Sil
+              </button>
+            </div>
+          </div>
+        <% else %>
+          <button
+            id="toggle-import"
+            type="button"
+            class="ntg-icon-btn"
+            phx-click="toggle_import"
+            aria-label="İçe aktar"
+          >
+            <.icon name="hero-arrow-up-tray" class="size-5" />
+          </button>
+        <% end %>
+      </:actions>
+
+      <%= if @note do %>
+        <section id="note-editor-page" class="ntg-editor min-w-0 overflow-x-hidden">
+          <.form
+            for={to_form(%{"title" => @note.title, "tags" => @note.tags || ""}, as: :note)}
+            id="note-meta-form"
+            phx-change="update_meta"
+            phx-submit="update_meta"
+            class="min-w-0"
+          >
+            <input
+              id="note-title-input"
+              name="note[title]"
+              value={@note.title}
+              class="ntg-title-input"
+              placeholder="Başlıksız"
+              autocomplete="off"
+            />
+            <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+              <span
+                :for={tag <- tag_list(@note.tags)}
+                class="ntg-tag-chip"
+              >
+                {tag}
+              </span>
+              <input
+                id="note-tags-input"
+                name="note[tags]"
+                value={@note.tags || ""}
+                class="ntg-tags-input"
+                placeholder="etiket ekle"
+                autocomplete="off"
+              />
+              <span
+                id="editor-status"
+                data-editor-status
+                data-state={@editor_status}
+                class="ntg-save-dot"
+                title={@editor_status}
+                aria-live="polite"
+              >
+              </span>
+            </div>
+          </.form>
+
+          <section id="note-share-box" class="sr-only" aria-hidden="true">
+            <span id="note-visibility">{@note.visibility || "private"}</span>
+          </section>
+
+          <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
+            <div
+              id="note-editor-modes"
+              data-editor-modes
+              class="note-editor-modes"
+              role="tablist"
+              aria-label="Editör görünümü"
+            >
+              <button
+                id="editor-mode-visual"
+                type="button"
+                role="tab"
+                data-mode="visual"
+                class="mode-btn is-active"
+                aria-selected="true"
+              >
+                Yazı
+              </button>
+              <button
+                id="editor-mode-source"
+                type="button"
+                role="tab"
+                data-mode="source"
+                class="mode-btn"
+                aria-selected="false"
+              >
+                Kaynak
+              </button>
+            </div>
+            <div
+              id="note-editor-toolbar"
+              data-editor-toolbar
+              class="note-editor-toolbar"
+              role="toolbar"
+              aria-label="Biçim"
+            >
+              <button type="button" class="toolbar-btn" data-cmd="h1" aria-label="Başlık 1">
+                H1
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="h2" aria-label="Başlık 2">
+                H2
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="bold" aria-label="Kalın">B</button>
+              <button type="button" class="toolbar-btn" data-cmd="italic" aria-label="İtalik">
+                I
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="todo" aria-label="Yapılacak">
+                Todo
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="bullet" aria-label="Liste">
+                Liste
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="link" aria-label="Bağlantı">
+                Link
+              </button>
+              <button type="button" class="toolbar-btn" data-cmd="slash" aria-label="Komutlar">
+                /
+              </button>
+            </div>
+            <div
+              id={"note-editor-#{@note.id}"}
+              phx-hook="NoteEditor"
+              phx-update="ignore"
+              data-markdown={@note.body || ""}
+              data-title={@note.title}
+              class="note-editor-host"
+            >
+            </div>
+            <textarea
+              id={"note-editor-source-#{@note.id}"}
+              data-editor-source
+              class="note-editor-source"
+              hidden
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="Markdown kaynağı"
+              placeholder="# Başlık\n\nMarkdown yazın…"
+            ></textarea>
+            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
+          </div>
+
+          <div
+            :if={@link_cards != []}
+            id="note-link-cards"
+            class="ntg-masonry mt-4"
+          >
+            <a
+              :for={card <- @link_cards}
+              id={"note-link-card-#{:erlang.phash2(card.url)}"}
+              href={card.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ntg-pin-card ntg-link-card"
+            >
+              <div
+                class="ntg-pin-cover"
+                style={"background: #{card.accent}"}
+              >
+                <img
+                  :if={card.image_url}
+                  src={card.image_url}
+                  alt=""
+                  loading="lazy"
+                  class="ntg-pin-img"
+                />
+                <span :if={!card.image_url} class="ntg-pin-initial">{card.initial}</span>
+              </div>
+              <div class="ntg-pin-body">
+                <div class="flex items-center gap-2">
+                  <img
+                    :if={card.favicon_url}
+                    src={card.favicon_url}
+                    alt=""
+                    class="size-4 rounded"
+                    loading="lazy"
+                  />
+                  <p class="truncate text-xs opacity-60">{card.domain}</p>
+                </div>
+                <p class="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{card.title}</p>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <div
+          :if={@share_sheet_open?}
+          id="share-sheet"
+          class="ntg-sheet-backdrop"
+          phx-click="close_share_sheet"
+        >
+          <div
+            class="ntg-sheet"
+            id="share-sheet-panel"
+            role="dialog"
+            aria-label="Paylaş"
+            phx-click-away="close_share_sheet"
+          >
+            <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+            <p class="text-sm font-semibold">Paylaşım</p>
+            <p class="mt-1 text-xs opacity-60">
+              Varsayılan özel. Şifre içeren notlar paylaşılamaz.
+            </p>
+            <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
+              Bu notta şifre bloğu var — paylaşım kapalı.
+            </div>
+            <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-4">
+              <button
+                type="button"
+                id="share-private"
+                class={["ntg-segment", (@note.visibility || "private") == "private" && "is-active"]}
+                phx-click="unshare"
+              >
+                Özel
+              </button>
+              <button
+                type="button"
+                id="share-followers"
+                class={["ntg-segment", @note.visibility == "followers" && "is-active"]}
+                phx-click="ask_share"
+                phx-value-visibility="followers"
+              >
+                Takipçiler
+              </button>
+              <button
+                type="button"
+                id="share-public"
+                class={["ntg-segment", @note.visibility == "public" && "is-active"]}
+                phx-click="ask_share"
+                phx-value-visibility="public"
+              >
+                Herkese açık
+              </button>
+            </div>
+            <p
+              :if={@note.visibility == "public" and @note.public_slug}
+              id="note-public-url"
+              class="mt-3 break-all text-xs"
+            >
+              <a class="link" href={~p"/p/#{@note.public_slug}"} target="_blank">
+                /p/{@note.public_slug}
+              </a>
+            </p>
+            <div
+              :if={@share_confirm}
+              id="share-confirm"
+              class="mt-3 rounded-2xl border border-warning/40 bg-warning/10 p-3"
+            >
+              <p class="text-sm">
+                Bu notu şununla paylaşmak üzeresiniz: <strong>{@share_confirm.audience}</strong>
+              </p>
+              <div class="mt-2 flex gap-2">
+                <button
+                  id="confirm-share"
+                  type="button"
+                  class="btn btn-sm btn-primary min-h-11"
+                  phx-click="confirm_share"
+                >
+                  Onayla
+                </button>
+                <button
+                  id="cancel-share"
+                  type="button"
+                  class="btn btn-sm btn-ghost min-h-11"
+                  phx-click="cancel_share"
+                >
+                  Vazgeç
+                </button>
+              </div>
+            </div>
+            <button
+              :if={@note.visibility != "private"}
+              id="unshare-note"
+              type="button"
+              class="btn btn-ghost btn-sm mt-3 min-h-11 w-full"
+              phx-click="unshare"
+            >
+              Paylaşımı kapat
+            </button>
+          </div>
+        </div>
+      <% else %>
+        <section id="notes-home" class="grid min-w-0 gap-3 overflow-x-hidden">
+          <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
+            <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
+              <input
+                type="search"
+                name="q"
+                value={@query}
+                phx-debounce="250"
+                class="ntg-search-input"
+                placeholder="Notlarda ara"
+                aria-label="Notlarda ara"
+              />
+            </form>
+            <.link
+              id="apk-download-card"
+              navigate={~p"/admin/notingen/indir"}
+              class="ntg-quiet-link shrink-0"
+            >
+              <span id="apk-download-card-btn">İndir</span>
+            </.link>
+          </div>
+
+          <div
+            :if={@wizard_banner}
+            id="wizard-banner"
+            class="ntg-banner ntg-banner-quiet"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold">{@wizard_banner.title}</p>
+              <p class="text-xs opacity-70">
+                {@wizard_banner.remaining}/{@wizard_banner.total} adım kaldı
+              </p>
+            </div>
+            <a
+              id="wizard-banner-start"
+              href={@wizard_banner.href}
+              class="ntg-text-btn shrink-0"
+            >
+              Dene
+            </a>
+          </div>
+
+          <div
+            id="notes-views"
+            class="ntg-view-tabs"
+            role="tablist"
+            aria-label="Görünümler"
+          >
+            <button
+              :for={{key, meta} <- Content.views()}
+              id={"view-" <> key}
+              type="button"
+              role="tab"
+              aria-selected={@view == key}
+              class={["ntg-view-tab", @view == key && "is-active"]}
+              phx-click="set_view"
+              phx-value-view={key}
+            >
+              {meta.label}
+            </button>
+          </div>
+
+          <div id="notes-templates" class="flex min-w-0 gap-2 overflow-x-auto pb-1">
+            <button
+              :for={tpl <- @templates}
+              id={"tpl-" <> tpl.slug}
+              type="button"
+              class="ntg-chip-btn shrink-0"
+              phx-click="new_from_template"
+              phx-value-slug={tpl.slug}
+            >
+              {tpl.title}
+            </button>
+          </div>
+
+          <section :if={@view != "all"} id="view-blocks" class="min-w-0">
+            <form
+              :if={@view in ["todos", "due"]}
+              id="add-due-todo"
+              phx-submit="add_due_todo"
+              class="mb-3 flex gap-2"
+            >
+              <input
+                name="text"
+                class="input input-bordered min-h-11 min-w-0 flex-1"
+                placeholder="Yeni yapılacak (bugün vadeli)"
+                required
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
+            <form
+              :if={@view == "shopping"}
+              id="add-shopping-item"
+              phx-submit="add_shopping_item"
+              class="mb-3 flex min-w-0 flex-wrap gap-2"
+            >
+              <input
+                name="text"
+                class="input input-bordered min-h-11 min-w-0 flex-1"
+                placeholder="Ürün"
+                required
+              />
+              <input
+                name="quantity"
+                class="input input-bordered min-h-11 w-20"
+                placeholder="Adet"
+                value="1"
+              />
+              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+            </form>
+            <form
+              :if={@view == "links"}
+              id="add-link"
+              phx-submit="add_link"
+              class="mb-3 grid min-w-0 gap-2"
+            >
+              <input
+                name="url"
+                class="input input-bordered min-h-11 w-full"
+                placeholder="https://"
+                value={@draft_url}
+                required
+              />
+              <div class="flex gap-2">
+                <input
+                  name="title"
+                  class="input input-bordered min-h-11 min-w-0 flex-1"
+                  placeholder="Başlık"
+                  value={@draft_title}
+                />
+                <button type="submit" class="btn btn-primary min-h-11">Kaydet</button>
+              </div>
+            </form>
+            <form
+              :if={@view == "prices"}
+              id="add-price"
+              phx-submit="add_price"
+              class="mb-3 grid gap-2"
+            >
+              <input
+                name="url"
+                class="input input-bordered min-h-11"
+                placeholder="Ürün URL"
+                value={@draft_url}
+                required
+              />
+              <div class="flex min-w-0 flex-wrap gap-2">
+                <input
+                  name="title"
+                  class="input input-bordered min-h-11 min-w-0 flex-1"
+                  placeholder="Başlık"
+                  value={@draft_title}
+                />
+                <input
+                  name="target_price"
+                  class="input input-bordered min-h-11 w-24"
+                  placeholder="Hedef"
+                />
+                <input name="currency" class="input input-bordered min-h-11 w-16" value="TRY" />
+                <button id="watch-product" type="submit" class="btn btn-primary min-h-11">
+                  Takip et
+                </button>
+              </div>
+            </form>
+
+            <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
+              Bu görünümde öğe yok.
+            </p>
+
+            <div
+              :if={@view == "links" and @view_blocks != []}
+              id="links-masonry"
+              class="ntg-masonry"
+            >
+              <article
+                :for={block <- @view_blocks}
+                id={"view-block-#{block.id}"}
+                class="ntg-pin-card ntg-link-card"
+              >
+                <button
+                  type="button"
+                  class="w-full text-left"
+                  phx-click="open"
+                  phx-value-id={block.page_id}
+                >
+                  <div
+                    class="ntg-pin-cover"
+                    style={"background: #{Map.get(block.attrs || %{}, "accent", "oklch(45% 0.14 262)")}"}
+                  >
+                    <img
+                      :if={Map.get(block.attrs || %{}, "image_url")}
+                      src={Map.get(block.attrs || %{}, "image_url")}
+                      alt=""
+                      class="ntg-pin-img"
+                      loading="lazy"
+                    />
+                    <span :if={!Map.get(block.attrs || %{}, "image_url")} class="ntg-pin-initial">
+                      {Map.get(block.attrs || %{}, "initial") || "L"}
+                    </span>
+                  </div>
+                  <div class="ntg-pin-body">
+                    <div class="flex items-center gap-2">
+                      <img
+                        :if={Map.get(block.attrs || %{}, "favicon_url")}
+                        src={Map.get(block.attrs || %{}, "favicon_url")}
+                        alt=""
+                        class="size-4 rounded"
+                        loading="lazy"
+                      />
+                      <p class="truncate text-xs opacity-60">
+                        {Map.get(block.attrs || %{}, "domain") || Map.get(block.attrs || %{}, "url")}
+                      </p>
+                    </div>
+                    <p class="mt-1 line-clamp-2 text-sm font-semibold">
+                      {Map.get(block.attrs || %{}, "title") || Map.get(block.attrs || %{}, "url")}
+                    </p>
+                  </div>
+                </button>
+              </article>
+            </div>
+
+            <div :if={@view != "links"} class="grid gap-2">
+              <article
+                :for={block <- @view_blocks}
+                id={"view-block-#{block.id}"}
+                class="ntg-list-card"
+              >
+                <div class="flex items-start gap-3">
+                  <button
+                    :if={block.type in ["todo", "checklist_item"]}
+                    type="button"
+                    id={"toggle-block-#{block.id}"}
+                    class="ntg-icon-btn"
+                    phx-click="toggle_block"
+                    phx-value-id={block.id}
+                    aria-label="İşaretle"
+                  >
+                    {if block.checked, do: "✓", else: "○"}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium">
+                      {Map.get(block.attrs || %{}, "text") || Map.get(block.attrs || %{}, "title") ||
+                        block.type}
+                    </p>
+                    <p class="text-xs opacity-60">
+                      {(block.page && block.page.title) || "Sayfa"}
+                      <%= if block.due_at do %>
+                        · {LocalTime.format_day_time(block.due_at)}
+                      <% end %>
+                    </p>
+                    <p :if={block.type == "price_watch"} class="text-xs">
+                      {Map.get(block.attrs || %{}, "last_price") || "—"}
+                      {Map.get(block.attrs || %{}, "currency")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="ntg-chip-btn"
+                    phx-click="open"
+                    phx-value-id={block.page_id}
+                  >
+                    Aç
+                  </button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section
+            :if={@view == "all"}
+            id="device-vault-notes"
+            phx-hook="DeviceVault"
+            phx-update="ignore"
+            data-kind="note"
+            class="ntg-list-card border-warning/40"
+          >
+            <p class="font-semibold">Sadece bu cihazda</p>
+            <p class="mt-1 text-xs opacity-70">
+              Tarayıcıda şifreli saklanır. Sunucu düz metni almaz.
+            </p>
+            <div data-vault-locked class="mt-3">
+              <form
+                data-vault-unlock
+                id="device-vault-unlock"
+                class="grid gap-2 sm:grid-cols-[1fr_auto]"
+              >
+                <input
+                  class="input input-bordered w-full"
+                  type="password"
+                  name="passphrase"
+                  placeholder="Cihaz parolası"
+                  required
+                  autocomplete="off"
+                />
+                <button class="btn btn-outline min-h-11" type="submit">Aç</button>
+              </form>
+            </div>
+            <div data-vault-open hidden class="mt-3 grid gap-3">
+              <div class="grid gap-2">
+                <input class="input input-bordered w-full" name="local_title" placeholder="Başlık" />
+                <textarea
+                  class="textarea textarea-bordered w-full"
+                  name="local_body"
+                  rows="4"
+                  placeholder="Yalnızca bu cihazda kalacak not"
+                ></textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-primary btn-sm min-h-11" data-vault-add>
+                    Cihaza kaydet
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm min-h-11" data-vault-export>
+                    Şifreli yedek
+                  </button>
+                </div>
+              </div>
+              <div data-vault-list id="device-vault-list" class="grid gap-2"></div>
+              <div data-local-reader hidden class="rounded-2xl border border-base-300 p-3">
+                <p data-local-title class="font-semibold"></p>
+                <pre data-local-body class="mt-2 whitespace-pre-wrap text-sm"></pre>
+              </div>
+            </div>
+          </section>
+
+          <div
+            :if={@view == "all" and @import_open?}
+            id="markdown-import-box"
+            class="ntg-list-card"
+          >
+            <.form
+              for={to_form(%{"title" => "", "body" => ""}, as: :markdown)}
+              id="markdown-import-form"
+              phx-submit="import_markdown"
+              class="grid gap-3"
+            >
+              <.input name="markdown[title]" label="Başlık" placeholder="İsteğe bağlı" />
+              <.input
+                name="markdown[body]"
+                type="textarea"
+                label="Markdown"
+                rows="8"
+                placeholder="# Başlık"
+                required
+              />
+              <button type="submit" class="btn btn-primary w-fit min-h-11">Not olarak aktar</button>
+            </.form>
+          </div>
+
+          <div :if={@view == "all"} id="simple-notes" class="ntg-masonry">
+            <p
+              :if={@notes == []}
+              id="simple-notes-empty"
+              class="col-span-2 py-10 text-center text-sm opacity-60"
+            >
+              Henüz not yok. + ile yazmaya başlayın.
+            </p>
+            <article
+              :for={note <- @notes}
+              id={"simple-note-#{note.id}"}
+              class="ntg-pin-card group"
+            >
+              <button
+                type="button"
+                id={"open-note-#{note.id}"}
+                class="w-full text-left"
+                phx-click="open"
+                phx-value-id={note.id}
+              >
+                <div class="ntg-pin-cover" style={"background: #{note_cover_color(note)}"}>
+                  <span :if={note.pinned} class="ntg-pin-badge">Sabit</span>
+                  <span class="ntg-pin-initial">{String.first(note.title || "?") || "?"}</span>
+                </div>
+                <div class="ntg-pin-body">
+                  <p class="line-clamp-2 text-sm font-semibold leading-snug">{note.title}</p>
+                  <p class="mt-1 line-clamp-3 text-xs opacity-70">{note_snippet(note)}</p>
+                  <div :if={tag_list(note.tags) != []} class="mt-2 flex flex-wrap gap-1">
+                    <span :for={tag <- tag_list(note.tags)} class="ntg-tag-chip">{tag}</span>
+                  </div>
+                </div>
+              </button>
+              <div class="absolute right-2 top-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+                <button
+                  id={"list-menu-#{note.id}"}
+                  type="button"
+                  class="ntg-icon-btn bg-base-100/90"
+                  phx-click="toggle_note_menu"
+                  phx-value-id={note.id}
+                  aria-label="Hızlı işlemler"
+                >
+                  <.icon name="hero-ellipsis-horizontal" class="size-4" />
+                </button>
+              </div>
+              <div
+                :if={@note_menu_open? and @note_menu_id == to_string(note.id)}
+                id={"list-note-menu-#{note.id}"}
+                class="ntg-menu right-2 top-12"
+                phx-click-away="close_note_menu"
+              >
+                <button
+                  id={"list-pin-#{note.id}"}
+                  type="button"
+                  class="ntg-menu-item"
+                  phx-click="toggle_pin"
+                  phx-value-id={note.id}
+                >
+                  {if note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
+                </button>
+                <button
+                  id={"list-delete-#{note.id}"}
+                  type="button"
+                  class="ntg-menu-item text-error"
+                  phx-click="delete_note"
+                  phx-value-id={note.id}
+                  data-confirm="Bu not silinsin mi?"
+                >
+                  Sil
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      <% end %>
+    </EAnyPanelWeb.MobileShell.shell>
+    """
+  end
+
+  defp note_has_password?(user_id, note_id) do
+    Content.list_blocks(user_id, note_id)
+    |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
+  end
+end

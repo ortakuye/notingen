@@ -89,6 +89,23 @@ defmodule EAnyPanel.Shopping do
     end
   end
 
+  def clear_checked(user_id, list_id) do
+    case get_list(user_id, list_id) do
+      nil ->
+        {:error, :not_found}
+
+      list ->
+        {count, _} =
+          Repo.delete_all(
+            from i in Item,
+              where:
+                i.user_id == ^user_id and i.shopping_list_id == ^list.id and i.checked == true
+          )
+
+        {:ok, count}
+    end
+  end
+
   def delete_item(user_id, id) do
     case item(user_id, id) do
       nil -> {:error, :not_found}

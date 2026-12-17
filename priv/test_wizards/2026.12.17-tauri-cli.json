@@ -1,0 +1,53 @@
+{
+  "version": "2026.12.17-tauri-cli",
+  "title": "CLI + Tauri kabuk",
+  "released_at": "2026-12-17T12:00:00Z",
+  "summary": "Terminal notingen ve masaüstü kabuk. Token sohbete yapıştırma.",
+  "steps": [
+    {
+      "id": "cli-status",
+      "title": "1 · CLI status",
+      "what": "native/target/release/notingen status — URL görünür; token set/missing doğru.",
+      "path": "/admin/notingen/baglantilar",
+      "anchor": null,
+      "expect": "notingen status çalışır",
+      "safe_note": "NOTINGEN_TOKEN yalnızca env; commit etme."
+    },
+    {
+      "id": "cli-add",
+      "title": "2 · CLI ile bağlantı/not",
+      "what": "notingen add 'https://example.com' veya notingen add 'Demo CLI notu'. Panelde Notlar/Bağlantılar’da görünür.",
+      "path": "/admin/notingen",
+      "anchor": null,
+      "expect": "API ile kayıt oluşur",
+      "safe_note": "Demo URL kullan."
+    },
+    {
+      "id": "cli-yank",
+      "title": "3 · yank (Ctrl+Y esini)",
+      "what": "Metin kopyala; notingen yank veya echo 'deneme' | notingen yank.",
+      "path": "/admin/notingen",
+      "anchor": null,
+      "expect": "yank → note veya link",
+      "safe_note": "Şifre alanından yank yok."
+    },
+    {
+      "id": "tauri-open",
+      "title": "4 · Tauri pencere",
+      "what": "NOTINGEN desktop’u aç; LiveView login/notingen yüklenir. Tray: aç / panodan kaydet / çıkış.",
+      "path": "/admin/notingen",
+      "anchor": null,
+      "expect": "WebView panel URL",
+      "safe_note": "Ctrl+Y için NOTINGEN_TOKEN gerekir (oturum çerezinden ayrı)."
+    },
+    {
+      "id": "windows-download",
+      "title": "5 · Windows indir",
+      "what": "Uygulama indir sayfasında Windows kartını aç; kurulum dosyasını indir (veya henüz yok uyarısını gör).",
+      "path": "/admin/notingen/indir",
+      "anchor": "windows-download-card",
+      "expect": "#windows-download-btn veya #windows-missing",
+      "safe_note": "İndirme admin oturumu ister; binary volume’da olmalı."
+    }
+  ]
+}

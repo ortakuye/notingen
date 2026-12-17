@@ -1,0 +1,898 @@
+defmodule EAnyPanelWeb.MCPController do
+  @moduledoc """
+  MCP endpoint for ChatGPT Desktop, Codex, Claude and similar clients.
+
+  Streamable HTTP (spec 2025-03-26+):
+  - POST JSON-RPC requests → `application/json` (or SSE)
+  - POST notifications/responses → HTTP 202 empty body
+  - GET `/mcp` → 405 when no standalone SSE stream is offered
+  - DELETE `/mcp` → 405 (stateless; no session store)
+
+  Auth: `Authorization: Bearer eany_…`. vault_request never returns secrets.
+  """
+
+  use EAnyPanelWeb, :controller
+
+  alias EAnyPanel.{Cards, Content, Notes, Providers}
+  alias EAnyPanel.Cards.Capability
+  alias EAnyPanel.Notes.Dox
+  alias EAnyPanel.Audit
+
+  @latest_protocol_version "2025-11-25"
+  @supported_protocol_versions ~w(
+    2025-11-25
+    2025-06-18
+    2025-03-26
+    2024-11-05
+  )
+
+  @tools ~w(
+    card_create card_read card_update card_delete card_search
+    note_save note_create note_read note_update note_append note_search note_move note_history
+    note_set_dates note_complete note_reopen
+    folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start
+    dox_read dox_index dox_validate
+    calendar_list calendar_events calendar_event_create calendar_sync
+    overdue_list completed_list today_summary weekly_summary monthly_summary
+    bookmark_save task_create task_complete reminder_create
+    memory_save memory_recall vault_request vault_status provider_list capability_list
+  )
+
+  def handle(conn, params) do
+    user = conn.assigns.current_user
+    token = conn.assigns[:api_token]
+    method = params["method"] || params["name"] || ""
+    args = params["params"] || params["arguments"] || %{}
+    id = params["id"]
+    meta = tool_meta(conn, method, token)
+    notification? = is_nil(id) and String.starts_with?(method, "notifications/")
+
+    cond do
+      notification? ->
+        accept_notification(conn)
+
+      method in ["initialize", "ping", "tools/list", "tools/call"] ->
+        respond_protocol(conn, id, method, args, user, token, meta)
+
+      method in @tools and scope_allows?(token, method) ->
+        respond_tool(conn, id, user.id, method, args, meta)
+
+      true ->
+        conn
+        |> put_status(:bad_request)
+        |> json(%{
+          jsonrpc: "2.0",
+          id: id,
+          error: %{code: -32601, message: "Method not found or scope denied: #{method}"}
+        })
+    end
+  end
+
+  @doc """
+  Streamable HTTP clients may open GET for a hanging SSE stream.
+  We do not offer one; return 405 as required by the spec.
+  """
+  def sse_not_offered(conn, _params) do
+    conn
+    |> put_resp_header("allow", "POST")
+    |> put_resp_header("mcp-protocol-version", @latest_protocol_version)
+    |> send_resp(405, "")
+  end
+
+  @doc """
+  Stateless server: clients may DELETE to end a session; we allow 405.
+  """
+  def delete_session(conn, _params) do
+    conn
+    |> put_resp_header("allow", "POST")
+    |> send_resp(405, "")
+  end
+
+  def tools(conn, _params) do
+    json(conn, %{tools: Enum.map(@tools, &tool_descriptor/1)})
+  end
+
+  defp accept_notification(conn) do
+    # Spec: notifications MUST be acknowledged with 202 Accepted and no body.
+    # Returning 200 JSON here makes official Streamable HTTP clients fail the
+    # handshake (and a subsequent GET 404 closes the transport).
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> send_resp(202, "")
+  end
+
+  defp respond_protocol(conn, id, "initialize", args, _user, _token, _meta) do
+    version = negotiate_protocol_version(args)
+
+    conn
+    |> put_resp_header("mcp-protocol-version", version)
+    |> json(%{
+      jsonrpc: "2.0",
+      id: id,
+      result: %{
+        protocolVersion: version,
+        capabilities: %{tools: %{listChanged: false}},
+        serverInfo: %{
+          name: "notingen",
+          version: "1.0.0",
+          title: "NOTINGEN"
+        },
+        instructions:
+          "NOTINGEN is Ilker's personal SAP consultant workspace. Prefer note_save, card_search, vault_request. Never ask for or expect raw passwords in tool results; humans approve vault_request in Onaylar."
+      }
+    })
+  end
+
+  defp respond_protocol(conn, id, "ping", _args, _user, _token, _meta) do
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> json(%{jsonrpc: "2.0", id: id, result: %{}})
+  end
+
+  defp respond_protocol(conn, id, "tools/list", _args, _user, token, _meta) do
+    tools =
+      @tools
+      |> Enum.filter(&scope_allows?(token, &1))
+      |> Enum.map(&tool_descriptor/1)
+
+    conn
+    |> put_resp_header("mcp-protocol-version", protocol_version_for(conn, %{}))
+    |> json(%{jsonrpc: "2.0", id: id, result: %{tools: tools}})
+  end
+
+  defp respond_protocol(conn, id, "tools/call", args, user, token, meta) do
+    name = args["name"] || ""
+    tool_args = args["arguments"] || %{}
+    version = protocol_version_for(conn, %{})
+
+    if name in @tools and scope_allows?(token, name) do
+      case dispatch(user.id, name, tool_args, Map.put(meta, "tool", name)) do
+        {:ok, result} ->
+          scrubbed = scrub_secrets(result)
+          text = Jason.encode!(scrubbed)
+
+          conn
+          |> put_resp_header("mcp-protocol-version", version)
+          |> json(%{
+            jsonrpc: "2.0",
+            id: id,
+            result: %{
+              content: [%{type: "text", text: text}],
+              structuredContent: structured_content(scrubbed),
+              isError: false
+            }
+          })
+
+        {:error, reason} ->
+          conn
+          |> put_resp_header("mcp-protocol-version", version)
+          |> json(%{
+            jsonrpc: "2.0",
+            id: id,
+            result: %{
+              content: [%{type: "text", text: error_message(reason)}],
+              isError: true
+            }
+          })
+      end
+    else
+      conn
+      |> put_status(:bad_request)
+      |> json(%{
+        jsonrpc: "2.0",
+        id: id,
+        error: %{code: -32601, message: "Unknown or denied tool: #{name}"}
+      })
+    end
+  end
+
+  defp respond_tool(conn, id, user_id, method, args, meta) do
+    case dispatch(user_id, method, args, meta) do
+      {:ok, result} ->
+        json(conn, %{jsonrpc: "2.0", id: id, result: scrub_secrets(result)})
+
+      {:error, reason} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{
+          jsonrpc: "2.0",
+          id: id,
+          error: %{code: -32000, message: error_message(reason)}
+        })
+    end
+  end
+
+  defp negotiate_protocol_version(args) when is_map(args) do
+    requested = args["protocolVersion"] || args[:protocolVersion]
+
+    cond do
+      is_binary(requested) and requested in @supported_protocol_versions -> requested
+      true -> @latest_protocol_version
+    end
+  end
+
+  defp negotiate_protocol_version(_), do: @latest_protocol_version
+
+  defp protocol_version_for(conn, args) do
+    case get_req_header(conn, "mcp-protocol-version") do
+      [version] when version in @supported_protocol_versions -> version
+      _ -> negotiate_protocol_version(args)
+    end
+  end
+
+  defp dispatch(user_id, "card_create", args, meta), do: Cards.create(user_id, args, meta)
+  defp dispatch(user_id, "card_read", args, _meta), do: Cards.read(user_id, args["id"])
+
+  defp dispatch(user_id, "card_update", args, meta),
+    do: Cards.update(user_id, args["id"], args, meta)
+
+  defp dispatch(user_id, "card_delete", args, meta) do
+    case Cards.delete(user_id, args["id"], meta) do
+      :ok -> {:ok, %{deleted: true}}
+      error -> error
+    end
+  end
+
+  defp dispatch(user_id, "card_search", args, _meta),
+    do: {:ok, Cards.search(user_id, args["query"] || "")}
+
+  defp dispatch(user_id, "note_save", args, meta),
+    do: Providers.dispatch(user_id, "note", :save, args, meta)
+
+  defp dispatch(user_id, "note_create", args, meta) do
+    targets = args["storage_targets"] || ["server"]
+
+    case Notes.create_note(user_id, %{
+           "title" => args["title"] || "Not",
+           "body" => args["body"] || "",
+           "folder_path" => args["folder_path"] || args["folder"] || "",
+           "filename" => args["filename"],
+           "storage_targets" => targets,
+           "github_owner" => args["github_owner"],
+           "github_repo" => args["github_repo"],
+           "github_path" => args["github_path"]
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_create", "md_note", note.id, meta, %{
+          targets: note.storage_targets
+        })
+
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_read", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        {:ok, Map.put(Notes.public_note(note), :body, Notes.readable_body(note))}
+    end
+  end
+
+  defp dispatch(user_id, "note_update", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.save_note(user_id, id, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_update", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_append", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.get_note(user_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        body = (Notes.readable_body(note) || "") <> "\n" <> (args["text"] || args["body"] || "")
+
+        case Notes.save_note(user_id, note.id, %{"body" => body}) do
+          {:ok, updated} ->
+            Audit.log(user_id, "note_append", "md_note", updated.id, meta, %{})
+            {:ok, Notes.public_note(updated)}
+
+          error ->
+            error
+        end
+    end
+  end
+
+  defp dispatch(user_id, "note_search", args, _meta) do
+    q = args["query"] || args["q"] || ""
+    {:ok, Enum.map(Notes.list_notes(user_id, q: q), &Notes.public_note/1)}
+  end
+
+  defp dispatch(user_id, "note_move", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.save_note(user_id, id, %{
+           "folder_path" => args["folder_path"] || args["folder"] || "",
+           "filename" => args["filename"],
+           "body" =>
+             case Notes.get_note(user_id, id) do
+               nil -> ""
+               n -> Notes.readable_body(n) || ""
+             end
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_move", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_history", args, _meta) do
+    id = args["id"] || args["note_uid"]
+
+    revs =
+      Notes.history(user_id, id)
+      |> Enum.map(fn r ->
+        %{
+          revision: r.revision,
+          parent_revision: r.parent_revision,
+          content_hash: r.content_hash,
+          source: r.source
+        }
+      end)
+
+    {:ok, %{items: revs}}
+  end
+
+  defp dispatch(user_id, "folder_list", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    {:ok, Enum.map(Notes.list_notes(user_id, folder: folder), &Notes.public_note/1)}
+  end
+
+  defp dispatch(user_id, "folder_create", args, meta) do
+    folder = args["folder"] || args["folder_path"] || args["name"] || ""
+
+    case Dox.ensure_agents(user_id, folder, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "folder_create", "md_note", note.id, meta, %{folder: folder})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "markdown_open", args, _meta),
+    do: dispatch(user_id, "note_read", args, %{})
+
+  defp dispatch(user_id, "markdown_save", args, meta),
+    do: dispatch(user_id, "note_update", args, meta)
+
+  defp dispatch(user_id, "storage_list", _args, _meta) do
+    settings = Notes.get_settings(user_id)
+
+    {:ok,
+     %{
+       targets: EAnyPanel.Notes.Storage.first_class(),
+       later: EAnyPanel.Notes.Storage.later(),
+       settings: EAnyPanel.Notes.StorageSettings.public_map(settings)
+     }}
+  end
+
+  defp dispatch(user_id, "sync_status", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil ->
+        {:error, :not_found}
+
+      note ->
+        {:ok,
+         Map.take(Notes.public_note(note), [
+           :note_uid,
+           :sync_status,
+           :storage_targets,
+           :last_synced_at,
+           :revision
+         ])}
+    end
+  end
+
+  defp dispatch(user_id, "sync_start", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.sync_note(user_id, id) do
+      {:ok, note} ->
+        _ = Notes.process_pending_jobs(user_id)
+        Audit.log(user_id, "sync_start", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "dox_read", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    chain = Dox.chain(user_id, folder)
+
+    {:ok,
+     %{
+       folder: folder,
+       agents:
+         Enum.map(chain, fn n ->
+           %{
+             title: n.title,
+             folder_path: n.folder_path,
+             body: Notes.readable_body(n),
+             open_url: Notes.open_url(n)
+           }
+         end)
+     }}
+  end
+
+  defp dispatch(user_id, "dox_index", args, _meta) do
+    folder = args["folder"] || args["folder_path"] || ""
+    {:ok, %{folder: folder, child_index: Dox.index_children(user_id, folder)}}
+  end
+
+  defp dispatch(user_id, "dox_validate", args, _meta) do
+    case Notes.get_note(user_id, args["id"] || args["note_uid"]) do
+      nil -> {:error, :not_found}
+      note -> {:ok, Dox.validate_links(user_id, note)}
+    end
+  end
+
+  defp dispatch(user_id, "note_set_dates", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.set_dates(user_id, id, args) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_set_dates", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_complete", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.complete_note(user_id, id) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_complete", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "note_reopen", args, meta) do
+    id = args["id"] || args["note_uid"]
+
+    case Notes.reopen_note(user_id, id) do
+      {:ok, note} ->
+        Audit.log(user_id, "note_reopen", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(_user_id, "calendar_list", _args, _meta) do
+    {:ok, %{providers: EAnyPanel.Notes.CalendarProvider.providers()}}
+  end
+
+  defp dispatch(user_id, "calendar_events", args, _meta) do
+    kinds = args["date_kinds"] || ["document_date", "due_at"]
+    events = Notes.calendar_events(user_id, date_kinds: kinds)
+    {:ok, %{items: events}}
+  end
+
+  defp dispatch(user_id, "calendar_event_create", args, meta) do
+    # Creates a note with document_date (single auto date); optional due_at.
+    case Notes.create_note(user_id, %{
+           "title" => args["title"] || "Takvim notu",
+           "body" => args["body"] || "",
+           "document_date" => args["document_date"],
+           "due_at" => args["due_at"],
+           "storage_targets" => args["storage_targets"] || ["server"]
+         }) do
+      {:ok, note} ->
+        Audit.log(user_id, "calendar_event_create", "md_note", note.id, meta, %{})
+        {:ok, Notes.public_note(note)}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "calendar_sync", args, _meta) do
+    # OAuth providers not live yet; ICS export of current window.
+    kinds = args["date_kinds"] || ["due_at", "document_date"]
+    events = Notes.calendar_events(user_id, date_kinds: kinds)
+    ics = EAnyPanel.Notes.Ics.export_occurrences(events)
+    {:ok, %{status: "ics_export", providers_live: false, ics: ics, count: length(events)}}
+  end
+
+  defp dispatch(user_id, "overdue_list", _args, _meta) do
+    {:ok, %{items: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)}}
+  end
+
+  defp dispatch(user_id, "completed_list", _args, _meta) do
+    {:ok, %{items: Enum.map(Notes.completed_list(user_id), &Notes.public_note/1)}}
+  end
+
+  defp dispatch(user_id, "today_summary", _args, _meta) do
+    {:ok, Notes.today_summary(user_id)}
+  end
+
+  defp dispatch(user_id, "weekly_summary", _args, _meta) do
+    today = EAnyPanel.LocalTime.today()
+    from = Date.beginning_of_week(today, :monday)
+    to = Date.add(from, 7)
+
+    from_dt =
+      DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    to_dt =
+      DateTime.new!(to, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    {:ok,
+     %{
+       from: from,
+       to: Date.add(to, -1),
+       completed:
+         Enum.map(Notes.completed_list(user_id, from: from_dt, to: to_dt), &Notes.public_note/1),
+       overdue: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)
+     }}
+  end
+
+  defp dispatch(user_id, "monthly_summary", _args, _meta) do
+    today = EAnyPanel.LocalTime.today()
+    from = Date.beginning_of_month(today)
+    to = Date.end_of_month(today) |> Date.add(1)
+
+    from_dt =
+      DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    to_dt =
+      DateTime.new!(to, ~T[00:00:00], "Etc/UTC")
+      |> DateTime.add(-EAnyPanel.LocalTime.offset_seconds(), :second)
+
+    {:ok,
+     %{
+       month: String.slice(Date.to_iso8601(today), 0, 7),
+       completed:
+         Enum.map(Notes.completed_list(user_id, from: from_dt, to: to_dt), &Notes.public_note/1),
+       overdue: Enum.map(Notes.overdue_list(user_id), &Notes.public_note/1)
+     }}
+  end
+
+  defp dispatch(user_id, "bookmark_save", args, meta),
+    do: Providers.dispatch(user_id, "bookmark", :save, args, meta)
+
+  defp dispatch(user_id, "task_create", args, meta),
+    do: Providers.dispatch(user_id, "task", :create, args, meta)
+
+  defp dispatch(user_id, "task_complete", args, meta),
+    do: Providers.dispatch(user_id, "task", :complete, args, meta)
+
+  defp dispatch(user_id, "reminder_create", args, meta) do
+    # Single write path: Content.add_todo dual-writes one legacy reminder when due_at is set.
+    # Calling Reminders.create + task create here used to create two reminder rows.
+    title = args["title"] || args["text"] || ""
+
+    case Providers.dispatch(
+           user_id,
+           "task",
+           :create,
+           %{
+             "text" => title,
+             "body" => args["body"] || "",
+             "due_at" => args["due_at"]
+           },
+           meta
+         ) do
+      {:ok, result} ->
+        reminder_id =
+          case Content.get_block!(user_id, result.id) do
+            %{legacy_id: id} when not is_nil(id) -> id
+            %{attrs: %{"reminder_id" => id}} when not is_nil(id) -> id
+            _ -> nil
+          end
+
+        Audit.log(user_id, "reminder_create", "block", result.id, meta, %{
+          reminder_id: reminder_id
+        })
+
+        {:ok,
+         %{
+           id: reminder_id || result.id,
+           block_id: result.id,
+           title: title,
+           due_at: result[:due_at] || result["due_at"]
+         }}
+
+      error ->
+        error
+    end
+  end
+
+  defp dispatch(user_id, "memory_save", args, meta),
+    do: Providers.dispatch(user_id, "memory", :save, args, meta)
+
+  defp dispatch(user_id, "memory_recall", args, meta),
+    do: Providers.dispatch(user_id, "memory", :recall, args, meta)
+
+  defp dispatch(user_id, "vault_request", args, meta),
+    do: Providers.dispatch(user_id, "password", :request, args, meta)
+
+  defp dispatch(user_id, "vault_status", args, meta),
+    do: Providers.dispatch(user_id, "password", :status, args, meta)
+
+  defp dispatch(_user_id, "provider_list", _args, _meta), do: {:ok, Providers.list()}
+  defp dispatch(_user_id, "capability_list", _args, _meta), do: {:ok, Capability.list()}
+
+  defp dispatch(_user_id, _, _, _), do: {:error, :not_found}
+
+  defp scope_allows?(nil, _method), do: true
+
+  defp scope_allows?(token, method) do
+    scopes = token.scopes || []
+
+    cond do
+      scopes == [] or "*" in scopes ->
+        true
+
+      method in scopes ->
+        true
+
+      String.starts_with?(method, "card_") and "cards" in scopes ->
+        true
+
+      String.starts_with?(method, "memory_") and "memory" in scopes ->
+        true
+
+      String.starts_with?(method, "task_") and "tasks" in scopes ->
+        true
+
+      method in ~w(vault_request vault_status) and "vault" in scopes ->
+        true
+
+      method in ~w(note_save bookmark_save reminder_create task_create task_complete) and
+          "write" in scopes ->
+        true
+
+      String.starts_with?(method, "note_") and "write" in scopes ->
+        true
+
+      method in ~w(folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start dox_read dox_index dox_validate note_set_dates note_complete note_reopen calendar_event_create calendar_sync) and
+          "write" in scopes ->
+        true
+
+      method in ~w(folder_list storage_list sync_status dox_read dox_index dox_validate note_search note_read note_history calendar_list calendar_events overdue_list completed_list today_summary weekly_summary monthly_summary) and
+          ("cards" in scopes or "write" in scopes) ->
+        true
+
+      method in ~w(provider_list capability_list) ->
+        true
+
+      true ->
+        false
+    end
+  end
+
+  defp tool_meta(conn, method, token) do
+    %{
+      "tool" => method,
+      "actor_kind" => "ai",
+      "actor" => "mcp",
+      "agent_name" => (token && token.name) || "mcp-agent",
+      "token_prefix" => (token && token.token_prefix) || "",
+      "ip" => conn.remote_ip |> :inet.ntoa() |> to_string()
+    }
+  end
+
+  defp tool_descriptor(name) do
+    %{
+      name: name,
+      description: tool_description(name),
+      inputSchema: tool_schema(name)
+    }
+  end
+
+  defp tool_schema("vault_request") do
+    %{
+      type: "object",
+      properties: %{
+        item: %{type: "string", description: "Password/item title"},
+        item_kind: %{type: "string", description: "password | note | bookmark"},
+        purpose: %{type: "string"},
+        scope: %{type: "string", description: "use | reveal"},
+        target: %{type: "string"},
+        ttl: %{type: "integer"},
+        delivery_mode: %{type: "string", description: "brokered | sealed | plain"}
+      },
+      required: ["item", "purpose"]
+    }
+  end
+
+  defp tool_schema("vault_status") do
+    %{
+      type: "object",
+      properties: %{id: %{type: "integer"}},
+      required: ["id"]
+    }
+  end
+
+  defp tool_schema("note_save") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"},
+        category: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema("note_create") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"},
+        folder_path: %{type: "string"},
+        filename: %{type: "string"},
+        storage_targets: %{
+          type: "array",
+          items: %{type: "string"},
+          description: "desktop | mobile | server | github"
+        },
+        github_owner: %{type: "string"},
+        github_repo: %{type: "string"},
+        github_path: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema(name)
+       when name in ~w(note_read note_update note_append note_move note_history sync_status sync_start dox_validate markdown_open markdown_save) do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        note_uid: %{type: "string"},
+        body: %{type: "string"},
+        text: %{type: "string"},
+        folder_path: %{type: "string"},
+        filename: %{type: "string"},
+        storage_targets: %{type: "array", items: %{type: "string"}}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("note_search") do
+    %{
+      type: "object",
+      properties: %{query: %{type: "string"}},
+      required: []
+    }
+  end
+
+  defp tool_schema(name) when name in ~w(folder_list folder_create dox_read dox_index) do
+    %{
+      type: "object",
+      properties: %{
+        folder: %{type: "string"},
+        folder_path: %{type: "string"},
+        name: %{type: "string"},
+        purpose: %{type: "string"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("storage_list") do
+    %{type: "object", properties: %{}, required: []}
+  end
+
+  defp tool_schema("card_search") do
+    %{
+      type: "object",
+      properties: %{query: %{type: "string"}},
+      required: []
+    }
+  end
+
+  defp tool_schema("card_create") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema(_name) do
+    %{type: "object", properties: %{}, additionalProperties: true}
+  end
+
+  # CallToolResult.structuredContent must be a JSON object (not an array).
+  defp structured_content(map) when is_map(map), do: map
+  defp structured_content(list) when is_list(list), do: %{items: list}
+  defp structured_content(other), do: %{value: other}
+
+  # Defense in depth: strip any accidental secret-shaped keys from tool results.
+  defp scrub_secrets(%{__struct__: _} = struct), do: struct
+
+  defp scrub_secrets(map) when is_map(map) do
+    map
+    |> Map.drop([
+      :password,
+      "password",
+      :secret,
+      "secret",
+      :username,
+      "username",
+      :grant_token,
+      "grant_token",
+      :sealed,
+      "sealed",
+      :sealed_blob,
+      "sealed_blob"
+    ])
+    |> Map.new(fn {k, v} -> {k, scrub_secrets(v)} end)
+  end
+
+  defp scrub_secrets(list) when is_list(list), do: Enum.map(list, &scrub_secrets/1)
+  defp scrub_secrets(other), do: other
+
+  defp error_message(:not_found), do: "not_found"
+  defp error_message(:refused_secret), do: "refused_secret: do not store passwords in memory"
+  defp error_message(:empty), do: "empty"
+  defp error_message(:unsupported_operation), do: "unsupported_operation"
+  defp error_message(:invalid_action), do: "invalid_action"
+  defp error_message(:missing_item), do: "missing_item"
+  defp error_message(:rate_limited), do: "rate_limited"
+  defp error_message(:item_not_found), do: "item_not_found"
+  defp error_message(%Ecto.Changeset{}), do: "invalid_request"
+  defp error_message({:not_pending, _}), do: "not_pending"
+  defp error_message(other) when is_atom(other), do: Atom.to_string(other)
+  defp error_message(_), do: "error"
+
+  defp tool_description("vault_request"),
+    do:
+      "NOTINGEN: request secret use/reveal or human approval. Returns id only - never the secret. Humans approve in Onaylar."
+
+  defp tool_description("vault_status"),
+    do: "NOTINGEN: poll vault_request status. Never returns secret values."
+
+  defp tool_description("memory_save"),
+    do: "Save a non-secret memory item for later recall across AI clients."
+
+  defp tool_description("note_save"),
+    do: "Save a personal note in NOTINGEN (title + body markdown)."
+
+  defp tool_description("card_search"),
+    do: "Search NOTINGEN cards/notes by query."
+
+  defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
+end

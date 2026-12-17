@@ -30,7 +30,12 @@ defmodule EAnyPanel.Reminders.Notifier do
         }
 
         Task.start(fn ->
-          case Req.post(url, finch: Finch, json: payload, retry: false, receive_timeout: 5_000) do
+          case Req.post(url,
+                 finch: [name: Finch],
+                 json: payload,
+                 retry: false,
+                 receive_timeout: 5_000
+               ) do
             {:ok, %{status: status}} when status in 200..299 -> :ok
             other -> Logger.warning("reminder webhook failed: #{inspect(other)}")
           end

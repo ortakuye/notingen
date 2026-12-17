@@ -45,13 +45,14 @@ defmodule EAnyPanel.HttpClient do
   end
 
   defp request(url) do
+    # Req rejects :connect_options when a Finch pool is set. The pool owns
+    # the connection timeout; receive_timeout still bounds the response.
     Req.get(url,
-      finch: Finch,
+      finch: [name: Finch],
       redirect: false,
       retry: false,
       decode_body: false,
       receive_timeout: 8_000,
-      connect_options: [timeout: 5_000],
       headers: [{"user-agent", "e-any-panel/notingen"}]
     )
   end

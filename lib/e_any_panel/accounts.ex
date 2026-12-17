@@ -55,10 +55,42 @@ defmodule EAnyPanel.Accounts do
   end
 
   def get_user(id), do: Repo.get(User, id)
-  def get_user_by_email(email) when is_binary(email), do: Repo.get_by(User, email: email)
+
+  @doc "Look up a user by email. Matching ignores case and surrounding whitespace."
+  def get_user_by_email(email) when is_binary(email) do
+    normalized = normalize_email(email)
+
+    if normalized == "" do
+      nil
+    else
+      Repo.one(from u in User, where: fragment("lower(?)", u.email) == ^normalized)
+    end
+  end
+
   def get_user_by_email(_), do: nil
 
-  def get_user_by_email!(email), do: Repo.get_by!(User, email: email)
+  def get_user_by_email!(email) do
+    case get_user_by_email(email) do
+      nil -> raise Ecto.NoResultsError, queryable: User
+      user -> user
+    end
+  end
+
+  def normalize_email(email) when is_binary(email) do
+    email |> String.trim() |> String.downcase()
+  end
+
+  def normalize_email(_), do: ""
+
+  # iPhone / some keyboards can submit fullwidth digits or other compatibility
+  # characters that look identical but fail Argon2. NFKC keeps the password
+  # sequence while folding those forms back to ASCII where applicable.
+  defp normalize_password(password) when is_binary(password) do
+    case :unicode.characters_to_nfkc_binary(password) do
+      normalized when is_binary(normalized) -> normalized
+      _ -> password
+    end
+  end
 
   @doc "Bang variant of `create_user/1` for tests/setup scripts."
   def create_user!(attrs) do
@@ -84,6 +116,8 @@ defmodule EAnyPanel.Accounts do
   @doc "Authenticate by email + password. Returns `{:ok, user}` or `:error`."
   def authenticate_by_email_and_password(email, password)
       when is_binary(email) and is_binary(password) do
+    password = normalize_password(password)
+
     with user when not is_nil(user) <- get_user_by_email(email),
          true <- Argon2.verify_pass(password, user.hashed_password) do
       {:ok, user}
@@ -96,6 +130,7 @@ defmodule EAnyPanel.Accounts do
 
   @doc "Re-verify the password for an already-known user (vault re-auth)."
   def verify_password(user, password) when is_binary(password) do
+    password = normalize_password(password)
     if Argon2.verify_pass(password, user.hashed_password), do: :ok, else: :error
   end
 
