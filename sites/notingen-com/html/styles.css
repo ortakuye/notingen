@@ -295,40 +295,6 @@ a.primary:hover,
   line-height: 1.45;
 }
 
-.preview-stage {
-  display: grid;
-  gap: 1.25rem;
-  align-items: end;
-}
-
-@media (min-width: 900px) {
-  .preview-stage {
-    grid-template-columns: minmax(180px, 280px) 1fr;
-  }
-}
-
-.phone-frame,
-.desk-frame {
-  margin: 0;
-  border-radius: 1.25rem;
-  overflow: hidden;
-  border: 1px solid rgba(232, 245, 239, 0.14);
-  background: #0b1613;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-}
-
-.phone-frame {
-  max-width: 280px;
-  margin-inline: auto;
-}
-
-.phone-frame img,
-.desk-frame img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .download-row {
   display: grid;
   gap: 0.7rem;

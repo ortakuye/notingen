@@ -1847,40 +1847,6 @@ input.ntg-search {
   line-height: 1.45;
 }
 
-.ntg-landing-preview {
-  display: grid;
-  gap: 1.25rem;
-  align-items: end;
-}
-
-@media (min-width: 900px) {
-  .ntg-landing-preview {
-    grid-template-columns: minmax(180px, 280px) 1fr;
-  }
-}
-
-.ntg-landing-phone,
-.ntg-landing-desk {
-  margin: 0;
-  border-radius: 1.25rem;
-  overflow: hidden;
-  border: 1px solid rgba(232, 245, 239, 0.14);
-  background: #0b1613;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-}
-
-.ntg-landing-phone {
-  max-width: 280px;
-  margin-inline: auto;
-}
-
-.ntg-landing-phone img,
-.ntg-landing-desk img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 .ntg-landing-download-row {
   display: grid;
   gap: 0.7rem;
