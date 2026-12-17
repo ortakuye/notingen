@@ -355,6 +355,7 @@ And **never** do this:
 - `vault_request`: AI never gets secrets in tool responses; humans approve (messaging card + PIN); prefer brokered timed ops over plaintext; brokered → sealed → plain(non-secret) → none(approval).
 - Privacy: private-by-default; passwords never shareable / never in AI context, logs, memory, or embeddings.
 - Freeze: no new messaging/social/matchmaking features; keep code. Prefer V1–V4 over module sprawl.
+- Shells: Elixir SSOT; Rust CLI/desktop (ADR 007). Capacitor Android now; Tauri desktop next; Chrome extension optional.
 - Every deploy: `mix precommit` + live smoke (`/admin/notingen`, messages, approvals).
 
 ## ROADMAP (single source)

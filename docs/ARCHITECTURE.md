@@ -51,6 +51,14 @@
 5. Version APIs (`/api`, MCP tools); no silent contract breaks.
 6. User data stays in Postgres + explicit exports — no technology lock-in.
 
-## Platform roadmap (non-blocking)
+## Platform roadmap (Elixir + Rust)
 
-Android APK → iOS (Capacitor / TestFlight) → desktop (Tauri or Capacitor) → watch / extensions **after** cores are stable.
+| Surface | Tech | Status |
+| --- | --- | --- |
+| Server / LiveView / MCP / API | Elixir | Live |
+| CLI `notingen` | Rust → `/api` | `native/notingen-cli` (ADR 007) |
+| Desktop | Tauri 2 (Rust) wrap LiveView | Next |
+| Android | Capacitor WebView | Now; Tauri Mobile later |
+| Chrome extension | Optional thin MV3 → API | Later (not required for bookmark if CLI/desktop) |
+
+See `docs/adr/007-elixir-rust-shells.md`, `docs/CLI.md`.

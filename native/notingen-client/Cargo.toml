@@ -1,0 +1,13 @@
+[package]
+name = "notingen-client"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Shared HTTPS client for NOTINGEN Elixir /api"
+
+[dependencies]
+anyhow = "=1.0.95"
+reqwest = { version = "=0.12.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "=1.0.217", features = ["derive"] }
+serde_json = "=1.0.138"
+url = "=2.5.4"
