@@ -21,19 +21,18 @@ defmodule EAnyPanelWeb.LinkSaveLive do
     title = params["title"] || ""
     description = if url_in(params["text"]), do: "", else: params["text"] || ""
 
-    socket =
-      socket
-      |> assign(url: url || "", title: title, description: description, fetching: false)
+    # Share / bookmarklet → same capture pipeline as Notlar (yapıştır-yakala).
+    if url do
+      q =
+        %{"url" => url, "title" => title, "view" => "links"}
+        |> Enum.reject(fn {_k, v} -> v in [nil, ""] end)
+        |> Map.new()
 
-    socket =
-      if url && connected?(socket) do
-        send(self(), {:fetch_preview, url})
-        assign(socket, fetching: true)
-      else
-        socket
-      end
-
-    {:noreply, socket}
+      {:noreply, push_navigate(socket, to: ~p"/admin/notingen?#{q}")}
+    else
+      {:noreply,
+       assign(socket, url: url || "", title: title, description: description, fetching: false)}
+    end
   end
 
   def handle_info({:fetch_preview, url}, socket) do
@@ -105,7 +104,7 @@ defmodule EAnyPanelWeb.LinkSaveLive do
   end
 
   defp bookmarklet do
-    base = EAnyPanelWeb.Endpoint.url() <> "/admin/links/save"
+    base = EAnyPanelWeb.Endpoint.url() <> "/admin/notingen"
 
     "javascript:(function(){var u=encodeURIComponent(location.href);var t=encodeURIComponent(document.title);window.open(" <>
       Jason.encode!(base) <> "+'?url='+u+'&title='+t);})();"
@@ -125,9 +124,9 @@ defmodule EAnyPanelWeb.LinkSaveLive do
 
   def render(assigns) do
     ~H"""
-    <.toolkit flash={@flash} scope={@current_scope} current="link-save" title="Bağlantı kaydet">
+    <.toolkit flash={@flash} scope={@current_scope} current="notingen" title="Bağlantı kaydet">
       <p class="mb-4 text-sm opacity-70">
-        Adres yapıştırın ya da paylaşım hedefinden gelin. Başlık ve açıklama sayfadan okunur.
+        Adres yapıştırın. Paylaşım hedefi ve yer imi düğmesi Notlar yakalama hattına gider.
       </p>
       <form
         id="link-save-form"

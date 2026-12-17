@@ -1,7 +1,21 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, LinkPreview, LocalTime, Prices, Sharing, Social, TestWizards}
+  alias EAnyPanel.{
+    Cards,
+    Content,
+    Hub,
+    Inbox,
+    LinkPreview,
+    LocalTime,
+    Messaging,
+    Prices,
+    Sharing,
+    Social,
+    TestWizards,
+    VaultRequests
+  }
+
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
@@ -34,6 +48,10 @@ defmodule EAnyPanelWeb.HomeLive do
          device_count: 0,
          draft_url: "",
          draft_title: "",
+         share_captured?: false,
+         send_peers: [],
+         peer_query: "",
+         inbox: Inbox.summary(user.id),
          wizard_banner: wizard_banner(user.id)
        )
        |> load_notes()}
@@ -100,7 +118,9 @@ defmodule EAnyPanelWeb.HomeLive do
        draft_url: params["url"] || "",
        draft_title: params["title"] || ""
      )
-     |> load_view()}
+     |> load_view()
+     |> load_inbox()
+     |> maybe_capture_share(params)}
   end
 
   def handle_event("search", %{"q" => query}, socket) do
@@ -222,11 +242,134 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("open_share_sheet", _, socket) do
-    {:noreply, assign(socket, share_sheet_open?: true, note_menu_open?: false)}
+    peers = Messaging.searchable_peers(socket.assigns.current_user.id, "")
+
+    {:noreply,
+     assign(socket,
+       share_sheet_open?: true,
+       note_menu_open?: false,
+       send_peers: peers,
+       peer_query: ""
+     )}
   end
 
   def handle_event("close_share_sheet", _, socket) do
-    {:noreply, assign(socket, share_sheet_open?: false, share_confirm: nil)}
+    {:noreply, assign(socket, share_sheet_open?: false, share_confirm: nil, peer_query: "")}
+  end
+
+  def handle_event("peer_search", %{"q" => query}, socket) do
+    peers = Messaging.searchable_peers(socket.assigns.current_user.id, query)
+    {:noreply, assign(socket, peer_query: query, send_peers: peers)}
+  end
+
+  def handle_event("send_note_message", %{"peer_id" => peer_id}, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    cond do
+      is_nil(note) ->
+        {:noreply, put_flash(socket, :error, "Not bulunamadı.")}
+
+      not Cards.shareable?(user_id, note.id) ->
+        {:noreply,
+         put_flash(socket, :error, "Şifre bloğu mesaja eklenemez. Şifre gönder kullanın.")}
+
+      true ->
+        peer_id = String.to_integer(to_string(peer_id))
+
+        with {:ok, conv} <- Messaging.ensure_direct(user_id, peer_id),
+             {:ok, card} <- Cards.read(user_id, note.id),
+             {:ok, _msg, _} <-
+               Messaging.send_card_message(user_id, conv.id, %{
+                 body: "Not: #{card.title}",
+                 attachment_type: "hub_entry",
+                 attachment_id: note.id
+               }) do
+          {:noreply,
+           socket
+           |> assign(share_sheet_open?: false)
+           |> put_flash(:info, "Not mesaja kart olarak gönderildi.")
+           |> push_navigate(to: ~p"/admin/messages/#{conv.id}")}
+        else
+          {:error, :password_not_shareable} ->
+            {:noreply, put_flash(socket, :error, "Şifre içeren içerik mesaja gidemez.")}
+
+          _ ->
+            {:noreply, put_flash(socket, :error, "Mesaja gönderilemedi.")}
+        end
+    end
+  end
+
+  def handle_event("send_password_approval", _, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    case password_block_attrs(user_id, note && note.id) do
+      nil ->
+        {:noreply,
+         put_flash(socket, :error, "Bu notta şifre bloğu yok. Önce şifre bloğu ekleyin.")}
+
+      attrs ->
+        item_id = attrs["personal_password_id"]
+        title = blank_str(attrs["title"]) || note.title || "Şifre"
+
+        case VaultRequests.create(
+               user_id,
+               %{
+                 "item_kind" => "password",
+                 "item_id" => item_id && to_string(item_id),
+                 "item" => title,
+                 "purpose" => "Notingen notundan şifre gönderimi",
+                 "scope" => "reveal",
+                 "source_system" => "manual",
+                 "source_ref" => to_string(note.id),
+                 "device_only" => attrs["device_only"] == true
+               },
+               %{"agent_name" => "notingen-ui", "tool" => "home_live"}
+             ) do
+          {:ok, _req} ->
+            {:noreply,
+             socket
+             |> assign(share_sheet_open?: false)
+             |> put_flash(:info, "Şifre onayı oluşturuldu.")
+             |> push_navigate(to: ~p"/admin/approvals")}
+
+          {:error, :missing_item} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               "Şifre bloğunu bir kasa kaydına bağlayın, sonra tekrar deneyin."
+             )}
+
+          {:error, _} ->
+            {:noreply, put_flash(socket, :error, "Onay isteği oluşturulamadı.")}
+        end
+    end
+  end
+
+  def handle_event("capture_paste", %{"text" => text}, socket) do
+    url = String.trim(to_string(text || ""))
+
+    if String.match?(url, ~r/^https?:\/\/\S+$/i) do
+      case Content.add_link_block(socket.assigns.current_user.id, %{
+             "url" => url,
+             "title" => url
+           }) do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> load_view()
+           |> load_inbox()
+           |> put_flash(:info, "Bağlantı yakalandı")
+           |> push_patch(to: ~p"/admin/notingen?view=links")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Bağlantı kaydedilemedi.")}
+      end
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("toggle_note_menu", params, socket) do
@@ -420,11 +563,67 @@ defmodule EAnyPanelWeb.HomeLive do
     assign(socket, view: view, view_blocks: blocks, page_title: Content.view_label(view))
   end
 
-  defp home_nav_current(_view, note) when not is_nil(note), do: "notingen"
-  defp home_nav_current("reminders", _), do: "reminders"
-  defp home_nav_current("links", _), do: "links"
-  defp home_nav_current("passwords", _), do: "passwords"
-  defp home_nav_current(_, _), do: "notingen"
+  defp home_nav_current(_view, _note), do: "notingen"
+
+  defp load_inbox(socket) do
+    assign(socket, inbox: Inbox.summary(socket.assigns.current_user.id))
+  end
+
+  defp maybe_capture_share(socket, params) do
+    url = share_url(params)
+
+    cond do
+      is_nil(url) ->
+        socket
+
+      socket.assigns[:share_captured?] ->
+        socket
+
+      true ->
+        title = blank_str(params["title"]) || url
+
+        case Content.add_link_block(socket.assigns.current_user.id, %{
+               "url" => url,
+               "title" => title
+             }) do
+          {:ok, _} ->
+            socket
+            |> assign(share_captured?: true, draft_url: "", draft_title: "")
+            |> put_flash(:info, "Bağlantı yakalandı")
+            |> push_patch(to: ~p"/admin/notingen?view=links")
+
+          {:error, _} ->
+            assign(socket, draft_url: url, draft_title: title)
+        end
+    end
+  end
+
+  defp share_url(params) do
+    blank_str(params["url"]) || url_from_text(params["text"])
+  end
+
+  defp url_from_text(text) when is_binary(text) do
+    trimmed = String.trim(text)
+    if String.match?(trimmed, ~r/^https?:\/\/\S+$/i), do: trimmed, else: nil
+  end
+
+  defp url_from_text(_), do: nil
+
+  defp blank_str(nil), do: nil
+  defp blank_str(""), do: nil
+  defp blank_str(value) when is_binary(value), do: String.trim(value)
+  defp blank_str(_), do: nil
+
+  defp password_block_attrs(_user_id, nil), do: nil
+
+  defp password_block_attrs(user_id, note_id) do
+    Content.list_blocks(user_id, note_id)
+    |> Enum.find(&(&1.type == "password"))
+    |> case do
+      nil -> nil
+      block -> block.attrs || %{}
+    end
+  end
 
   defp enrich_block(%{type: "link"} = block) do
     attrs = block.attrs || %{}
@@ -787,21 +986,45 @@ defmodule EAnyPanelWeb.HomeLive do
             <p class="mt-1 text-xs opacity-60">
               Mesaj, onaylı şifre veya yayın. Şifre not metninde gitmez.
             </p>
-            <div id="note-send-actions" class="mt-4 grid gap-2">
-              <a
-                id="send-note-message"
-                href={~p"/admin/messages"}
-                class="btn btn-primary btn-block min-h-11 justify-start"
-              >
-                Mesaja gönder
-              </a>
-              <a
+            <div id="note-send-actions" class="mt-4 grid gap-3">
+              <div id="send-note-message" class="grid gap-2 rounded-2xl border border-base-300 p-3">
+                <p class="text-sm font-medium">Mesaja gönder</p>
+                <form id="peer-search-form" phx-change="peer_search" class="min-w-0">
+                  <input
+                    id="peer-search-input"
+                    type="search"
+                    name="q"
+                    value={@peer_query}
+                    phx-debounce="200"
+                    class="input input-bordered min-h-11 w-full"
+                    placeholder="Alıcı e-posta ara"
+                    aria-label="Alıcı ara"
+                  />
+                </form>
+                <div :if={@send_peers == []} id="send-peers-empty" class="text-xs opacity-60">
+                  Alıcı yok. Önce birine yazmış olmanız veya e-posta aramanız gerekir.
+                </div>
+                <div id="send-peers" class="grid max-h-40 gap-1 overflow-y-auto">
+                  <button
+                    :for={peer <- @send_peers}
+                    id={"send-peer-#{peer.id}"}
+                    type="button"
+                    class="btn btn-primary btn-sm min-h-11 justify-start"
+                    phx-click="send_note_message"
+                    phx-value-peer_id={peer.id}
+                  >
+                    {peer.email}
+                  </button>
+                </div>
+              </div>
+              <button
                 id="send-password-approval"
-                href={~p"/admin/approvals"}
+                type="button"
                 class="btn btn-outline btn-block min-h-11 justify-start"
+                phx-click="send_password_approval"
               >
                 Şifre gönder
-              </a>
+              </button>
             </div>
             <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
               Şifre bloğu var — yayın kapalı; şifre yalnızca onayla gider.
@@ -883,7 +1106,23 @@ defmodule EAnyPanelWeb.HomeLive do
           </div>
         </div>
       <% else %>
-        <section id="notes-home" class="grid min-w-0 gap-3 overflow-x-hidden">
+        <section
+          id="notes-home"
+          class="grid min-w-0 gap-3 overflow-x-hidden"
+          phx-hook="PasteCapture"
+        >
+          <.link
+            :if={@inbox.badge > 0}
+            id="inbox-strip"
+            navigate={~p"/admin/notingen/gelen"}
+            class="ntg-chip-btn w-full justify-between"
+          >
+            <span>
+              Gelen · {@inbox.unread_messages} mesaj · {@inbox.pending_approvals} onay
+            </span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
+
           <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
             <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
               <input
@@ -892,7 +1131,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 value={@query}
                 phx-debounce="250"
                 class="ntg-search-input"
-                placeholder="Notlarda ara"
+                placeholder="Notlarda ara · URL yapıştır"
                 aria-label="Notlarda ara"
               />
             </form>
@@ -916,6 +1155,13 @@ defmodule EAnyPanelWeb.HomeLive do
             >
               {meta.label}
             </button>
+            <.link
+              id="view-calendar"
+              navigate={~p"/admin/notingen/takvim"}
+              class="ntg-view-tab"
+            >
+              Takvim
+            </.link>
           </div>
 
           <div id="notes-templates" class="flex min-w-0 gap-2 overflow-x-auto pb-1">

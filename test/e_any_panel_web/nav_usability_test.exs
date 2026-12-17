@@ -12,13 +12,14 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     })
   end
 
-  test "core note-variant tabs and slim Daha menu", %{conn: conn} do
+  test "intuitive chrome: Notlar · Gelen · Ben", %{conn: conn} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user!("nav").id})
     {:ok, view, html} = live(conn, ~p"/admin/notingen")
 
     assert has_element?(view, "#more-sheet")
-    assert has_element?(view, "#more-section-cekirdek", "Çekirdek")
+    assert has_element?(view, "#more-section-ben", "Ben")
     assert has_element?(view, "#more-section-diger", "Diğer")
+    refute has_element?(view, "#more-section-cekirdek")
     refute has_element?(view, "#more-section-paylasim")
     refute has_element?(view, "#more-shopping")
     refute has_element?(view, "#more-prices")
@@ -38,17 +39,19 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     end
 
     assert has_element?(view, "#tab-notingen", "Notlar")
-    assert has_element?(view, "#tab-reminders", "Anımsatıcı")
-    assert has_element?(view, "#tab-calendar", "Takvim")
-    assert has_element?(view, "#tab-links", "Bağlantı")
+    assert has_element?(view, "#tab-inbox", "Gelen")
+    assert has_element?(view, "#tab-more-summary", "Ben")
+    refute has_element?(view, "#tab-reminders")
+    refute has_element?(view, "#tab-calendar")
+    refute has_element?(view, "#tab-links")
     refute has_element?(view, "#tab-work")
     refute has_element?(view, "#tab-approvals")
 
     assert has_element?(view, "#desktop-nav-notingen", "Notlar")
-    assert has_element?(view, "#desktop-nav-reminders", "Anımsatıcılar")
-    assert has_element?(view, "#desktop-nav-calendar", "Takvim")
-    assert has_element?(view, "#desktop-nav-links", "Bağlantılar")
+    assert has_element?(view, "#desktop-nav-inbox", "Gelen")
     assert has_element?(view, "#desktop-nav-passwords", "Şifreler")
+    refute has_element?(view, "#desktop-nav-reminders")
+    refute has_element?(view, "#desktop-nav-links")
 
     assert has_element?(view, "#header-search")
     assert has_element?(view, "#more-logout", "Çıkış yap")
@@ -60,9 +63,10 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#view-reminders", "Anımsatıcılar")
     assert has_element?(view, "#view-links", "Bağlantılar")
     assert has_element?(view, "#view-passwords", "Şifreler")
+    assert has_element?(view, "#view-calendar", "Takvim")
   end
 
-  test "unread count sits on Daha and the Mesajlar row", %{conn: conn} do
+  test "unread count sits on Ben and Mesajlar; inbox badge on Gelen", %{conn: conn} do
     a = user!("nav-a")
     b = user!("nav-b")
     {:ok, conv} = Messaging.ensure_direct(a.id, b.id)
@@ -72,8 +76,24 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     {:ok, view, _} = live(conn, ~p"/admin/notingen")
 
     assert has_element?(view, "#tab-more-badge", "1")
+    assert has_element?(view, "#tab-inbox-badge", "1")
     assert has_element?(view, "#more-messages-badge", "1")
     assert has_element?(view, "#desktop-messages-badge", "1")
+    assert has_element?(view, "#inbox-strip")
+  end
+
+  test "gelen page lists unread conversations", %{conn: conn} do
+    a = user!("inbox-a")
+    b = user!("inbox-b")
+    {:ok, conv} = Messaging.ensure_direct(a.id, b.id)
+    {:ok, _, _} = Messaging.send_message(a.id, conv.id, "merhaba gelen")
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: b.id})
+    {:ok, view, _} = live(conn, ~p"/admin/notingen/gelen")
+
+    assert has_element?(view, "#inbox-home")
+    assert has_element?(view, "#inbox-messages")
+    assert has_element?(view, "#inbox-conv-#{conv.id}")
   end
 
   test "legacy todos view aliases to reminders", %{conn: conn} do
@@ -89,6 +109,6 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
 
     assert render_hook(view, "quick_switch", %{"q" => "sifre"})
     assert render_hook(view, "quick_switch", %{"q" => "takvim"})
-    assert render_hook(view, "quick_switch", %{"q" => "baglanti"})
+    assert render_hook(view, "quick_switch", %{"q" => "gelen"})
   end
 end

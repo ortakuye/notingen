@@ -1,0 +1,53 @@
+{
+  "version": "2026.12.18-intuitive-loop",
+  "title": "Sezgisel döngü: Notlar · Gelen · Ben",
+  "released_at": "2026-12-18T00:00:00Z",
+  "summary": "Üç sekme, gelen kutusu, not gönder (mesaj / şifre / yayın) ve URL yakalama.",
+  "steps": [
+    {
+      "id": "uc-sekme",
+      "title": "1 · Üç sekme",
+      "what": "Alt şeritte yalnızca Notlar, Gelen ve Ben gör. Anımsatıcı veya Takvim ayrı sekme değil; Notlar içindeki çiplerde.",
+      "path": "/admin/notingen",
+      "anchor": "#mobile-tabbar",
+      "expect": "tab-notingen, tab-inbox, tab-more-summary Ben; tab-reminders yok",
+      "safe_note": "Şifre veya gizli metin yazma."
+    },
+    {
+      "id": "filtre-cip",
+      "title": "2 · Notlar filtreleri",
+      "what": "Notlar ekranında Anımsatıcılar, Bağlantılar, Şifreler ve Takvim çiplerini gör. Anımsatıcılar'a dokun; hızlı ekle formu gelsin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-views",
+      "expect": "view-reminders, view-links, view-calendar",
+      "safe_note": "İstersen örnek bir anımsatıcı ekle; silmek zorunda değilsin."
+    },
+    {
+      "id": "gelen",
+      "title": "3 · Gelen",
+      "what": "Gelen sekmesine dokun. Boşsa boş durumu gör. Okunmamış mesaj veya onay varsa listelenir.",
+      "path": "/admin/notingen/gelen",
+      "anchor": "#inbox-home",
+      "expect": "inbox-home; doluysa inbox-messages veya inbox-approvals",
+      "safe_note": "Onay ekranında gerçek sırrı açma."
+    },
+    {
+      "id": "gonder",
+      "title": "4 · Gönder sheet",
+      "what": "Yeni not aç. Gönder'e dokun. Mesaja gönder (alıcı ara), Şifre gönder ve Yayınla bölümlerini gör. Yayın için Onayla gerekir.",
+      "path": "/admin/notingen",
+      "anchor": "#open-share-sheet",
+      "expect": "share-sheet, send-note-message, send-password-approval, share-segments",
+      "safe_note": "Herkese açık yayınlama; şifre bloğu olan notta yayın kapalı kalır."
+    },
+    {
+      "id": "yakala",
+      "title": "5 · URL yakala",
+      "what": "Notlar listesinde arama kutusuna odaklanıp bir https adresi yapıştır (veya ?url= ile aç). Bağlantılar görünümüne düşmeli.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "PasteCapture / share_target Notlar; view=links",
+      "safe_note": "Kişisel hesap linki kullanma; örnek https://example.com yeterli."
+    }
+  ]
+}

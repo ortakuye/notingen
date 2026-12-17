@@ -10,7 +10,7 @@
   "background_color": "#07110f",
   "theme_color": "#07110f",
   "share_target": {
-    "action": "/admin/links/save",
+    "action": "/admin/notingen",
     "method": "GET",
     "enctype": "application/x-www-form-urlencoded",
     "params": {
