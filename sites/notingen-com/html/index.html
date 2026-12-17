@@ -15,13 +15,16 @@
     />
     <meta property="og:url" content="https://notingen.com/" />
     <link rel="canonical" href="https://notingen.com/" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/logo.svg" />
+    <meta property="og:image" content="https://notingen.com/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261217b" />
   </head>
   <body>
     <div class="atmosphere" aria-hidden="true">
@@ -31,7 +34,9 @@
     </div>
 
     <header class="top">
-      <a class="mark" href="/">NOTINGEN</a>
+      <a class="mark" href="/" aria-label="NOTINGEN">
+        <img class="mark-n" src="/logo.svg" width="28" height="28" alt="NOTINGEN" />
+      </a>
       <nav class="top-actions" aria-label="Üst menü">
         <a
           class="icon-link"
@@ -54,8 +59,7 @@
 
     <main>
       <section class="hero" aria-labelledby="brand-title">
-        <p class="eyebrow animate delay-1">Operasyon merkezi</p>
-        <h1 id="brand-title" class="brand animate delay-2">NOTINGEN</h1>
+        <h1 id="brand-title" class="brand animate delay-1">NOTINGEN</h1>
         <p class="slogan animate delay-2" aria-label="Slogan">NOTINGEN matters</p>
         <p class="lede animate delay-3">
           Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.

@@ -920,6 +920,15 @@ body {
   color: var(--ntg-signal);
 }
 
+.ntg-brand-mark {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.ntg-brand-mark img {
+  display: block;
+}
+
 .ntg-nav-brand {
   text-decoration: none;
   color: inherit;

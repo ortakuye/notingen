@@ -101,10 +101,21 @@ main,
 }
 
 .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.08em;
   font-size: 0.95rem;
+}
+
+.mark-n {
+  display: block;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex-shrink: 0;
+  color: var(--signal);
 }
 
 .ghost {
@@ -154,19 +165,11 @@ main,
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.15rem, 9.6vw, 8.5rem);
-  line-height: 0.92;
+  font-size: clamp(2.4rem, 11vw, 8.5rem);
+  line-height: 0.9;
   letter-spacing: -0.055em;
-  color: var(--signal);
-  text-shadow: 0 0 40px rgba(200, 245, 66, 0.25);
   max-width: 100%;
-}
-
-@media (max-width: 420px) {
-  .brand {
-    font-size: 2.2rem;
-    letter-spacing: -0.06em;
-  }
+  color: var(--signal);
 }
 
 .slogan {
