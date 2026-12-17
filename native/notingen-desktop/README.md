@@ -20,8 +20,12 @@ npm run tauri dev
 ## Release
 
 ```bash
-npm run tauri build
+npm run tauri build -- --bundles nsis
 ```
+
+Windows NSIS output: `../target/release/bundle/nsis/NOTINGEN_*_x64-setup.exe`.
+
+Publish via panel volume (`docs/BUILD.md`): copy to `$NOTINGEN_FILES_DIR/releases/windows/`, update `priv/desktop_releases/windows/latest.json`, then admins download at `/admin/notingen/indir`.
 
 ## Shortcuts
 

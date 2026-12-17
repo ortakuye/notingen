@@ -34,7 +34,7 @@
     {
       "id": "sayfa-ara",
       "title": "4 · Üstten ara",
-      "what": "Sağ üstteki büyütece dokun. Liste açılır. Dosyalar, Takvim, Bağla · Uygulamalar, Deneme sihirbazı, Android indir, Profil, API anahtarları ve Yönetim paneli satırlarını gör. Birine dokunup git.",
+      "what": "Sağ üstteki büyütece dokun. Liste açılır. Dosyalar, Takvim, Bağla · Uygulamalar, Deneme sihirbazı, Uygulama indir, Profil, API anahtarları ve Yönetim paneli satırlarını gör. Birine dokunup git.",
       "path": "/admin/notingen",
       "anchor": "#header-search",
       "expect": "quick-switcher açılır; quick-switcher-results her sayfayı listeler",

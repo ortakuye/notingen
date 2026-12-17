@@ -39,6 +39,15 @@
       "anchor": null,
       "expect": "WebView panel URL",
       "safe_note": "Ctrl+Y için NOTINGEN_TOKEN gerekir (oturum çerezinden ayrı)."
+    },
+    {
+      "id": "windows-download",
+      "title": "5 · Windows indir",
+      "what": "Uygulama indir sayfasında Windows kartını aç; kurulum dosyasını indir (veya henüz yok uyarısını gör).",
+      "path": "/admin/notingen/indir",
+      "anchor": "windows-download-card",
+      "expect": "#windows-download-btn veya #windows-missing",
+      "safe_note": "İndirme admin oturumu ister; binary volume’da olmalı."
     }
   ]
 }

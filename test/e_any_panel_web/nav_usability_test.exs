@@ -35,7 +35,7 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
           {"connectors", "Bağla"},
           {"link-save", "Bağlantı kaydet"},
           {"wizard", "Deneme sihirbazı"},
-          {"apk", "Android indir"},
+          {"apk", "Uygulama indir"},
           {"profile", "Profil"},
           {"api-tokens", "API anahtarları"},
           {"admin", "Yönetim paneli"}
@@ -61,7 +61,7 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
           "Bağla · Uygulamalar",
           "Bağlantı kaydet",
           "Deneme sihirbazı",
-          "Android indir",
+          "Uygulama indir",
           "Profil",
           "API anahtarları",
           "Yönetim paneli"

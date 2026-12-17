@@ -33,12 +33,14 @@ Do **not** change `online.eany.notingen` after Play Console registration.
 ## Install on phone (preferred)
 
 1. Login at https://panel.e-any.online
-2. Open **Android uygulamasını indir** (`/admin/notingen/indir`) or the home card.
+2. Open **Uygulama indir** (`/admin/notingen/indir`) or the home **İndir** link.
 3. Download APK from `/admin/notingen/apk` (authenticated; not public).
 4. Chrome → allow unknown apps → open the file → install.
 5. Open NOTINGEN → login → **Deneme sihirbazı**.
 
 APK binary path on server: `$NOTINGEN_FILES_DIR/releases/android/` (see `priv/mobile_releases/android/README.md`).
+
+Windows Tauri installer: same page, `/admin/notingen/windows`, volume `$NOTINGEN_FILES_DIR/releases/windows/` (see `priv/desktop_releases/windows/README.md` and `docs/BUILD.md`).
 
 GitHub Release remains a backup mirror only.
 

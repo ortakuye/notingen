@@ -71,6 +71,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/windows", DesktopController, :download_windows
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
