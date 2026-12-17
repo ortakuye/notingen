@@ -6,6 +6,7 @@ defmodule EAnyPanel.Accounts do
   import Ecto.Query, warn: false
   alias EAnyPanel.Repo
   alias EAnyPanel.Accounts.User
+  alias EAnyPanel.Tenants
 
   def list_users, do: Repo.all(User)
 
@@ -94,9 +95,13 @@ defmodule EAnyPanel.Accounts do
 
   @doc "Bang variant of `create_user/1` for tests/setup scripts."
   def create_user!(attrs) do
-    %User{}
-    |> User.changeset(attrs)
-    |> Repo.insert!()
+    user =
+      %User{}
+      |> User.changeset(attrs)
+      |> Repo.insert!()
+
+    _ = Tenants.ensure_primary_tenant!(user)
+    user
   end
 
   @doc "Set or rotate the user's TOTP secret (used by 2FA enrollment)."
@@ -108,9 +113,14 @@ defmodule EAnyPanel.Accounts do
 
   @doc "Create an admin user. Password is hashed with Argon2."
   def create_user(attrs) do
-    %User{}
-    |> User.changeset(attrs)
-    |> Repo.insert()
+    case %User{} |> User.changeset(attrs) |> Repo.insert() do
+      {:ok, user} ->
+        _ = Tenants.ensure_primary_tenant!(user)
+        {:ok, user}
+
+      other ->
+        other
+    end
   end
 
   @doc "Authenticate by email + password. Returns `{:ok, user}` or `:error`."
