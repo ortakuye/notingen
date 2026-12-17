@@ -423,7 +423,8 @@ defmodule EAnyPanelWeb.DashboardLive do
         }>
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
-              <img src={~p"/images/logo.svg"} width="32" height="32" alt="NOTINGEN" />
+              <img src={~p"/images/logo.svg"} width="28" height="28" alt="" aria-hidden="true" />
+              <img src={~p"/images/logo-wordmark.svg"} width="110" height="20" alt="NOTINGEN" />
               <span class="font-bold text-lg">e-any panel</span>
             </div>
             <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">✕</button>

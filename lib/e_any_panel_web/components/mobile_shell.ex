@@ -138,8 +138,14 @@ defmodule EAnyPanelWeb.MobileShell do
       aria-label="Sol menü"
     >
       <.link navigate={~p"/admin/notingen"} class="ntg-nav-brand mb-5 flex items-center gap-2.5">
-        <img src={~p"/images/logo.svg"} width="28" height="28" alt="NOTINGEN" />
-        <span class="ntg-brand-word">NOTINGEN</span>
+        <img src={~p"/images/logo.svg"} width="28" height="28" alt="" aria-hidden="true" />
+        <img
+          src={~p"/images/logo-wordmark.svg"}
+          width="118"
+          height="22"
+          alt="NOTINGEN"
+          class="ntg-brand-wordmark"
+        />
       </.link>
       <nav class="flex flex-1 flex-col gap-3">
         <div :for={{group, items} <- desktop_groups()}>

@@ -920,6 +920,13 @@ body {
   color: var(--ntg-signal);
 }
 
+.ntg-brand-wordmark {
+  display: block;
+  height: 1.15rem;
+  width: auto;
+  max-width: 7.5rem;
+}
+
 .ntg-nav-brand {
   text-decoration: none;
   color: inherit;
