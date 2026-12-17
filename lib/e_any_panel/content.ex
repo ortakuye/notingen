@@ -9,18 +9,31 @@ defmodule EAnyPanel.Content do
   alias EAnyPanel.Content.{Block, Registry, Template}
   alias EAnyPanel.Content.Templates
 
+  # Core note variants — everything else is a filter of the same pages/blocks.
   @views %{
-    "all" => %{label: "Tümü", types: nil},
-    "todos" => %{label: "Yapılacaklar", types: ["todo"]},
-    "shopping" => %{label: "Alışveriş", types: ["checklist_item"]},
+    "all" => %{label: "Notlar", types: nil},
+    "reminders" => %{label: "Anımsatıcılar", types: ["todo"]},
     "links" => %{label: "Bağlantılar", types: ["link"]},
-    "prices" => %{label: "Fiyatlar", types: ["price_watch"]},
-    "due" => %{label: "Vadesi bugün", types: ["todo"]}
+    "passwords" => %{label: "Şifreler", types: ["password"]}
+  }
+
+  @view_aliases %{
+    "todos" => "reminders",
+    "due" => "reminders",
+    "shopping" => "all",
+    "prices" => "all"
   }
 
   def views, do: @views
 
-  def view_label(key), do: get_in(@views, [key, :label]) || "Tümü"
+  def normalize_view(key) when is_binary(key) do
+    key = Map.get(@view_aliases, key, key)
+    if Map.has_key?(@views, key), do: key, else: "all"
+  end
+
+  def normalize_view(_), do: "all"
+
+  def view_label(key), do: get_in(@views, [normalize_view(key), :label]) || "Notlar"
 
   def list_pages(user_id, query \\ "") do
     Hub.list(user_id, "note", query, "")
@@ -37,9 +50,10 @@ defmodule EAnyPanel.Content do
   end
 
   def list_view(user_id, view, opts \\ []) do
+    view = normalize_view(view)
     types = get_in(@views, [view, :types])
-    due_only? = view == "due"
-    open_only? = Keyword.get(opts, :open_only, view in ["todos", "shopping", "due"])
+    due_only? = false
+    open_only? = Keyword.get(opts, :open_only, view in ["reminders"])
 
     q =
       from b in Block,

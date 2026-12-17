@@ -1,7 +1,7 @@
 # Web — `EAnyPanelWeb`
 
 ## Purpose
-Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes, messages, approvals, connectors, MCP HTTP, APK download.
+Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, messages, approvals, connectors, MCP HTTP, APK download.
 
 ## Ownership
 - `live/`, `controllers/`, `components/`, `router.ex`, plugs, endpoint
@@ -9,22 +9,24 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes, messages, appro
 
 ## Local Contracts
 - Authenticated LiveViews: pass `current_scope`; wrap with `MobileShell.shell` / `Layouts.app`
-- Default chrome: bottom tabs **Bugün · Notlar · Şifreler · Onaylar**. **Daha** is a full-width dark bottom sheet grouped Günlük (Mesajlar, Yapılacaklar, Alışveriş, Bağlantılar, Fiyatlar, Dosyalar, Takvim) / Paylaşım (Akış, Eşleşme) / Araçlar (Bağla, Bağlantı kaydet, Deneme sihirbazı, Uygulama indir) / Hesap (Profil, API anahtarları, Yönetim paneli, Çıkış yap). Uygulama indir serves Android APK + Windows Tauri NSIS (admin)
-- Desktop sidebar lists the same destinations. The bottom tab bar is hidden from the `md` breakpoint up (unlayered CSS, not only `md:hidden`)
-- Header search (`#header-search`) opens the quick switcher, which lists every in-app page. Logout stays in Daha → Hesap and the desktop sidebar, not the header
+- Product core = **note variants**: Notlar · Anımsatıcılar · Takvim · Bağlantılar · Şifreler (+ header search)
+- Default chrome: bottom tabs **Notlar · Anımsatıcı · Takvim · Bağlantı**. **Daha** groups Çekirdek (Şifreler, Mesajlar, Onaylar, Bugün) / Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
+- Note loop surfaces: capture/edit on Notlar; inbound via Mesajlar; approve+send on note sheet (Mesaja gönder · Şifre gönder · Yayınla + Onayla)
+- In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler. Legacy `?view=todos|due` → reminders
+- Desktop sidebar lists the same core destinations first
+- Header search (`#header-search`) opens the quick switcher. Logout stays in Daha / desktop sidebar
 - Unread message count shows on the Daha button and the Mesajlar row
-- Approval primary CTA in chat: link/card → `/admin/approvals` (PIN there until inline PIN ships)
 - Unique DOM ids on interactive elements for LiveViewTest
 - No embedded `<script>` in HEEx; hooks in `assets/js`
 
 ## Work Guidance
 - Prefer streams for message lists
-- Keep home lean — heavy optional cards belong under Bağla or dedicated routes
-- Every user-visible change: wizard step in `priv/test_wizards/`
+- Keep home lean — shopping/prices/feed/match are not primary chrome
+- Every user-visible change: wizard step in `priv/test_wizards/` when applicable
 
 ## Verification
-- `mix test test/e_any_panel_web/`
-- Live smoke paths: `/admin/notingen`, `/admin/messages`, `/admin/approvals`, `/admin/notingen/baglantilar`
+- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs`
+- Live smoke: `/admin/notingen`, `/admin/notingen?view=reminders`, `/admin/notingen/takvim`, `/admin/passwords`
 
 ## Child DOX Index
 - (none — LiveViews share this contract)

@@ -12,62 +12,54 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     })
   end
 
-  test "Daha menu groups every destination and drops the header logout", %{conn: conn} do
+  test "core note-variant tabs and slim Daha menu", %{conn: conn} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user!("nav").id})
     {:ok, view, html} = live(conn, ~p"/admin/notingen")
 
     assert has_element?(view, "#more-sheet")
-    assert has_element?(view, "#more-section-gunluk", "Günlük")
-    assert has_element?(view, "#more-section-paylasim", "Paylaşım")
-    assert has_element?(view, "#more-section-araclar", "Araçlar")
-    assert has_element?(view, "#more-section-hesap", "Hesap")
+    assert has_element?(view, "#more-section-cekirdek", "Çekirdek")
+    assert has_element?(view, "#more-section-diger", "Diğer")
+    refute has_element?(view, "#more-section-paylasim")
+    refute has_element?(view, "#more-shopping")
+    refute has_element?(view, "#more-prices")
+    refute has_element?(view, "#more-feed")
+    refute has_element?(view, "#more-match")
 
     for {id, label} <- [
+          {"passwords", "Şifreler"},
           {"messages", "Mesajlar"},
-          {"todos", "Yapılacaklar"},
-          {"shopping", "Alışveriş"},
-          {"links", "Bağlantılar"},
-          {"prices", "Fiyatlar"},
+          {"approvals", "Onaylar"},
+          {"work", "Bugün"},
           {"files", "Dosyalar"},
-          {"calendar", "Takvim"},
-          {"feed", "Akış"},
-          {"match", "Eşleşme"},
-          {"connectors", "Bağla"},
-          {"link-save", "Bağlantı kaydet"},
-          {"wizard", "Deneme sihirbazı"},
-          {"apk", "Uygulama indir"},
           {"profile", "Profil"},
-          {"api-tokens", "API anahtarları"},
           {"admin", "Yönetim paneli"}
         ] do
       assert has_element?(view, "#more-#{id}", label)
-      assert has_element?(view, "#desktop-nav-#{id}", label)
     end
 
-    assert has_element?(view, "#tab-work", "Bugün")
     assert has_element?(view, "#tab-notingen", "Notlar")
-    assert has_element?(view, "#tab-passwords", "Şifreler")
-    assert has_element?(view, "#tab-approvals", "Onaylar")
+    assert has_element?(view, "#tab-reminders", "Anımsatıcı")
+    assert has_element?(view, "#tab-calendar", "Takvim")
+    assert has_element?(view, "#tab-links", "Bağlantı")
+    refute has_element?(view, "#tab-work")
+    refute has_element?(view, "#tab-approvals")
+
+    assert has_element?(view, "#desktop-nav-notingen", "Notlar")
+    assert has_element?(view, "#desktop-nav-reminders", "Anımsatıcılar")
+    assert has_element?(view, "#desktop-nav-calendar", "Takvim")
+    assert has_element?(view, "#desktop-nav-links", "Bağlantılar")
+    assert has_element?(view, "#desktop-nav-passwords", "Şifreler")
+
     assert has_element?(view, "#header-search")
     assert has_element?(view, "#more-logout", "Çıkış yap")
     assert has_element?(view, "#desktop-logout", "Çıkış yap")
     refute has_element?(view, "#header-logout")
     refute html =~ "Ops panel"
-    refute html =~ "Parolalar"
 
-    for label <- [
-          "Dosyalar",
-          "Takvim",
-          "Bağla · Uygulamalar",
-          "Bağlantı kaydet",
-          "Deneme sihirbazı",
-          "Uygulama indir",
-          "Profil",
-          "API anahtarları",
-          "Yönetim paneli"
-        ] do
-      assert has_element?(view, "#quick-switcher-results", label)
-    end
+    assert has_element?(view, "#view-all", "Notlar")
+    assert has_element?(view, "#view-reminders", "Anımsatıcılar")
+    assert has_element?(view, "#view-links", "Bağlantılar")
+    assert has_element?(view, "#view-passwords", "Şifreler")
   end
 
   test "unread count sits on Daha and the Mesajlar row", %{conn: conn} do
@@ -82,21 +74,21 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#tab-more-badge", "1")
     assert has_element?(view, "#more-messages-badge", "1")
     assert has_element?(view, "#desktop-messages-badge", "1")
-    refute has_element?(view, "#tab-messages-badge")
   end
 
-  test "Bağla page title is distinct from Bağlantılar", %{conn: conn} do
-    conn = Plug.Test.init_test_session(conn, %{user_id: user!("bagla").id})
-    {:ok, view, _} = live(conn, ~p"/admin/notingen/baglantilar")
-    assert has_element?(view, "#notingen-header", "Bağla · Uygulamalar")
+  test "legacy todos view aliases to reminders", %{conn: conn} do
+    conn = Plug.Test.init_test_session(conn, %{user_id: user!("alias").id})
+    {:ok, view, _} = live(conn, ~p"/admin/notingen?view=todos")
+    assert has_element?(view, "#add-due-todo")
+    assert has_element?(view, "#view-reminders")
   end
 
-  test "quick switch query finds pages without Turkish diacritics", %{conn: conn} do
+  test "quick switch query finds core pages", %{conn: conn} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user!("ara").id})
     {:ok, view, _} = live(conn, ~p"/admin/notingen")
 
     assert render_hook(view, "quick_switch", %{"q" => "sifre"})
-    assert render_hook(view, "quick_switch", %{"q" => "yonetim"})
-    assert render_hook(view, "quick_switch", %{"q" => "bagla"})
+    assert render_hook(view, "quick_switch", %{"q" => "takvim"})
+    assert render_hook(view, "quick_switch", %{"q" => "baglanti"})
   end
 end

@@ -37,7 +37,8 @@ defmodule EAnyPanel.ContentTodoReminderTest do
     assert still.checked
   end
 
-  test "due view window uses Istanbul calendar day" do
-    assert Content.view_label("due") == "Vadesi bugün"
+  test "due view aliases to reminders" do
+    assert Content.normalize_view("due") == "reminders"
+    assert Content.view_label("due") == "Anımsatıcılar"
   end
 end

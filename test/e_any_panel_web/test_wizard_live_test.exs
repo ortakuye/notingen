@@ -12,14 +12,13 @@ defmodule EAnyPanelWeb.TestWizardLiveTest do
     })
   end
 
-  test "banner on notes home and wizard flow records pass", %{conn: conn} do
+  test "wizard flow records pass without home banner", %{conn: conn} do
     user = user!()
     wizard = TestWizards.current_wizard()
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
 
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
-    assert has_element?(home, "#wizard-banner")
-    assert has_element?(home, "#wizard-banner-start")
+    refute has_element?(home, "#wizard-banner")
 
     {:ok, view, _} = live(conn, ~p"/admin/notingen/deneme/#{wizard.version}")
     assert has_element?(view, "#wizard-home")

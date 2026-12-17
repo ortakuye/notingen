@@ -89,8 +89,7 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_params(params, _uri, socket) do
-    view = Map.get(params, "view", "all")
-    view = if Map.has_key?(Content.views(), view), do: view, else: "all"
+    view = Content.normalize_view(Map.get(params, "view", "all"))
 
     {:noreply,
      socket
@@ -408,7 +407,7 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   defp load_view(socket) do
-    view = socket.assigns[:view] || "all"
+    view = Content.normalize_view(socket.assigns[:view] || "all")
 
     blocks =
       if view == "all" do
@@ -418,8 +417,14 @@ defmodule EAnyPanelWeb.HomeLive do
         |> Enum.map(&enrich_block/1)
       end
 
-    assign(socket, view_blocks: blocks, page_title: Content.view_label(view))
+    assign(socket, view: view, view_blocks: blocks, page_title: Content.view_label(view))
   end
+
+  defp home_nav_current(_view, note) when not is_nil(note), do: "notingen"
+  defp home_nav_current("reminders", _), do: "reminders"
+  defp home_nav_current("links", _), do: "links"
+  defp home_nav_current("passwords", _), do: "passwords"
+  defp home_nav_current(_, _), do: "notingen"
 
   defp enrich_block(%{type: "link"} = block) do
     attrs = block.attrs || %{}
@@ -513,7 +518,7 @@ defmodule EAnyPanelWeb.HomeLive do
     <EAnyPanelWeb.MobileShell.shell
       flash={@flash}
       scope={@current_scope}
-      current="notingen"
+      current={home_nav_current(@view, @note)}
       title={if(@note, do: "Not", else: @page_title)}
       show_fab={is_nil(@note)}
       fab_event="new"
@@ -537,8 +542,8 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-chip-btn"
             phx-click="open_share_sheet"
           >
-            <.icon name="hero-share" class="size-4" />
-            <span>Paylaş</span>
+            <.icon name="hero-paper-airplane" class="size-4" />
+            <span>Gönder</span>
           </button>
           <div class="relative">
             <button
@@ -774,18 +779,35 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-sheet"
             id="share-sheet-panel"
             role="dialog"
-            aria-label="Paylaş"
+            aria-label="Gönder"
             phx-click-away="close_share_sheet"
           >
             <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
-            <p class="text-sm font-semibold">Paylaşım</p>
+            <p class="text-sm font-semibold">Gönder</p>
             <p class="mt-1 text-xs opacity-60">
-              Varsayılan özel. Şifre içeren notlar paylaşılamaz.
+              Mesaj, onaylı şifre veya yayın. Şifre not metninde gitmez.
             </p>
-            <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
-              Bu notta şifre bloğu var — paylaşım kapalı.
+            <div id="note-send-actions" class="mt-4 grid gap-2">
+              <a
+                id="send-note-message"
+                href={~p"/admin/messages"}
+                class="btn btn-primary btn-block min-h-11 justify-start"
+              >
+                Mesaja gönder
+              </a>
+              <a
+                id="send-password-approval"
+                href={~p"/admin/approvals"}
+                class="btn btn-outline btn-block min-h-11 justify-start"
+              >
+                Şifre gönder
+              </a>
             </div>
-            <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-4">
+            <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
+              Şifre bloğu var — yayın kapalı; şifre yalnızca onayla gider.
+            </div>
+            <p class="mt-4 text-xs font-semibold uppercase tracking-wide opacity-50">Yayınla</p>
+            <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-2">
               <button
                 type="button"
                 id="share-private"
@@ -810,7 +832,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-click="ask_share"
                 phx-value-visibility="public"
               >
-                Herkese açık
+                Yayınla
               </button>
             </div>
             <p
@@ -874,40 +896,13 @@ defmodule EAnyPanelWeb.HomeLive do
                 aria-label="Notlarda ara"
               />
             </form>
-            <.link
-              id="apk-download-card"
-              navigate={~p"/admin/notingen/indir"}
-              class="ntg-quiet-link shrink-0"
-            >
-              <span id="apk-download-card-btn">İndir</span>
-            </.link>
-          </div>
-
-          <div
-            :if={@wizard_banner}
-            id="wizard-banner"
-            class="ntg-banner ntg-banner-quiet"
-          >
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-semibold">{@wizard_banner.title}</p>
-              <p class="text-xs opacity-70">
-                {@wizard_banner.remaining}/{@wizard_banner.total} adım kaldı
-              </p>
-            </div>
-            <a
-              id="wizard-banner-start"
-              href={@wizard_banner.href}
-              class="ntg-text-btn shrink-0"
-            >
-              Dene
-            </a>
           </div>
 
           <div
             id="notes-views"
             class="ntg-view-tabs"
             role="tablist"
-            aria-label="Görünümler"
+            aria-label="Not biçimleri"
           >
             <button
               :for={{key, meta} <- Content.views()}
@@ -938,7 +933,7 @@ defmodule EAnyPanelWeb.HomeLive do
 
           <section :if={@view != "all"} id="view-blocks" class="min-w-0">
             <form
-              :if={@view in ["todos", "due"]}
+              :if={@view == "reminders"}
               id="add-due-todo"
               phx-submit="add_due_todo"
               class="mb-3 flex gap-2"
@@ -946,28 +941,8 @@ defmodule EAnyPanelWeb.HomeLive do
               <input
                 name="text"
                 class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Yeni yapılacak (bugün vadeli)"
+                placeholder="Yeni anımsatıcı (bugün)"
                 required
-              />
-              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
-            </form>
-            <form
-              :if={@view == "shopping"}
-              id="add-shopping-item"
-              phx-submit="add_shopping_item"
-              class="mb-3 flex min-w-0 flex-wrap gap-2"
-            >
-              <input
-                name="text"
-                class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Ürün"
-                required
-              />
-              <input
-                name="quantity"
-                class="input input-bordered min-h-11 w-20"
-                placeholder="Adet"
-                value="1"
               />
               <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
             </form>
@@ -994,37 +969,18 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button type="submit" class="btn btn-primary min-h-11">Kaydet</button>
               </div>
             </form>
-            <form
-              :if={@view == "prices"}
-              id="add-price"
-              phx-submit="add_price"
-              class="mb-3 grid gap-2"
+            <div
+              :if={@view == "passwords"}
+              id="passwords-view-hint"
+              class="mb-3 rounded-xl border border-base-300 bg-base-100 p-4"
             >
-              <input
-                name="url"
-                class="input input-bordered min-h-11"
-                placeholder="Ürün URL"
-                value={@draft_url}
-                required
-              />
-              <div class="flex min-w-0 flex-wrap gap-2">
-                <input
-                  name="title"
-                  class="input input-bordered min-h-11 min-w-0 flex-1"
-                  placeholder="Başlık"
-                  value={@draft_title}
-                />
-                <input
-                  name="target_price"
-                  class="input input-bordered min-h-11 w-24"
-                  placeholder="Hedef"
-                />
-                <input name="currency" class="input input-bordered min-h-11 w-16" value="TRY" />
-                <button id="watch-product" type="submit" class="btn btn-primary min-h-11">
-                  Takip et
-                </button>
-              </div>
-            </form>
+              <p class="text-sm opacity-80">
+                Şifreler de not biçimidir; kasa ekranında ekleyip açarsınız.
+              </p>
+              <a href={~p"/admin/passwords"} class="btn btn-primary btn-sm mt-3" id="open-vault">
+                Kasayı aç
+              </a>
+            </div>
 
             <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
               Bu görünümde öğe yok.
