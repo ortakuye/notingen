@@ -648,7 +648,14 @@ defmodule EAnyPanelWeb.DashboardLive do
               <div class="hero min-h-[60vh]">
                 <div class="hero-content text-center max-w-3xl">
                   <div class="flex flex-col items-center">
-                    <img src={~p"/images/logo.svg"} width="72" height="72" alt="NOTINGEN" class="mb-6" />
+                    <img src={~p"/images/logo.svg"} width="72" height="72" alt="" aria-hidden="true" class="mb-3" />
+                    <img
+                      src={~p"/images/logo-wordmark.svg"}
+                      width="280"
+                      height="52"
+                      alt="NOTINGEN"
+                      class="mb-6 max-w-full"
+                    />
                     <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">
                       e-any.online Yönetim Paneli
                     </h1>
