@@ -18,7 +18,7 @@ struct Cli {
         long,
         env = "NOTINGEN_URL",
         global = true,
-        default_value = "https://panel.e-any.online"
+        default_value = "https://notingen.com"
     )]
     url: String,
 

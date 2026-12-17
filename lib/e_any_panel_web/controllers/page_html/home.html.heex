@@ -1,35 +1,163 @@
-<Layouts.app flash={@flash}>
-  <div class="min-h-screen bg-gradient-to-br from-base-100 to-base-200">
-    <div class="navbar bg-base-100/80 backdrop-blur border-b border-base-300 px-4 sm:px-6 lg:px-8">
-      <div class="flex-1 flex items-center gap-2">
-        <img src={~p"/images/logo.svg"} width="36" alt="e-any logo" />
-        <span class="text-lg font-bold">e-any.online</span>
-      </div>
-      <div class="flex-none flex items-center gap-3">
-        <a href={~p"/login"} class="btn btn-primary btn-sm">Giriş Yap</a>
-        <Layouts.theme_toggle />
-      </div>
-    </div>
+<link
+  href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&display=swap"
+  rel="stylesheet"
+/>
 
-    <main class="hero min-h-[calc(100vh-4rem)]">
-      <div class="hero-content text-center max-w-xl">
-        <div class="flex flex-col items-center">
-          <img src={~p"/images/logo.svg"} width="72" alt="e-any logo" class="mb-6" />
-          <h1 class="text-4xl sm:text-5xl font-bold tracking-tight">
-            e-any.online
-          </h1>
-          <p class="py-6 text-base-content/70 leading-relaxed max-w-lg">
-            Yönetim paneline giriş.
-          </p>
-          <div class="flex flex-wrap gap-3 justify-center">
-            <a href={~p"/login"} class="btn btn-primary btn-wide">Panele Giriş Yap</a>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <footer class="footer footer-center p-4 text-base-content/50 text-sm border-t border-base-300">
-      <p>© {NaiveDateTime.utc_now().year} e-any.online — Tüm hakları saklıdır.</p>
-    </footer>
+<div class="ntg-landing">
+  <div class="ntg-landing-atmosphere" aria-hidden="true">
+    <div class="ntg-landing-orb ntg-landing-orb-a"></div>
+    <div class="ntg-landing-orb ntg-landing-orb-b"></div>
+    <div class="ntg-landing-grid"></div>
   </div>
-</Layouts.app>
+
+  <header class="ntg-landing-top">
+    <a class="ntg-landing-mark" href="/">NOTINGEN</a>
+    <nav class="ntg-landing-top-actions" aria-label="Üst menü">
+      <a
+        class="ntg-landing-icon"
+        href="https://github.com/ortakuye"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+        title="GitHub"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.48 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.67.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 7.5c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.38-.01 2.49-.01 2.83 0 .26.18.59.69.48A10.03 10.03 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"
+          />
+        </svg>
+      </a>
+      <a class="ntg-landing-ghost" href={~p"/login"}>Giriş</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="ntg-landing-hero" aria-labelledby="brand-title">
+      <p class="ntg-landing-eyebrow">Operasyon merkezi</p>
+      <h1 id="brand-title" class="ntg-landing-brand">NOTINGEN</h1>
+      <p class="ntg-landing-slogan" aria-label="Slogan">NOTINGEN matters</p>
+      <p class="ntg-landing-lede">
+        Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.
+      </p>
+      <div class="ntg-landing-cta">
+        <a class="ntg-landing-primary" href={~p"/login"}>Panele gir</a>
+        <a class="ntg-landing-secondary" href="#downloads">Uygulamayı indir</a>
+      </div>
+    </section>
+
+    <section id="features" class="ntg-landing-section" aria-labelledby="features-title">
+      <div class="ntg-landing-section-head">
+        <h2 id="features-title">Ne var?</h2>
+        <p>Panelde gerçekten çalışan çekirdek alanlar.</p>
+      </div>
+      <ul class="ntg-landing-features">
+        <li>
+          <h3>Notlar</h3>
+          <p>TipTap editör, arama, şablonlar ve mobil kabuk.</p>
+        </li>
+        <li>
+          <h3>Şifreler</h3>
+          <p>Vaultwarden bağlantısı; sırlar AI bağlamına girmez.</p>
+        </li>
+        <li>
+          <h3>Mesajlar</h3>
+          <p>Panel içi sohbet ve okunmamış rozeti (Daha menüsünde).</p>
+        </li>
+        <li>
+          <h3>Dosyalar &amp; Takvim</h3>
+          <p>Markdown/TSV dosya aynası ve takvim görünümü.</p>
+        </li>
+        <li>
+          <h3>Bugün &amp; Onaylar</h3>
+          <p>Günlük iş / ticket satırları ve vault onay akışı.</p>
+        </li>
+        <li>
+          <h3>MCP / AI</h3>
+          <p>ChatGPT ve benzeri istemciler için MCP uç noktası ve Bağla.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="preview" class="ntg-landing-section" aria-labelledby="preview-title">
+      <div class="ntg-landing-section-head">
+        <h2 id="preview-title">Panelden bir bakış</h2>
+        <p>Mobil notlar ekranı — giriş sonrası /admin/notingen.</p>
+      </div>
+      <div class="ntg-landing-preview">
+        <figure class="ntg-landing-phone">
+          <img
+            src={~p"/images/landing/notingen-mobile-home.png"}
+            width="390"
+            height="844"
+            alt="NOTINGEN mobil notlar ekranı"
+            loading="lazy"
+          />
+        </figure>
+        <figure class="ntg-landing-desk">
+          <img
+            src={~p"/images/landing/notingen-desktop-home.png"}
+            width="1280"
+            height="800"
+            alt="NOTINGEN masaüstü panel görünümü"
+            loading="lazy"
+          />
+        </figure>
+      </div>
+    </section>
+
+    <section id="downloads" class="ntg-landing-section" aria-labelledby="downloads-title">
+      <div class="ntg-landing-section-head">
+        <h2 id="downloads-title">Uygulamayı indir</h2>
+        <p>Windows ve Android kabukları. İndirme için giriş gerekir.</p>
+      </div>
+      <div class="ntg-landing-download-row">
+        <a
+          id="home-download-windows"
+          class="ntg-landing-download"
+          href={~p"/admin/notingen/windows"}
+        >
+          <span class="ntg-landing-download-os">Windows</span>
+          <span class="ntg-landing-download-meta">NSIS kurulum · .exe</span>
+        </a>
+        <a id="home-download-android" class="ntg-landing-download" href={~p"/admin/notingen/apk"}>
+          <span class="ntg-landing-download-os">Android</span>
+          <span class="ntg-landing-download-meta">APK · doğrudan kurulum</span>
+        </a>
+        <a
+          id="home-download-page"
+          class="ntg-landing-download ntg-landing-download-quiet"
+          href={~p"/admin/notingen/indir"}
+        >
+          <span class="ntg-landing-download-os">Tüm indirmeler</span>
+          <span class="ntg-landing-download-meta">Kurulum notları ve SHA-256</span>
+        </a>
+      </div>
+      <div class="ntg-landing-cta ntg-landing-cta-inline">
+        <a class="ntg-landing-primary" href={~p"/login"}>Panele gir</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ntg-landing-foot">
+    <div class="ntg-landing-foot-row">
+      <p class="ntg-landing-foot-slogan">NOTINGEN matters</p>
+      <a
+        class="ntg-landing-icon"
+        href="https://github.com/ortakuye"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+        title="GitHub"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12 2C6.48 2 2 6.58 2 12.26c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.48 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.67.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 7.5c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.38-.01 2.49-.01 2.83 0 .26.18.59.69.48A10.03 10.03 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"
+          />
+        </svg>
+      </a>
+    </div>
+    <p class="ntg-landing-foot-meta">Nothing matters? NOTINGEN matters.</p>
+  </footer>
+</div>

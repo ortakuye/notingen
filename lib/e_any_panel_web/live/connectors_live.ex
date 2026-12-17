@@ -22,7 +22,7 @@ defmodule EAnyPanelWeb.ConnectorsLive do
       Application.get_env(:e_any_panel, EAnyPanelWeb.Endpoint)
       |> Keyword.get(:url, [])
       |> then(fn url ->
-        host = Keyword.get(url, :host, "panel.e-any.online")
+        host = Keyword.get(url, :host, "notingen.com")
         scheme = Keyword.get(url, :scheme, "https")
         port = Keyword.get(url, :port)
 

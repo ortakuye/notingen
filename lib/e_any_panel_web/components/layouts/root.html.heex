@@ -10,6 +10,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="NOTINGEN" />
+    <%= if assigns[:page_description] do %>
+      <meta name="description" content={@page_description} />
+      <meta property="og:title" content={assigns[:page_title] || "NOTINGEN"} />
+      <meta property="og:description" content={@page_description} />
+    <% end %>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/images/notingen-180.png" />
     <meta name="csrf-token" content={get_csrf_token()} />

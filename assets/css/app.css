@@ -1552,3 +1552,396 @@ input.ntg-search {
   border-radius: 12px;
   background: var(--color-base-200);
 }
+
+/* NOTINGEN public landing (/) */
+.ntg-landing {
+  --ntg-ink: #07110f;
+  --ntg-foam: #e8f5ef;
+  --ntg-mute: #9bb5aa;
+  --ntg-signal: #c8f542;
+  --ntg-copper: #d4a27f;
+  --ntg-glow: rgba(200, 245, 66, 0.18);
+  position: relative;
+  min-height: 100svh;
+  color: var(--ntg-foam);
+  font-family: "Manrope", sans-serif;
+  background: var(--ntg-ink);
+  overflow-x: hidden;
+}
+
+.ntg-landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ntg-landing-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(212, 162, 127, 0.16), transparent 55%),
+    radial-gradient(900px 600px at 88% 8%, rgba(200, 245, 66, 0.12), transparent 50%),
+    linear-gradient(165deg, #06140f 0%, #0a1a16 42%, #08120f 100%);
+}
+
+.ntg-landing-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.7;
+  animation: ntg-landing-drift 18s ease-in-out infinite alternate;
+}
+
+.ntg-landing-orb-a {
+  width: min(42vw, 520px);
+  height: min(42vw, 520px);
+  left: -8%;
+  top: 18%;
+  background: radial-gradient(circle, rgba(200, 245, 66, 0.35), transparent 70%);
+}
+
+.ntg-landing-orb-b {
+  width: min(36vw, 420px);
+  height: min(36vw, 420px);
+  right: -6%;
+  bottom: 8%;
+  background: radial-gradient(circle, rgba(212, 162, 127, 0.28), transparent 68%);
+  animation-delay: -6s;
+}
+
+.ntg-landing-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(232, 245, 239, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 245, 239, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 75%);
+  opacity: 0.5;
+}
+
+.ntg-landing-top,
+.ntg-landing main,
+.ntg-landing-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.ntg-landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem clamp(1.25rem, 4vw, 3rem);
+}
+
+.ntg-landing-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ntg-landing-mark {
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 0.95rem;
+}
+
+.ntg-landing-ghost {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ntg-mute);
+  border-bottom: 1px solid transparent;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.ntg-landing-ghost:hover,
+.ntg-landing-icon:hover {
+  color: var(--ntg-foam);
+  border-color: var(--ntg-signal);
+}
+
+.ntg-landing-icon {
+  display: inline-flex;
+  color: var(--ntg-mute);
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.ntg-landing-icon:hover {
+  transform: translateY(-1px);
+  color: var(--ntg-signal);
+}
+
+.ntg-landing-hero {
+  min-height: calc(100svh - 4.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem clamp(1.25rem, 5vw, 4rem) 4rem;
+  max-width: 58rem;
+}
+
+.ntg-landing-eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ntg-copper);
+}
+
+.ntg-landing-brand {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.15rem, 9.6vw, 8.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: var(--ntg-signal);
+  text-shadow: 0 0 40px rgba(200, 245, 66, 0.25);
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .ntg-landing-brand {
+    font-size: 2.2rem;
+    letter-spacing: -0.06em;
+  }
+}
+
+.ntg-landing-slogan {
+  margin: 0.85rem 0 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.35rem, 3.5vw, 2rem);
+  letter-spacing: 0.04em;
+  color: var(--ntg-foam);
+}
+
+.ntg-landing-lede {
+  margin: 1.15rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+  line-height: 1.55;
+  color: var(--ntg-mute);
+}
+
+.ntg-landing-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 2.25rem;
+}
+
+.ntg-landing-cta-inline {
+  margin-top: 1.5rem;
+}
+
+.ntg-landing-primary,
+.ntg-landing-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.98rem;
+  transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.ntg-landing-primary {
+  background: var(--ntg-signal);
+  color: #102010;
+  box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.35), 0 18px 40px var(--ntg-glow);
+}
+
+.ntg-landing-primary:hover {
+  transform: translateY(-2px);
+  background: #d7ff5c;
+}
+
+.ntg-landing-secondary {
+  border: 1px solid rgba(232, 245, 239, 0.18);
+  background: rgba(7, 17, 15, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.ntg-landing-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 245, 66, 0.45);
+}
+
+.ntg-landing-section {
+  padding: 1rem clamp(1.25rem, 5vw, 4rem) 4rem;
+  max-width: 68rem;
+}
+
+.ntg-landing-section-head h2 {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.ntg-landing-section-head p {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--ntg-mute);
+  max-width: 36rem;
+}
+
+.ntg-landing-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .ntg-landing-features {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .ntg-landing-features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ntg-landing-features li {
+  padding: 1.1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(232, 245, 239, 0.12);
+  background: rgba(7, 17, 15, 0.4);
+}
+
+.ntg-landing-features h3 {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-size: 1.05rem;
+  color: var(--ntg-signal);
+}
+
+.ntg-landing-features p {
+  margin: 0.45rem 0 0;
+  color: var(--ntg-mute);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.ntg-landing-preview {
+  display: grid;
+  gap: 1.25rem;
+  align-items: end;
+}
+
+@media (min-width: 900px) {
+  .ntg-landing-preview {
+    grid-template-columns: minmax(180px, 280px) 1fr;
+  }
+}
+
+.ntg-landing-phone,
+.ntg-landing-desk {
+  margin: 0;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  border: 1px solid rgba(232, 245, 239, 0.14);
+  background: #0b1613;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.ntg-landing-phone {
+  max-width: 280px;
+  margin-inline: auto;
+}
+
+.ntg-landing-phone img,
+.ntg-landing-desk img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ntg-landing-download-row {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 36rem;
+}
+
+.ntg-landing-download {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(232, 245, 239, 0.14);
+  background: rgba(7, 17, 15, 0.45);
+  transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.ntg-landing-download:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 245, 66, 0.4);
+  background: rgba(12, 28, 24, 0.7);
+}
+
+.ntg-landing-download-quiet {
+  border-style: dashed;
+  opacity: 0.92;
+}
+
+.ntg-landing-download-os {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.ntg-landing-download-meta {
+  font-size: 0.82rem;
+  color: var(--ntg-mute);
+}
+
+.ntg-landing-foot {
+  padding: 0 clamp(1.25rem, 4vw, 3rem) 2rem;
+}
+
+.ntg-landing-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ntg-landing-foot-slogan {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ntg-foam);
+  font-size: 1rem;
+}
+
+.ntg-landing-foot-meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: rgba(155, 181, 170, 0.72);
+}
+
+@keyframes ntg-landing-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntg-landing-orb {
+    animation: none !important;
+  }
+}

@@ -35,7 +35,7 @@ fn api_client(base_url: &str) -> Result<Client, String> {
 fn capture_text(app: &AppHandle, text: &str) -> CaptureOut {
     let state = app.state::<Mutex<AppState>>();
     let base = state.lock().map(|s| s.base_url.clone()).unwrap_or_else(|_| {
-        std::env::var("NOTINGEN_URL").unwrap_or_else(|_| "https://panel.e-any.online".into())
+        std::env::var("NOTINGEN_URL").unwrap_or_else(|_| "https://notingen.com".into())
     });
 
     let text = text.trim();
@@ -130,13 +130,13 @@ fn panel_url(state: State<'_, Mutex<AppState>>) -> String {
     state
         .lock()
         .map(|s| format!("{}/admin/notingen", s.base_url.trim_end_matches('/')))
-        .unwrap_or_else(|_| "https://panel.e-any.online/admin/notingen".into())
+        .unwrap_or_else(|_| "https://notingen.com/admin/notingen".into())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let base_url = std::env::var("NOTINGEN_URL")
-        .unwrap_or_else(|_| "https://panel.e-any.online".into())
+        .unwrap_or_else(|_| "https://notingen.com".into())
         .trim_end_matches('/')
         .to_string();
 

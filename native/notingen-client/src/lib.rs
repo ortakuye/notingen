@@ -13,7 +13,7 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Result<Self> {
         let base_url = std::env::var("NOTINGEN_URL")
-            .unwrap_or_else(|_| "https://panel.e-any.online".into())
+            .unwrap_or_else(|_| "https://notingen.com".into())
             .trim_end_matches('/')
             .to_string();
         let token = std::env::var("NOTINGEN_TOKEN")

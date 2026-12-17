@@ -8,7 +8,7 @@ services:
     environment:
       PHX_SERVER: "true"
       PORT: "4000"
-      PHX_HOST: "panel.e-any.online"
+      PHX_HOST: "notingen.com"
       DATABASE_URL: "${DATABASE_URL}"
       SECRET_KEY_BASE: "${SECRET_KEY_BASE}"
       CLOAK_KEY: "${CLOAK_KEY}"
