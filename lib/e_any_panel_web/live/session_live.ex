@@ -27,9 +27,10 @@ defmodule EAnyPanelWeb.SessionLive do
     ~H"""
     <Layouts.app flash={@flash} hub={true}>
       <div class="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-8">
-        <p class="text-sm font-semibold text-primary">NOTINGEN</p>
-        <h1 class="mt-1 text-2xl font-bold">Giriş</h1>
-        <p class="mt-1 text-sm opacity-70">e-any paneline bağlanın.</p>
+        <p class="text-sm font-semibold tracking-[0.08em] text-primary">NOTINGEN</p>
+        <p class="mt-1 text-base font-semibold">NOTINGEN matters</p>
+        <h1 class="mt-2 text-2xl font-bold">Giriş</h1>
+        <p class="mt-1 text-sm opacity-70">Panele bağlanın.</p>
 
         <%= if @setup_needed? do %>
           <div class="alert alert-warning mt-4">
