@@ -11,7 +11,7 @@ defmodule EAnyPanelWeb.ConnectorsLive do
      socket
      |> assign(
        current_scope: %{user: user},
-       page_title: "Bağla · NOTINGEN",
+       page_title: "Bağla · Uygulamalar",
        items: Connectors.list_for(user.id),
        mcp_url: mcp_url()
      )}
@@ -47,11 +47,11 @@ defmodule EAnyPanelWeb.ConnectorsLive do
       next = if current && current.status in ~w(on linked), do: "off", else: "on"
 
       case Connectors.set_status(user_id, kind, next) do
-        {:ok, _} ->
-          {:noreply, assign(socket, items: Connectors.list_for(user_id))}
-
         {:ok, :core_always_on} ->
           {:noreply, put_flash(socket, :info, "Çekirdek bağlantı her zaman açık")}
+
+        {:ok, _} ->
+          {:noreply, assign(socket, items: Connectors.list_for(user_id))}
 
         _ ->
           {:noreply, put_flash(socket, :error, "Güncellenemedi")}
@@ -66,7 +66,6 @@ defmodule EAnyPanelWeb.ConnectorsLive do
       scope={@current_scope}
       current="connectors"
       title={@page_title}
-      unread={0}
       show_fab={false}
     >
       <section id="connectors-page" class="grid gap-4">
@@ -101,7 +100,7 @@ defmodule EAnyPanelWeb.ConnectorsLive do
           <div>
             <p class="text-xs font-semibold opacity-60">2. Bearer token</p>
             <p class="mt-1 text-sm opacity-80">
-              <.link class="link" navigate={~p"/admin/api-tokens"}>API belirteçleri</.link>
+              <.link class="link" navigate={~p"/admin/api-tokens"}>API anahtarları</.link>
               sayfasında ad: <code>chatgpt</code>, kapsam: <code>vault,cards,write</code>.
               Çıkan <code>eany_…</code>
               değerini bir kez kopyala.

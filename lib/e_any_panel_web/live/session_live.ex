@@ -127,7 +127,7 @@ defmodule EAnyPanelWeb.SessionLive do
          else
            # No 2FA configured: finalize directly.
            socket
-           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> put_flash(:info, "Tekrar hoş geldin")
            |> push_navigate(to: ~p"/session/create?token=#{token}")
          end}
 
@@ -155,7 +155,7 @@ defmodule EAnyPanelWeb.SessionLive do
           # 2FA verified: finalize the session.
           {:noreply,
            socket
-           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> put_flash(:info, "Tekrar hoş geldin")
            |> push_navigate(to: ~p"/session/create?token=#{token}")}
         else
           {:noreply, assign(socket, error: "Invalid TOTP code")}

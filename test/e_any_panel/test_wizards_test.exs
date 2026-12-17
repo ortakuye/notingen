@@ -14,9 +14,9 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.16-notingen-demo"
-    assert length(wizard.steps) >= 6
-    assert Enum.any?(wizard.steps, &(&1.id == "bugun-tarih"))
+    assert wizard.version == "2026.12.16-nav-usability"
+    assert length(wizard.steps) >= 5
+    assert Enum.any?(wizard.steps, &(&1.id == "daha-bolumler"))
     assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.16-notingen-demo"))
   end
 

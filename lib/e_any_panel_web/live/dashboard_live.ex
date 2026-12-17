@@ -6,7 +6,7 @@ defmodule EAnyPanelWeb.DashboardLive do
   alias EAnyPanel.NpmClient
 
   @tabs [
-    dashboard: "Dashboard",
+    dashboard: "Yönetim paneli",
     landing: "Landing",
     proxy_hosts: "Proxy Hosts",
     access_lists: "Access Lists",
@@ -460,12 +460,12 @@ defmodule EAnyPanelWeb.DashboardLive do
             <li>
               <a id="side-prices" href={~p"/admin/notingen?view=prices"}>Fiyat takibi</a>
             </li>
-            <li><a id="side-passwords" href={~p"/admin/passwords"}>Parolalar</a></li>
-            <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API belirteçleri</a></li>
+            <li><a id="side-passwords" href={~p"/admin/passwords"}>Şifreler</a></li>
+            <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API anahtarları</a></li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
                 <a href={~p"/admin/dashboard?tab=dashboard"} class={active(@tab, :dashboard)}>
-                  Dashboard
+                  Yönetim paneli
                 </a>
               </li>
             <% end %>
@@ -558,11 +558,14 @@ defmodule EAnyPanelWeb.DashboardLive do
             <% end %>
           </ul>
 
-          <div class="mt-auto pt-4 border-t border-base-300 text-xs opacity-60">
-            Signed in as {@current_user.email}
-            <.form for={%{}} phx-submit="logout" class="mt-2">
-              <button type="submit" class="btn btn-ghost btn-xs">Log out</button>
-            </.form>
+          <div id="ops-account" class="mt-auto pt-4 border-t border-base-300 text-xs opacity-60">
+            <p>Giriş yapan: {@current_user.email}</p>
+            <div class="mt-2">
+              <EAnyPanelWeb.MobileShell.logout_button
+                id="ops-logout"
+                class="btn btn-ghost btn-xs"
+              />
+            </div>
           </div>
         </aside>
         
@@ -888,7 +891,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                   <p class="text-xs opacity-60 mb-2">
                     Rol: <b>admin</b>
                     tüm sekmeleri görür · <b>manager</b>
-                    Dashboard + Sap · <b>viewer</b>
+                    Yönetim paneli + Sap · <b>viewer</b>
                     sadece atanan sekmeler. "İzinler" butonu ile sekme bazlı yetki verilir.
                   </p>
                   <table class="table table-zebra">
