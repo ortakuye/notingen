@@ -1,0 +1,80 @@
+defmodule EAnyPanel.TenantsTest do
+  use EAnyPanel.DataCase, async: true
+
+  alias EAnyPanel.Accounts
+  alias EAnyPanel.Tenants
+
+  setup do
+    user =
+      Accounts.create_user!(%{
+        email: "tenant-owner@example.com",
+        password: "SuperSecret123!",
+        role: "admin"
+      })
+
+    %{user: user, tenant: Tenants.primary_for_user(user)}
+  end
+
+  test "create_user bootstraps a primary tenant", %{user: user, tenant: tenant} do
+    assert tenant
+    assert tenant.owner_user_id == user.id
+    assert tenant.primary
+    assert tenant.slug =~ ~r/^[a-z0-9-]+$/
+  end
+
+  test "ensure_primary_tenant! is idempotent", %{user: user, tenant: tenant} do
+    assert Tenants.ensure_primary_tenant!(user).id == tenant.id
+  end
+
+  test "resolve_host matches custom domain", %{tenant: tenant} do
+    assert {:ok, updated} =
+             Tenants.update_tenant_domains(tenant, %{
+               name: tenant.name,
+               slug: tenant.slug,
+               custom_domain: "panel.koksan.example"
+             })
+
+    assert Tenants.resolve_host("panel.koksan.example").id == updated.id
+    assert Tenants.resolve_host("https://Panel.Koksan.Example/path").id == updated.id
+  end
+
+  test "resolve_host matches notingen subdomain slug", %{tenant: tenant} do
+    assert {:ok, updated} =
+             Tenants.update_tenant_domains(tenant, %{
+               name: "Köksan",
+               slug: "koksan",
+               custom_domain: nil
+             })
+
+    assert Tenants.resolve_host("koksan.notingen.com").id == updated.id
+    assert Tenants.resolve_host("notingen.com") == nil
+    assert Tenants.resolve_host("panel.e-any.online") == nil
+  end
+
+  test "rejects reserved platform custom domains", %{tenant: tenant} do
+    assert {:error, changeset} =
+             Tenants.update_tenant_domains(tenant, %{
+               name: tenant.name,
+               slug: tenant.slug,
+               custom_domain: "panel.e-any.online"
+             })
+
+    assert %{custom_domain: _} = errors_on(changeset)
+  end
+
+  test "allowed_origin_host? accepts platform, subdomain, and custom", %{tenant: tenant} do
+    assert Tenants.allowed_origin_host?("notingen.com")
+    assert Tenants.allowed_origin_host?("localhost")
+
+    assert {:ok, updated} =
+             Tenants.update_tenant_domains(tenant, %{
+               name: tenant.name,
+               slug: "acme",
+               custom_domain: "notes.acme.test"
+             })
+
+    assert Tenants.allowed_origin_host?("acme.notingen.com")
+    assert Tenants.allowed_origin_host?(updated.custom_domain)
+    refute Tenants.allowed_origin_host?("evil.example")
+  end
+end
