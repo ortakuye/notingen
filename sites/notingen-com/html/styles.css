@@ -169,17 +169,7 @@ main,
   line-height: 0.9;
   letter-spacing: -0.055em;
   max-width: 100%;
-  background: linear-gradient(
-    118deg,
-    #f4f7f2 0%,
-    #d7e0d8 22%,
-    #c8f542 48%,
-    #d4a27f 72%,
-    #e8f5ef 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--signal);
 }
 
 .slogan {
