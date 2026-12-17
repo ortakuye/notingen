@@ -21,73 +21,75 @@
   curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui-theme.js
   We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
   on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
+/* NOTINGEN brand palette (aligned with notingen.com landing)
+   ink #07110f · foam #e8f5ef · mute #9bb5aa · signal #c8f542 · copper #d4a27f */
 @plugin "../vendor/daisyui-theme" {
   name: "dark";
-  default: false;
+  default: true;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(30.33% 0.016 252.42);
-  --color-base-200: oklch(25.26% 0.014 253.1);
-  --color-base-300: oklch(20.15% 0.012 254.09);
-  --color-base-content: oklch(97.807% 0.029 256.847);
-  --color-primary: oklch(58% 0.233 277.117);
-  --color-primary-content: oklch(96% 0.018 272.314);
-  --color-secondary: oklch(58% 0.233 277.117);
-  --color-secondary-content: oklch(96% 0.018 272.314);
-  --color-accent: oklch(60% 0.25 292.717);
-  --color-accent-content: oklch(96% 0.016 293.756);
-  --color-neutral: oklch(37% 0.044 257.287);
-  --color-neutral-content: oklch(98% 0.003 247.858);
-  --color-info: oklch(58% 0.158 241.966);
-  --color-info-content: oklch(97% 0.013 236.62);
-  --color-success: oklch(60% 0.118 184.704);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
+  --color-base-100: #0a1a16;
+  --color-base-200: #07110f;
+  --color-base-300: #122821;
+  --color-base-content: #e8f5ef;
+  --color-primary: #c8f542;
+  --color-primary-content: #102010;
+  --color-secondary: #d4a27f;
+  --color-secondary-content: #1a120c;
+  --color-accent: #9bb5aa;
+  --color-accent-content: #07110f;
+  --color-neutral: #122821;
+  --color-neutral-content: #e8f5ef;
+  --color-info: #7ec8e3;
+  --color-info-content: #07110f;
+  --color-success: #c8f542;
+  --color-success-content: #102010;
+  --color-warning: #d4a27f;
+  --color-warning-content: #1a120c;
+  --color-error: #f07178;
+  --color-error-content: #1a0a0c;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
+  --border: 1px;
+  --depth: 0;
   --noise: 0;
 }
 
 @plugin "../vendor/daisyui-theme" {
   name: "light";
-  default: true;
+  default: false;
   prefersdark: false;
   color-scheme: "light";
-  --color-base-100: oklch(98% 0 0);
-  --color-base-200: oklch(96% 0.001 286.375);
-  --color-base-300: oklch(92% 0.004 286.32);
-  --color-base-content: oklch(21% 0.006 285.885);
-  --color-primary: oklch(70% 0.213 47.604);
-  --color-primary-content: oklch(98% 0.016 73.684);
-  --color-secondary: oklch(55% 0.027 264.364);
-  --color-secondary-content: oklch(98% 0.002 247.839);
-  --color-accent: oklch(0% 0 0);
-  --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(44% 0.017 285.786);
-  --color-neutral-content: oklch(98% 0 0);
-  --color-info: oklch(62% 0.214 259.815);
-  --color-info-content: oklch(97% 0.014 254.604);
-  --color-success: oklch(70% 0.14 182.503);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
+  --color-base-100: #f3faf6;
+  --color-base-200: #e8f5ef;
+  --color-base-300: #d0e4da;
+  --color-base-content: #07110f;
+  --color-primary: #6a8f00;
+  --color-primary-content: #f7ffe6;
+  --color-secondary: #b07d55;
+  --color-secondary-content: #fff8f2;
+  --color-accent: #4d6b60;
+  --color-accent-content: #e8f5ef;
+  --color-neutral: #1c2e28;
+  --color-neutral-content: #e8f5ef;
+  --color-info: #2f7f9c;
+  --color-info-content: #eef9fc;
+  --color-success: #6a8f00;
+  --color-success-content: #f7ffe6;
+  --color-warning: #b07d55;
+  --color-warning-content: #fff8f2;
+  --color-error: #c23b45;
+  --color-error-content: #fff5f5;
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
+  --border: 1px;
+  --depth: 0;
   --noise: 0;
 }
 
@@ -848,18 +850,25 @@ body {
   background: var(--color-base-200);
 }
 
-/* —— NOTINGEN consumer shell (2026) —— */
+/* —— NOTINGEN consumer shell (aligned with landing) —— */
 .notingen-app {
   --ntg-font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
-  --ntg-font-display: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --ntg-font-display: "Syne", "Avenir Next", "Segoe UI", sans-serif;
   --ntg-radius: 14px;
-  --ntg-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  --ntg-accent: oklch(79% 0.1 195);
-  --ntg-accent-strong: oklch(70% 0.11 195);
-  --ntg-surface: oklch(23% 0.018 250);
-  --ntg-ink: oklch(97% 0.008 250);
-  --color-primary: var(--ntg-accent-strong);
-  --color-primary-content: oklch(16% 0.02 250);
+  --ntg-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --ntg-signal: #c8f542;
+  --ntg-copper: #d4a27f;
+  --ntg-mute: #9bb5aa;
+  --ntg-foam: #e8f5ef;
+  --ntg-ink-bg: #07110f;
+  --ntg-accent: #c8f542;
+  --ntg-accent-strong: #c8f542;
+  --ntg-surface: #0a1a16;
+  --ntg-ink: #e8f5ef;
+  --color-primary: #c8f542;
+  --color-primary-content: #102010;
+  --color-secondary: #d4a27f;
+  --color-secondary-content: #1a120c;
   font-family: var(--ntg-font-sans);
   font-feature-settings: "ss01" on, "kern" on;
   -webkit-font-smoothing: antialiased;
@@ -887,9 +896,9 @@ body {
 .notingen-dark {
   color-scheme: dark;
   background:
-    radial-gradient(1100px 520px at 8% -12%, oklch(34% 0.05 195 / 0.38), transparent 58%),
-    radial-gradient(820px 460px at 100% 0%, oklch(26% 0.035 240 / 0.42), transparent 52%),
-    linear-gradient(180deg, oklch(17% 0.02 250), oklch(14.5% 0.018 250));
+    radial-gradient(1200px 700px at 12% -10%, rgba(212, 162, 127, 0.16), transparent 55%),
+    radial-gradient(900px 600px at 88% 8%, rgba(200, 245, 66, 0.12), transparent 50%),
+    linear-gradient(165deg, #06140f 0%, #0a1a16 42%, #08120f 100%);
   color: var(--ntg-ink);
 }
 
@@ -900,6 +909,7 @@ body {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   line-height: 1.2;
+  color: var(--ntg-signal);
 }
 
 .ntg-brand-word {
@@ -907,6 +917,7 @@ body {
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.03em;
+  color: var(--ntg-signal);
 }
 
 .ntg-nav-brand {
@@ -1415,14 +1426,14 @@ input.ntg-search {
 }
 
 .note-editor-prose h1 {
-  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-family: var(--ntg-font-display, "Syne", sans-serif);
   font-size: 1.9rem;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
 
 .note-editor-prose h2 {
-  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-family: var(--ntg-font-display, "Syne", sans-serif);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -1751,15 +1762,18 @@ input.ntg-search {
   transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
+.ntg-landing a.ntg-landing-primary,
 .ntg-landing-primary {
   background: var(--ntg-signal);
   color: #102010;
   box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.35), 0 18px 40px var(--ntg-glow);
 }
 
+.ntg-landing a.ntg-landing-primary:hover,
 .ntg-landing-primary:hover {
   transform: translateY(-2px);
   background: #d7ff5c;
+  color: #102010;
 }
 
 .ntg-landing-secondary {

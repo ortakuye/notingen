@@ -210,15 +210,18 @@ main,
   transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
+a.primary,
 .primary {
   background: var(--signal);
   color: #102010;
   box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.35), 0 18px 40px var(--glow);
 }
 
+a.primary:hover,
 .primary:hover {
   transform: translateY(-2px);
   background: #d7ff5c;
+  color: #102010;
 }
 
 .secondary {
