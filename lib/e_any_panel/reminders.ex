@@ -51,6 +51,26 @@ defmodule EAnyPanel.Reminders do
     |> Repo.insert()
   end
 
+  def update(user_id, id, attrs) do
+    case get(user_id, id) do
+      nil -> {:error, :not_found}
+      reminder -> update_reminder(reminder, attrs)
+    end
+  end
+
+  defp update_reminder(reminder, attrs) do
+    changeset = Reminder.changeset(reminder, normalize(attrs))
+
+    changeset =
+      if Ecto.Changeset.changed?(changeset, :due_at) do
+        Ecto.Changeset.put_change(changeset, :notified_at, nil)
+      else
+        changeset
+      end
+
+    Repo.update(changeset)
+  end
+
   def mark_done(user_id, id, now \\ DateTime.utc_now()) do
     now = DateTime.truncate(now, :second)
     reminder = get!(user_id, id)

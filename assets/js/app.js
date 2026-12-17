@@ -25,6 +25,11 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/e_any_panel"
 import topbar from "../vendor/topbar"
+import NoteEditor from "./hooks/note_editor"
+import LocalMarkdown from "./hooks/local_markdown"
+import DeviceVault from "./hooks/device_vault"
+import ChatThread from "./hooks/chat_thread"
+import QuickSwitcher from "./hooks/quick_switcher"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
@@ -41,7 +46,15 @@ const CopyButton = {
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, CopyButton},
+  hooks: {
+    ...colocatedHooks,
+    CopyButton,
+    NoteEditor,
+    LocalMarkdown,
+    DeviceVault,
+    ChatThread,
+    QuickSwitcher,
+  },
 })
 
 // Show progress bar on live navigation and form submits

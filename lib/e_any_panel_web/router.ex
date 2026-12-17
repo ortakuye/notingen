@@ -21,6 +21,12 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
+  # (and GET uses text/event-stream only). Do not force accepts: ["json"] alone.
+  pipeline :mcp do
+    plug EAnyPanelWeb.ApiTokenAuth
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -35,6 +41,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/p/:slug", PublicNoteController, :show
   end
 
   # Session mutation happens in a controller (websockets cannot write the Plug
@@ -57,25 +64,49 @@ defmodule EAnyPanelWeb.Router do
     end
   end
 
-  # Authenticated routes. Hub stays admin-only inside HubLive.
+  # Authenticated routes. Personal toolkit lives in NOTINGEN (HomeLive).
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_required]
 
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
+    get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/windows", DesktopController, :download_windows
+
+    # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
+    get "/admin", LegacyRedirectController, :admin_home
+    get "/admin/shopping", LegacyRedirectController, :shopping
+    get "/admin/reminders", LegacyRedirectController, :reminders
+    get "/admin/lists", LegacyRedirectController, :lists
+    get "/admin/bookmarks", LegacyRedirectController, :bookmarks
+    get "/admin/documents", LegacyRedirectController, :documents
+    get "/admin/prices", LegacyRedirectController, :prices
+    get "/admin/notingen/alan", LegacyRedirectController, :alan
 
     live_session :require_authenticated_user,
-      on_mount: [{EAnyPanelWeb.UserAuth, :require_authenticated_user}] do
-      live "/admin/notingen", HubLive, :index
-      live "/admin/documents", DocumentsLive, :index
-      live "/admin/bookmarks", BookmarksLive, :index
+      on_mount: [
+        {EAnyPanelWeb.UserAuth, :require_authenticated_user},
+        {EAnyPanelWeb.QuickSwitcherHook, :default}
+      ] do
+      live "/admin/notingen", HomeLive, :index
+      live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/dosyalar", NotesFilesLive, :index
+      live "/admin/notingen/takvim", CalendarLive, :index
+      live "/admin/notingen/isler", ActivitiesLive, :index
+      live "/admin/notingen/indir", ApkDownloadLive, :index
+      live "/admin/notingen/baglantilar", ConnectorsLive, :index
+      live "/admin/notingen/deneme", TestWizardLive, :index
+      live "/admin/notingen/deneme/:version", TestWizardLive, :show
+      live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
+      live "/admin/feed", FeedLive, :index
+      live "/admin/messages", MessagesLive, :index
+      live "/admin/messages/:id", MessagesLive, :show
+      live "/admin/match", MatchLive, :index
+      live "/admin/approvals", ApprovalsLive, :index
+      live "/admin/profile", ProfileLive, :index
       live "/admin/links/save", LinkSaveLive, :index
-      live "/admin/reminders", RemindersLive, :index
-      live "/admin/shopping", ShoppingLive, :index
-      live "/admin/prices", PricesLive, :index
       live "/admin/passwords", PasswordsLive, :index
       live "/admin/api-tokens", ApiTokensLive, :index
-      live "/admin", DashboardLive, :index
       live "/admin/dashboard", DashboardLive, :index
     end
   end
@@ -98,6 +129,24 @@ defmodule EAnyPanelWeb.Router do
 
     get "/prices", ApiController, :index_prices
     post "/prices", ApiController, :create_price
+    get "/prices/:id", ApiController, :show_price
     post "/prices/:id/check", ApiController, :check_price
+
+    post "/broker/http", BrokerController, :http
+  end
+
+  # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.
+  # (Authenticated GET that returned 401 made official SDK treat the transport as closed.)
+  scope "/", EAnyPanelWeb do
+    get "/mcp", MCPController, :sse_not_offered
+    delete "/mcp", MCPController, :delete_session
+  end
+
+  # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
+  scope "/", EAnyPanelWeb do
+    pipe_through :mcp
+
+    post "/mcp", MCPController, :handle
+    get "/mcp/tools", MCPController, :tools
   end
 end

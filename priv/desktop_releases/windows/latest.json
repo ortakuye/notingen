@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "filename": "NOTINGEN_0.1.0_x64-setup.exe",
+  "package_id": "online.eany.notingen.desktop",
+  "sha256": "3d4cc83c1f9155aa23e56d3fca6953357a9b965b6dab3a584ab0c53d778313ce",
+  "bytes": 3107590,
+  "released_at": "2026-12-17",
+  "title": "NOTINGEN Windows",
+  "notes": "Tauri 2 Windows NSIS (panel.e-any.online). WebView2 gerekir."
+}

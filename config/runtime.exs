@@ -58,10 +58,16 @@ if config_env() == :prod do
   config :e_any_panel, EAnyPanelWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     check_origin: [
+      "https://notingen.com",
+      "https://www.notingen.com",
+      "http://notingen.com",
+      "http://www.notingen.com",
       "https://panel.e-any.online",
       "https://e-any.online",
       "http://panel.e-any.online",
       "http://e-any.online",
+      "//notingen.com",
+      "//www.notingen.com",
       "//*.e-any.online"
     ],
     http: [

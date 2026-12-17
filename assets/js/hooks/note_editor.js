@@ -1,0 +1,452 @@
+import {Editor} from "@tiptap/core"
+import StarterKit from "@tiptap/starter-kit"
+import Placeholder from "@tiptap/extension-placeholder"
+import TaskList from "@tiptap/extension-task-list"
+import TaskItem from "@tiptap/extension-task-item"
+import Link from "@tiptap/extension-link"
+import Image from "@tiptap/extension-image"
+import {marked} from "marked"
+import TurndownService from "turndown"
+
+marked.setOptions({gfm: true, breaks: true})
+
+const turndown = new TurndownService({headingStyle: "atx", codeBlockStyle: "fenced"})
+turndown.addRule("taskItem", {
+  filter: (node) => node.nodeName === "LI" && node.getAttribute("data-checked") != null,
+  replacement: (content, node) => {
+    const checked = node.getAttribute("data-checked") === "true"
+    return `- [${checked ? "x" : " "}] ${content.trim()}\n`
+  },
+})
+
+const SLASH_ITEMS = [
+  {key: "h1", label: "Başlık 1", run: (ed) => ed.chain().focus().toggleHeading({level: 1}).run()},
+  {key: "h2", label: "Başlık 2", run: (ed) => ed.chain().focus().toggleHeading({level: 2}).run()},
+  {key: "todo", label: "Yapılacak", run: (ed) => ed.chain().focus().toggleTaskList().run()},
+  {key: "bullet", label: "Madde listesi", run: (ed) => ed.chain().focus().toggleBulletList().run()},
+  {key: "number", label: "Numaralı liste", run: (ed) => ed.chain().focus().toggleOrderedList().run()},
+  {key: "quote", label: "Alıntı", run: (ed) => ed.chain().focus().toggleBlockquote().run()},
+  {key: "code", label: "Kod", run: (ed) => ed.chain().focus().toggleCodeBlock().run()},
+  {key: "hr", label: "Ayırıcı", run: (ed) => ed.chain().focus().setHorizontalRule().run()},
+  {
+    key: "link",
+    label: "Bağlantı",
+    run: (ed) => {
+      const url = window.prompt("Bağlantı (https://)")
+      if (url) ed.chain().focus().extendMarkRange("link").setLink({href: url}).run()
+    },
+  },
+  {
+    key: "image",
+    label: "Görsel URL",
+    run: (ed) => {
+      const url = window.prompt("Görsel adresi (https://)")
+      if (url) ed.chain().focus().setImage({src: url}).run()
+    },
+  },
+]
+
+function markdownToHtml(md) {
+  const source = (md || "").trim()
+  if (!source) return "<p></p>"
+  return marked.parse(source)
+}
+
+function htmlToMarkdown(html) {
+  return turndown.turndown(html || "").trim()
+}
+
+const NoteEditor = {
+  mounted() {
+    this.saving = false
+    this.slashOpen = false
+    this.slashFilter = ""
+    this.slashIndex = 0
+    this.mode = "visual"
+    this.draftKey = `notingen-draft:${this.el.id}`
+
+    this.wrap = this.el.parentElement
+    this.menu = this.wrap.querySelector("[data-slash-menu]")
+    this.toolbar = this.wrap.querySelector("[data-editor-toolbar]")
+    this.modes = this.wrap.querySelector("[data-editor-modes]")
+    this.source = this.wrap.querySelector("[data-editor-source]")
+    this.statusEl =
+      document.querySelector("[data-editor-status]") ||
+      this.wrap.querySelector("[data-editor-status]")
+
+    let initial = this.el.dataset.markdown || ""
+    try {
+      const draft = localStorage.getItem(this.draftKey)
+      if (draft && draft.trim() && draft.trim() !== initial.trim()) {
+        initial = draft
+        if (this.statusEl) {
+          this.statusEl.dataset.state = "draft"
+          this.statusEl.textContent = ""
+        }
+      }
+    } catch (_err) {
+      /* private mode */
+    }
+
+    if (this.source) this.source.value = initial
+
+    this.editor = new Editor({
+      element: this.el,
+      extensions: [
+        StarterKit.configure({heading: {levels: [1, 2, 3]}}),
+        Placeholder.configure({placeholder: "Yazmaya başlayın. / ile komut açın."}),
+        TaskList,
+        TaskItem.configure({nested: true}),
+        Link.configure({openOnClick: false, autolink: true}),
+        Image,
+      ],
+      content: markdownToHtml(initial),
+      editorProps: {
+        attributes: {
+          class: "note-editor-prose",
+          "data-testid": "note-editor-surface",
+          role: "textbox",
+          "aria-label": "Not gövdesi",
+          "aria-multiline": "true",
+          enterkeyhint: "enter",
+        },
+        handleKeyDown: (_view, event) => this.onKeyDown(event),
+      },
+      onUpdate: ({editor}) => {
+        if (this.mode !== "visual") return
+        this.scheduleSaveMarkdown(htmlToMarkdown(editor.getHTML()))
+        this.maybeOpenSlash(editor)
+      },
+      onSelectionUpdate: () => this.syncToolbar(),
+    })
+
+    this.bindToolbar()
+    this.bindModes()
+    this.bindSource()
+    this.bindPasteImage()
+    this.syncToolbar()
+    this.applyModeUi()
+
+    this.handleEvent("note-editor:set", ({markdown}) => {
+      const next = markdown || ""
+      if (this.mode === "source" && this.source) {
+        if (this.source.value.trim() === next.trim()) return
+        this.source.value = next
+        return
+      }
+      if (!this.editor) return
+      const current = htmlToMarkdown(this.editor.getHTML())
+      if (next.trim() === current.trim()) return
+      this.editor.commands.setContent(markdownToHtml(next), false)
+      if (this.source) this.source.value = next
+    })
+
+    this.handleEvent("note-editor:saved", () => {
+      try {
+        localStorage.removeItem(this.draftKey)
+      } catch (_err) {
+        /* ignore */
+      }
+      if (this.statusEl) {
+        this.statusEl.dataset.state = "saved"
+        this.statusEl.textContent = ""
+      }
+    })
+
+    // Don't close slash on every host click — only when tapping outside menu.
+    this._outside = (e) => {
+      if (!this.slashOpen) return
+      if (this.menu && this.menu.contains(e.target)) return
+      if (this.el.contains(e.target)) return
+      this.hideSlash()
+    }
+    document.addEventListener("pointerdown", this._outside)
+  },
+
+  destroyed() {
+    if (this.timer) clearTimeout(this.timer)
+    document.removeEventListener("pointerdown", this._outside)
+    this.editor?.destroy()
+  },
+
+  bindModes() {
+    if (!this.modes) return
+    this.modes.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        this.setMode(btn.dataset.mode)
+      })
+    })
+  },
+
+  bindSource() {
+    if (!this.source) return
+    this.source.addEventListener("input", () => {
+      if (this.mode !== "source") return
+      this.scheduleSaveMarkdown(this.source.value || "")
+    })
+  },
+
+  setMode(mode) {
+    if (mode !== "visual" && mode !== "source" && mode !== "preview") return
+    if (mode === this.mode) return
+
+    const md = this.currentMarkdown()
+
+    if (mode === "source") {
+      if (this.source) {
+        this.source.value = md
+        this.source.focus()
+      }
+      this.hideSlash()
+      this.mode = "source"
+      this.applyModeUi()
+      return
+    }
+
+    if (mode === "preview") {
+      this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
+      if (this.preview) this.preview.innerHTML = markdownToHtml(md)
+      this.hideSlash()
+      this.mode = "preview"
+      this.applyModeUi()
+      return
+    }
+
+    if (this.editor) {
+      this.editor.commands.setContent(markdownToHtml(md), false)
+      this.editor.commands.focus("end")
+    }
+    this.mode = "visual"
+    this.applyModeUi()
+    this.scheduleSaveMarkdown(md)
+  },
+
+  applyModeUi() {
+    if (this.wrap) this.wrap.dataset.mode = this.mode
+    this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
+    if (this.modes) {
+      this.modes.querySelectorAll("[data-mode]").forEach((btn) => {
+        const on = btn.dataset.mode === this.mode
+        btn.classList.toggle("is-active", on)
+        btn.setAttribute("aria-selected", on ? "true" : "false")
+      })
+    }
+    if (this.toolbar) this.toolbar.hidden = this.mode !== "visual"
+    if (this.el) this.el.hidden = this.mode !== "visual"
+    if (this.source) this.source.hidden = this.mode !== "source"
+    if (this.preview) this.preview.hidden = this.mode !== "preview"
+  },
+
+  bindToolbar() {
+    if (!this.toolbar) return
+    this.toolbar.querySelectorAll("[data-cmd]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        if (!this.editor) return
+        const cmd = btn.dataset.cmd
+        const ed = this.editor.chain().focus()
+        switch (cmd) {
+          case "h1":
+            ed.toggleHeading({level: 1}).run()
+            break
+          case "h2":
+            ed.toggleHeading({level: 2}).run()
+            break
+          case "bold":
+            ed.toggleBold().run()
+            break
+          case "italic":
+            ed.toggleItalic().run()
+            break
+          case "bullet":
+            ed.toggleBulletList().run()
+            break
+          case "todo":
+            ed.toggleTaskList().run()
+            break
+          case "link": {
+            const url = window.prompt("Bağlantı (https://)")
+            if (url) ed.extendMarkRange("link").setLink({href: url}).run()
+            break
+          }
+          case "slash":
+            this.editor.commands.insertContent("/")
+            this.maybeOpenSlash(this.editor)
+            break
+          default:
+            break
+        }
+        this.syncToolbar()
+      })
+    })
+  },
+
+  syncToolbar() {
+    if (!this.toolbar || !this.editor) return
+    const ed = this.editor
+    this.toolbar.querySelectorAll("[data-cmd]").forEach((btn) => {
+      const cmd = btn.dataset.cmd
+      let on = false
+      if (cmd === "h1") on = ed.isActive("heading", {level: 1})
+      if (cmd === "h2") on = ed.isActive("heading", {level: 2})
+      if (cmd === "bold") on = ed.isActive("bold")
+      if (cmd === "italic") on = ed.isActive("italic")
+      if (cmd === "bullet") on = ed.isActive("bulletList")
+      if (cmd === "todo") on = ed.isActive("taskList")
+      if (cmd === "link") on = ed.isActive("link")
+      btn.classList.toggle("is-active", on)
+    })
+  },
+
+  currentMarkdown() {
+    if (this.mode === "source" && this.source) return this.source.value || ""
+    if (this.editor) return htmlToMarkdown(this.editor.getHTML())
+    return this.el.dataset.markdown || ""
+  },
+
+  scheduleSaveMarkdown(markdown) {
+    if (this.statusEl) {
+      this.statusEl.dataset.state = "saving"
+      this.statusEl.textContent = ""
+    }
+    try {
+      localStorage.setItem(this.draftKey, markdown)
+    } catch (_err) {
+      /* quota / private */
+    }
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.saveMarkdown(markdown), 550)
+  },
+
+  saveMarkdown(markdown) {
+    const title = this.el.dataset.title || ""
+    try {
+      localStorage.setItem(this.draftKey, markdown)
+    } catch (_err) {
+      /* ignore */
+    }
+    const hidden = document.getElementById("md-note-body-hidden")
+    if (hidden) hidden.value = markdown
+    this.pushEvent("autosave_note", {body: markdown, title})
+  },
+
+  bindPasteImage() {
+    this.el.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items
+      if (!items || !this.editor) return
+      for (const item of items) {
+        if (!item.type.startsWith("image/")) continue
+        e.preventDefault()
+        const file = item.getAsFile()
+        if (!file) return
+        const reader = new FileReader()
+        reader.onload = () => {
+          this.editor.chain().focus().setImage({src: reader.result}).run()
+        }
+        reader.readAsDataURL(file)
+        return
+      }
+    })
+  },
+
+  maybeOpenSlash(editor) {
+    const {state} = editor
+    const {from} = state.selection
+    const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
+    const match = textBefore.match(/(?:^|\s)\/([^\s]*)$/)
+    if (!match) {
+      this.hideSlash()
+      return
+    }
+    this.slashFilter = match[1].toLowerCase()
+    this.slashIndex = 0
+    this.showSlash()
+  },
+
+  filteredSlash() {
+    return SLASH_ITEMS.filter(
+      (item) =>
+        item.label.toLowerCase().includes(this.slashFilter) || item.key.includes(this.slashFilter),
+    )
+  },
+
+  showSlash() {
+    if (!this.menu) return
+    const items = this.filteredSlash()
+    if (!items.length) {
+      this.hideSlash()
+      return
+    }
+    this.slashOpen = true
+    this.menu.hidden = false
+    this.menu.setAttribute("role", "listbox")
+    this.menu.innerHTML = items
+      .map(
+        (item, idx) =>
+          `<button type="button" role="option" class="slash-item ${idx === this.slashIndex ? "is-active" : ""}" data-slash="${item.key}">${item.label}</button>`,
+      )
+      .join("")
+    this.menu.querySelectorAll("[data-slash]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        this.runSlash(btn.dataset.slash)
+      })
+    })
+    // Keep selected item visible on mobile sheet.
+    const active = this.menu.querySelector(".slash-item.is-active")
+    if (active) active.scrollIntoView({block: "nearest"})
+  },
+
+  hideSlash() {
+    this.slashOpen = false
+    if (this.menu) this.menu.hidden = true
+  },
+
+  runSlash(key) {
+    const item = SLASH_ITEMS.find((x) => x.key === key)
+    if (!item || !this.editor) return
+    const {state} = this.editor
+    const {from} = state.selection
+    const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
+    const match = textBefore.match(/(?:^|\s)(\/[^\s]*)$/)
+    if (match) {
+      const deleteFrom = from - match[1].length
+      this.editor.chain().focus().deleteRange({from: deleteFrom, to: from}).run()
+    }
+    item.run(this.editor)
+    this.hideSlash()
+    this.syncToolbar()
+  },
+
+  onKeyDown(event) {
+    if (!this.slashOpen) return false
+    const items = this.filteredSlash()
+    if (event.key === "Escape") {
+      this.hideSlash()
+      return true
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      this.slashIndex = (this.slashIndex + 1) % items.length
+      this.showSlash()
+      return true
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault()
+      this.slashIndex = (this.slashIndex - 1 + items.length) % items.length
+      this.showSlash()
+      return true
+    }
+    if (event.key === "Enter") {
+      event.preventDefault()
+      const item = items[this.slashIndex]
+      if (item) this.runSlash(item.key)
+      return true
+    }
+    return false
+  },
+}
+
+export default NoteEditor

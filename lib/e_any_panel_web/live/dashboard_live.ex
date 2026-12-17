@@ -6,7 +6,7 @@ defmodule EAnyPanelWeb.DashboardLive do
   alias EAnyPanel.NpmClient
 
   @tabs [
-    dashboard: "Dashboard",
+    dashboard: "Yönetim paneli",
     landing: "Landing",
     proxy_hosts: "Proxy Hosts",
     access_lists: "Access Lists",
@@ -76,7 +76,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       {:noreply,
        socket
        |> put_flash(:error, "Bu sekmeye erişim yetkiniz yok.")
-       |> push_patch(to: ~p"/admin?tab=dashboard")}
+       |> push_patch(to: ~p"/admin/dashboard?tab=dashboard")}
     end
   rescue
     _ -> {:noreply, assign(socket, :tab, :dashboard)}
@@ -108,7 +108,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     tab_atom = String.to_existing_atom(tab)
 
     if tab_atom in socket.assigns.visible_tabs do
-      {:noreply, push_patch(socket, to: ~p"/admin?tab=#{tab}")}
+      {:noreply, push_patch(socket, to: ~p"/admin/dashboard?tab=#{tab}")}
     else
       {:noreply, put_flash(socket, :error, "Bu sekmeye erişim yetkiniz yok.")}
     end
@@ -412,21 +412,21 @@ defmodule EAnyPanelWeb.DashboardLive do
       <div class="min-h-screen bg-base-200 flex">
         <!-- Mobile overlay -->
         <%= if @sidebar_open do %>
-          <div class="fixed inset-0 bg-black/40 z-40 lg:hidden" phx-click="toggle_sidebar"></div>
+          <div class="fixed inset-0 bg-black/40 z-40 md:hidden" phx-click="toggle_sidebar"></div>
         <% end %>
         
     <!-- Sidebar -->
         <aside class={
           "w-64 bg-base-100 min-h-screen p-4 flex flex-col border-r border-base-300 z-50 " <>
-            "fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 " <>
-            (if @sidebar_open, do: "translate-x-0", else: "-translate-x-full")
+            "max-md:fixed max-md:inset-y-0 max-md:left-0 transform transition-transform duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 md:overflow-y-auto " <>
+            (if @sidebar_open, do: "translate-x-0", else: "max-md:-translate-x-full")
         }>
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
               <img src={~p"/images/logo.svg"} width="32" alt="e-any" />
               <span class="font-bold text-lg">e-any panel</span>
             </div>
-            <button class="btn btn-ghost btn-sm lg:hidden" phx-click="toggle_sidebar">✕</button>
+            <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">✕</button>
           </div>
 
           <ul class="menu menu-sm gap-1 flex-1">
@@ -443,44 +443,58 @@ defmodule EAnyPanelWeb.DashboardLive do
                 Bitwarden kasa
               </a>
             </li>
-            <li class="menu-title mt-2">Araç kutusu</li>
-            <li><a id="side-documents" href={~p"/admin/documents"}>Dosyalar</a></li>
-            <li><a id="side-bookmarks" href={~p"/admin/bookmarks"}>Yer imleri</a></li>
+            <li class="menu-title mt-2">NOTINGEN</li>
+            <li>
+              <a id="side-documents" href={~p"/admin/notingen"}>Notlar / dosya içe aktar</a>
+            </li>
+            <li>
+              <a id="side-bookmarks" href={~p"/admin/notingen?view=links"}>Bağlantılar</a>
+            </li>
             <li><a id="side-link-save" href={~p"/admin/links/save"}>Bağlantı kaydet</a></li>
-            <li><a id="side-reminders" href={~p"/admin/reminders"}>Anımsatıcılar</a></li>
-            <li><a id="side-shopping" href={~p"/admin/shopping"}>Alışveriş</a></li>
-            <li><a id="side-prices" href={~p"/admin/prices"}>Fiyat takibi</a></li>
-            <li><a id="side-passwords" href={~p"/admin/passwords"}>Parolalar</a></li>
-            <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API belirteçleri</a></li>
+            <li>
+              <a id="side-reminders" href={~p"/admin/notingen?view=todos"}>Yapılacaklar</a>
+            </li>
+            <li>
+              <a id="side-shopping" href={~p"/admin/notingen?view=shopping"}>Alışveriş</a>
+            </li>
+            <li>
+              <a id="side-prices" href={~p"/admin/notingen?view=prices"}>Fiyat takibi</a>
+            </li>
+            <li><a id="side-passwords" href={~p"/admin/passwords"}>Şifreler</a></li>
+            <li><a id="side-api-tokens" href={~p"/admin/api-tokens"}>API anahtarları</a></li>
             <%= if :dashboard in @visible_tabs do %>
               <li>
-                <a href={~p"/admin?tab=dashboard"} class={active(@tab, :dashboard)}>Dashboard</a>
+                <a href={~p"/admin/dashboard?tab=dashboard"} class={active(@tab, :dashboard)}>
+                  Yönetim paneli
+                </a>
               </li>
             <% end %>
 
             <%= if :landing in @visible_tabs do %>
-              <li><a href={~p"/admin?tab=landing"} class={active(@tab, :landing)}>Landing</a></li>
+              <li>
+                <a href={~p"/admin/dashboard?tab=landing"} class={active(@tab, :landing)}>Landing</a>
+              </li>
             <% end %>
 
             <%= if :proxy_hosts in @visible_tabs or :access_lists in @visible_tabs or :certificates in @visible_tabs do %>
               <li class="menu-title mt-2">Hosts</li>
               <%= if :proxy_hosts in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
+                  <a href={~p"/admin/dashboard?tab=proxy_hosts"} class={active(@tab, :proxy_hosts)}>
                     ↳ Proxy Hosts
                   </a>
                 </li>
               <% end %>
               <%= if :access_lists in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=access_lists"} class={active(@tab, :access_lists)}>
+                  <a href={~p"/admin/dashboard?tab=access_lists"} class={active(@tab, :access_lists)}>
                     ↳ Access Lists
                   </a>
                 </li>
               <% end %>
               <%= if :certificates in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=certificates"} class={active(@tab, :certificates)}>
+                  <a href={~p"/admin/dashboard?tab=certificates"} class={active(@tab, :certificates)}>
                     ↳ Certificates
                   </a>
                 </li>
@@ -490,7 +504,7 @@ defmodule EAnyPanelWeb.DashboardLive do
             <%= if :activity in @visible_tabs do %>
               <li class="menu-title mt-2">Sap</li>
               <li>
-                <a href={~p"/admin?tab=activity"} class={active(@tab, :activity)}>
+                <a href={~p"/admin/dashboard?tab=activity"} class={active(@tab, :activity)}>
                   Aktivite
                 </a>
               </li>
@@ -499,42 +513,59 @@ defmodule EAnyPanelWeb.DashboardLive do
             <%= if :users in @visible_tabs or :bookmarks in @visible_tabs or :notes in @visible_tabs or :tools in @visible_tabs or :secrets in @visible_tabs or :audit_logs in @visible_tabs or :settings in @visible_tabs do %>
               <li class="menu-title mt-2">Kişisel</li>
               <%= if :users in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=users"} class={active(@tab, :users)}>👥 Users</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=users"} class={active(@tab, :users)}>👥 Users</a>
+                </li>
               <% end %>
               <%= if :bookmarks in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=bookmarks"} class={active(@tab, :bookmarks)}>📑 Bookmarks</a>
+                  <a href={~p"/admin/dashboard?tab=bookmarks"} class={active(@tab, :bookmarks)}>
+                    📑 Bookmarks
+                  </a>
                 </li>
               <% end %>
               <%= if :notes in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=notes"} class={active(@tab, :notes)}>📝 Notlar</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=notes"} class={active(@tab, :notes)}>📝 Notlar</a>
+                </li>
               <% end %>
               <%= if :tools in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=tools"} class={active(@tab, :tools)}>🧰 Araçlar</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=tools"} class={active(@tab, :tools)}>🧰 Araçlar</a>
+                </li>
               <% end %>
               <%= if :secrets in @visible_tabs do %>
-                <li><a href={~p"/admin?tab=secrets"} class={active(@tab, :secrets)}>🔐 Secrets</a></li>
+                <li>
+                  <a href={~p"/admin/dashboard?tab=secrets"} class={active(@tab, :secrets)}>
+                    🔐 Secrets
+                  </a>
+                </li>
               <% end %>
               <%= if :audit_logs in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=audit_logs"} class={active(@tab, :audit_logs)}>
+                  <a href={~p"/admin/dashboard?tab=audit_logs"} class={active(@tab, :audit_logs)}>
                     📋 Audit Logs
                   </a>
                 </li>
               <% end %>
               <%= if :settings in @visible_tabs do %>
                 <li>
-                  <a href={~p"/admin?tab=settings"} class={active(@tab, :settings)}>⚙️ Settings</a>
+                  <a href={~p"/admin/dashboard?tab=settings"} class={active(@tab, :settings)}>
+                    ⚙️ Settings
+                  </a>
                 </li>
               <% end %>
             <% end %>
           </ul>
 
-          <div class="mt-auto pt-4 border-t border-base-300 text-xs opacity-60">
-            Signed in as {@current_user.email}
-            <.form for={%{}} phx-submit="logout" class="mt-2">
-              <button type="submit" class="btn btn-ghost btn-xs">Log out</button>
-            </.form>
+          <div id="ops-account" class="mt-auto pt-4 border-t border-base-300 text-xs opacity-60">
+            <p>Giriş yapan: {@current_user.email}</p>
+            <div class="mt-2">
+              <EAnyPanelWeb.MobileShell.logout_button
+                id="ops-logout"
+                class="btn btn-ghost btn-xs"
+              />
+            </div>
           </div>
         </aside>
         
@@ -542,7 +573,7 @@ defmodule EAnyPanelWeb.DashboardLive do
         <main class="flex-1 p-4 sm:p-6 overflow-x-auto">
           <div class="flex justify-between items-center mb-4 gap-2">
             <div class="flex items-center gap-2">
-              <button class="btn btn-ghost btn-sm lg:hidden" phx-click="toggle_sidebar">☰</button>
+              <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">☰</button>
               <h1 class="text-xl sm:text-2xl font-semibold">{@tabs[@tab]}</h1>
             </div>
             <div class="flex items-center gap-2 min-w-0">
@@ -626,7 +657,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                       ile tasarlandı.
                     </p>
                     <div class="flex flex-wrap gap-3 justify-center">
-                      <a href={~p"/admin?tab=dashboard"} class="btn btn-primary btn-wide">
+                      <a href={~p"/admin/dashboard?tab=dashboard"} class="btn btn-primary btn-wide">
                         Panele Git
                       </a>
                     </div>
@@ -860,7 +891,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                   <p class="text-xs opacity-60 mb-2">
                     Rol: <b>admin</b>
                     tüm sekmeleri görür · <b>manager</b>
-                    Dashboard + Sap · <b>viewer</b>
+                    Yönetim paneli + Sap · <b>viewer</b>
                     sadece atanan sekmeler. "İzinler" butonu ile sekme bazlı yetki verilir.
                   </p>
                   <table class="table table-zebra">

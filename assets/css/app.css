@@ -107,10 +107,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
   padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .hub-source {
@@ -154,6 +158,11 @@ body {
   border-radius: 1rem 1rem 0 0;
   padding: 1rem;
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+#desktop-nav {
+  position: sticky;
+  top: 0;
 }
 
 #notingen {
@@ -259,5 +268,1680 @@ body {
   #new-entry,
   #export-entries {
     display: none;
+  }
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.mobile-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.15rem;
+  padding: 0.45rem 0.35rem calc(0.45rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklab, var(--color-base-100) 94%, transparent);
+  border-top: 1px solid var(--color-base-300);
+  backdrop-filter: blur(10px);
+}
+
+/* Unlayered display:grid above beats Tailwind's layered md:hidden. */
+@media (min-width: 768px) {
+  .mobile-tabbar {
+    display: none;
+  }
+}
+
+.notingen-app .mobile-tabbar {
+  background: color-mix(in oklab, oklch(16% 0.02 250) 88%, transparent);
+  border-top-color: color-mix(in oklab, white 8%, transparent);
+  color: oklch(93% 0.01 250);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.notingen-app .mobile-tab {
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    transform 160ms ease;
+}
+
+.notingen-app .mobile-tab.is-active,
+.notingen-app .more-tab summary.is-active {
+  color: var(--ntg-accent);
+  background: color-mix(in oklab, var(--ntg-accent) 14%, transparent);
+}
+
+.notingen-app .mobile-tab:active {
+  transform: scale(0.96);
+}
+
+.mobile-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  border-radius: 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-tab.is-active,
+.more-tab summary.is-active {
+  color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  font-weight: 600;
+}
+
+.more-tab {
+  position: relative;
+}
+
+.more-tab summary {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.more-tab summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  border: 0;
+  padding: 0;
+  background: color-mix(in oklab, black 55%, transparent);
+}
+
+.more-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 100%;
+  max-height: min(82vh, 40rem);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.35rem 0.85rem calc(0.85rem + env(safe-area-inset-bottom));
+  border: 1px solid color-mix(in oklab, white 12%, transparent);
+  border-bottom: 0;
+  border-radius: 1.15rem 1.15rem 0 0;
+  background: oklch(18% 0.02 250);
+  color: oklch(95% 0.01 250);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.5);
+}
+
+.more-sheet-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 0.15rem;
+  background: oklch(18% 0.02 250);
+}
+
+.more-sheet-grab {
+  width: 2.5rem;
+  height: 0.28rem;
+  margin-left: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 28%, transparent);
+}
+
+.more-sheet-close {
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 8%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.more-sheet-section {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.more-sheet-heading {
+  margin: 0.35rem 0 0.1rem;
+  padding: 0 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: oklch(79% 0.1 195);
+}
+
+.more-sheet-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  cursor: pointer;
+}
+
+.more-sheet-link:hover,
+.more-sheet-link:active,
+.more-sheet-link.is-active {
+  background: color-mix(in oklab, white 8%, transparent);
+}
+
+.more-row-badge {
+  min-width: 1.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tab-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.55rem;
+  min-width: 1.1rem;
+  padding: 0.05rem 0.25rem;
+  border-radius: 999px;
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.mobile-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5.1rem + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: 3.5rem;
+  height: 3.5rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+@media (min-width: 768px) {
+  .mobile-fab {
+    display: none;
+  }
+}
+
+.note-editor-wrap {
+  min-height: 55vh;
+  border: 1px solid color-mix(in oklab, var(--color-base-300) 80%, transparent);
+  border-radius: 1rem;
+  background: transparent;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.note-editor-modes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.45rem 0.55rem 0;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+}
+
+.note-editor-modes .mode-btn {
+  min-height: 2.5rem;
+  min-width: 4.5rem;
+  padding: 0 0.85rem;
+  border-radius: 0.65rem 0.65rem 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.note-editor-modes .mode-btn.is-active {
+  opacity: 1;
+  background: color-mix(in oklab, var(--color-base-200) 70%, transparent);
+  border-color: var(--color-base-300);
+}
+
+.note-editor-wrap[data-mode="source"] .note-editor-modes {
+  border-bottom-color: var(--color-base-300);
+}
+
+.note-editor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--color-base-300);
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  backdrop-filter: blur(8px);
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.note-editor-source {
+  display: block;
+  width: 100%;
+  min-height: 55vh;
+  padding: 1rem 1rem 6rem;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.note-editor-source[hidden] {
+  display: none !important;
+}
+
+.note-editor-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.note-editor-toolbar .toolbar-btn {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: 0.65rem;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.note-editor-toolbar .toolbar-btn.is-active,
+.note-editor-toolbar .toolbar-btn:active {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.note-editor-host,
+.note-editor-host .ProseMirror {
+  min-height: 55vh;
+  padding: 1rem 1rem 6rem;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.note-editor-prose h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0.6rem 0;
+}
+
+.note-editor-prose h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+
+.note-editor-prose p,
+.note-editor-prose ul,
+.note-editor-prose ol,
+.note-editor-prose blockquote,
+.note-editor-prose pre {
+  margin: 0.55rem 0;
+}
+
+.note-editor-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.note-editor-prose ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.note-editor-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.note-editor-prose ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.note-editor-prose blockquote {
+  border-left: 3px solid var(--color-base-300);
+  padding-left: 0.75rem;
+  opacity: 0.9;
+}
+
+.note-editor-prose pre {
+  background: var(--color-base-200);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+}
+
+.note-editor-prose img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+}
+
+.note-editor-prose p.is-editor-empty:first-child::before {
+  color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.slash-menu {
+  position: absolute;
+  left: 1rem;
+  top: 4.5rem;
+  z-index: 30;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 13rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.75rem;
+  background: var(--color-base-100);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+@media (max-width: 767px) {
+  .slash-menu {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    top: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    max-height: 42dvh;
+    min-width: 0;
+  }
+
+  .note-editor-host,
+  .note-editor-host .ProseMirror {
+    min-height: 50dvh;
+  }
+}
+
+.slash-item {
+  text-align: left;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 0;
+  background: transparent;
+}
+
+.slash-item.is-active,
+.slash-item:hover {
+  background: var(--color-base-200);
+}
+
+.chat-thread {
+  min-height: calc(100dvh - 9rem);
+  max-height: calc(100dvh - 7.5rem);
+}
+
+.chat-messages {
+  min-height: 50vh;
+  max-height: calc(100dvh - 14rem);
+  padding: 0.5rem 0.25rem;
+  overscroll-behavior: contain;
+}
+
+.chat-bubble-row {
+  display: flex;
+}
+
+.chat-bubble-row.is-mine {
+  justify-content: flex-end;
+}
+
+.chat-bubble {
+  max-width: min(85%, 28rem);
+  border-radius: 1.1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--color-base-200);
+}
+
+.chat-bubble-row.is-mine .chat-bubble {
+  background: color-mix(in oklab, var(--color-primary) 22%, var(--color-base-100));
+}
+
+.chat-bubble-row.is-pending {
+  opacity: 0.7;
+}
+
+.chat-receipt {
+  letter-spacing: -0.08em;
+  font-weight: 600;
+}
+
+.chat-bubble-row[data-receipt="seen"] .chat-receipt {
+  color: color-mix(in oklab, var(--color-primary) 70%, var(--color-base-content));
+}
+
+.chat-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  backdrop-filter: blur(6px);
+  padding-top: 0.15rem;
+}
+
+.chat-composer {
+  position: sticky;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-base-100);
+}
+
+@media (min-width: 768px) {
+  .chat-composer {
+    bottom: 0;
+  }
+}
+
+.conversation-row {
+  width: 100%;
+}
+
+.quick-switcher[hidden] {
+  display: none !important;
+}
+
+.quick-switcher {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: start center;
+  padding: 12vh 0.75rem 1rem;
+  background: color-mix(in oklab, black 55%, transparent);
+}
+
+.quick-switcher-panel {
+  width: min(32rem, calc(100vw - 1.5rem));
+  border-radius: 1rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 1rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.quick-switcher-results {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.25rem;
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+}
+
+.switcher-item {
+  display: block;
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.65rem;
+  text-decoration: none;
+}
+
+.switcher-item:hover,
+.switcher-item:focus {
+  background: var(--color-base-200);
+}
+
+/* —— NOTINGEN consumer shell (2026) —— */
+.notingen-app {
+  --ntg-font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --ntg-font-display: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --ntg-radius: 14px;
+  --ntg-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --ntg-accent: oklch(79% 0.1 195);
+  --ntg-accent-strong: oklch(70% 0.11 195);
+  --ntg-surface: oklch(23% 0.018 250);
+  --ntg-ink: oklch(97% 0.008 250);
+  --color-primary: var(--ntg-accent-strong);
+  --color-primary-content: oklch(16% 0.02 250);
+  font-family: var(--ntg-font-sans);
+  font-feature-settings: "ss01" on, "kern" on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.011em;
+}
+
+.notingen-app input,
+.notingen-app textarea,
+.notingen-app select,
+.notingen-app button,
+.notingen-app .btn,
+.notingen-app .mobile-tab,
+.notingen-app .ntg-search-input,
+.notingen-app .note-editor-prose,
+.notingen-app .note-editor-source,
+.notingen-app .ntg-menu-item,
+.notingen-app .ntg-chip-btn,
+.notingen-app .ntg-view-tab,
+.notingen-app .ntg-segment {
+  font-family: var(--ntg-font-sans);
+}
+
+.notingen-dark {
+  color-scheme: dark;
+  background:
+    radial-gradient(1100px 520px at 8% -12%, oklch(34% 0.05 195 / 0.38), transparent 58%),
+    radial-gradient(820px 460px at 100% 0%, oklch(26% 0.035 240 / 0.42), transparent 52%),
+    linear-gradient(180deg, oklch(17% 0.02 250), oklch(14.5% 0.018 250));
+  color: var(--ntg-ink);
+}
+
+.ntg-brand {
+  font-family: var(--ntg-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.ntg-brand-word {
+  font-family: var(--ntg-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ntg-nav-brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+.ntg-page-title {
+  font-family: var(--ntg-font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.ntg-page-title.is-compact {
+  font-size: 1.15rem;
+}
+
+.ntg-page-title.is-hero {
+  font-size: clamp(1.45rem, 4.5vw, 1.75rem);
+}
+
+.ntg-kicker {
+  font-family: var(--ntg-font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+.ntg-hero-metric {
+  font-family: var(--ntg-font-display);
+  font-size: clamp(2.55rem, 8vw, 3.35rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  animation: ntg-metric-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ntg-customer-chip {
+  min-width: 7.5rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 80%, transparent);
+  padding: 0.65rem 0.85rem;
+}
+
+.ntg-composer {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 70%, transparent);
+  padding: 0.85rem;
+}
+
+.ntg-composer-input,
+.ntg-month-input {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  background: color-mix(in oklab, black 25%, transparent);
+  padding: 0 0.85rem;
+  color: inherit;
+}
+
+.ntg-text-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ntg-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 2.5rem;
+  padding: 0 0.15rem;
+  text-decoration: none;
+}
+
+.ntg-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 14%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.ntg-banner-quiet {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.ntg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.ntg-icon-btn:active {
+  transform: scale(0.96);
+  background: var(--color-base-200);
+}
+
+.ntg-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.ntg-chip-btn:active {
+  background: var(--color-base-200);
+}
+
+.ntg-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 40;
+  min-width: 10.5rem;
+  padding: 0.35rem;
+  border-radius: 14px;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  box-shadow: var(--ntg-shadow);
+}
+
+.ntg-menu-item {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.ntg-menu-item:hover,
+.ntg-menu-item:active {
+  background: var(--color-base-200);
+}
+
+.ntg-title-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--ntg-font-display);
+  font-size: clamp(1.7rem, 5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  outline: none;
+}
+
+.ntg-tags-input {
+  min-width: 5rem;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-size: 0.85rem;
+  outline: none;
+  opacity: 0.7;
+}
+
+.ntg-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-primary) 18%, transparent);
+  color: var(--color-primary-content);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ntg-save-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: transparent;
+  margin-left: auto;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.ntg-save-dot[data-state="saving"] {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-warning) 25%, transparent);
+}
+
+.ntg-save-dot[data-state="saved"] {
+  background: var(--color-success);
+}
+
+.ntg-save-dot[data-state="error"] {
+  background: var(--color-error);
+}
+
+.ntg-masonry {
+  column-count: 2;
+  column-gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .ntg-masonry {
+    column-count: 3;
+  }
+}
+
+.ntg-pin-card {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  break-inside: avoid;
+  border-radius: var(--ntg-radius);
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 8%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 88%, transparent);
+  box-shadow: var(--ntg-shadow);
+  overflow: hidden;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.ntg-pin-card:active {
+  transform: scale(0.985);
+}
+
+.ntg-pin-cover {
+  position: relative;
+  min-height: 5.5rem;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ntg-pin-img {
+  width: 100%;
+  height: 100%;
+  min-height: 5.5rem;
+  max-height: 9rem;
+  object-fit: cover;
+  display: block;
+}
+
+.ntg-pin-initial {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: white;
+  opacity: 0.92;
+}
+
+.ntg-pin-badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.ntg-pin-body {
+  padding: 0.7rem 0.75rem 0.85rem;
+}
+
+.ntg-list-card {
+  border-radius: var(--ntg-radius);
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.9rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.ntg-banner {
+  border-radius: var(--ntg-radius);
+  border: 1px solid color-mix(in oklab, var(--color-primary) 40%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+  padding: 1rem;
+}
+
+.ntg-view-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 0.15rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.ntg-view-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ntg-view-tab {
+  flex: 0 0 auto;
+  min-height: 2.65rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink) 10%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface) 55%, transparent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.ntg-view-tab.is-active {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-primary-content);
+}
+
+.ntg-search {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ntg-search-input,
+input.ntg-search {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink, var(--color-base-content)) 14%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface, var(--color-base-100)) 80%, transparent);
+  padding: 0 1rem;
+  outline: none;
+  color: inherit;
+}
+
+.ntg-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: ntg-fade 160ms ease;
+}
+
+.ntg-sheet {
+  width: min(100%, 32rem);
+  max-height: 80vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--color-base-100);
+  padding: 0.85rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  box-shadow: var(--ntg-shadow);
+  animation: ntg-rise 200ms ease;
+}
+
+.ntg-segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--color-base-200);
+}
+
+.ntg-segment {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.ntg-segment.is-active {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes ntg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ntg-rise {
+  from {
+    transform: translateY(12%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ntg-metric-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45rem) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ntg-shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notingen-app #notingen-header,
+.notingen-app #desktop-nav {
+  animation: ntg-shell-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntg-hero-metric,
+  .notingen-app #notingen-header,
+  .notingen-app #desktop-nav,
+  .ntg-sheet,
+  .ntg-sheet-backdrop,
+  .ntg-skeleton {
+    animation: none !important;
+  }
+
+  .notingen-app .mobile-tab,
+  .ntg-pin-card,
+  .ntg-icon-btn {
+    transition: none !important;
+  }
+}
+
+.ntg-skeleton {
+  border-radius: var(--ntg-radius);
+  background: linear-gradient(
+    90deg,
+    var(--color-base-200),
+    color-mix(in oklab, var(--color-base-300) 60%, transparent),
+    var(--color-base-200)
+  );
+  background-size: 200% 100%;
+  animation: ntg-shimmer 1.2s ease infinite;
+  min-height: 7rem;
+}
+
+@keyframes ntg-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.note-editor-host,
+.note-editor-host .ProseMirror {
+  padding: 1.1rem 0.85rem 6rem;
+}
+
+.note-editor-prose h1 {
+  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.note-editor-prose h2 {
+  font-family: var(--ntg-font-display, "Outfit", sans-serif);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.note-editor-prose p {
+  line-height: 1.7;
+  letter-spacing: -0.01em;
+}
+
+/* —— Messaging upgrade —— */
+.chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: white;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.conversation-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.5rem;
+  width: 100%;
+  padding: 0.55rem 0.35rem;
+  border-radius: 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.conversation-row:active,
+.conversation-row:hover {
+  background: color-mix(in oklab, var(--color-base-200) 80%, transparent);
+}
+
+.chat-thread {
+  min-height: calc(100dvh - 11rem);
+  max-width: 100%;
+}
+
+.chat-messages {
+  min-height: 40vh;
+  max-height: calc(100dvh - 16rem);
+  padding: 0.35rem 0.15rem 0.75rem;
+}
+
+.chat-bubble-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0.15rem 0.25rem;
+}
+
+.chat-bubble-row.is-mine {
+  justify-content: flex-end;
+}
+
+.chat-bubble {
+  max-width: min(86%, 28rem);
+  padding: 0.55rem 0.75rem;
+  border-radius: 16px;
+  background: var(--color-base-200);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.chat-bubble-row.is-mine .chat-bubble {
+  background: color-mix(in oklab, var(--color-primary) 28%, var(--color-base-100));
+}
+
+.chat-bubble-row.is-pending .chat-bubble {
+  opacity: 0.65;
+}
+
+.chat-quote {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 0.45rem;
+  opacity: 0.9;
+}
+
+.chat-link-card {
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--color-base-100) 70%, transparent);
+  padding: 0.45rem 0.55rem;
+}
+
+.chat-reaction {
+  min-height: 1.6rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  font-size: 0.75rem;
+}
+
+.chat-receipt {
+  letter-spacing: -0.05em;
+}
+
+.chat-bubble-row.is-mine [data-receipt="seen"] .chat-receipt,
+.chat-receipt {
+  color: inherit;
+}
+
+.chat-bubble-row.is-mine[data-receipt="seen"] .chat-receipt {
+  color: oklch(72% 0.14 230);
+}
+
+.chat-bubble-row.is-new-day::before {
+  content: attr(data-day-label);
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 0.7rem;
+  opacity: 0.55;
+  margin: 0.55rem 0 0.35rem;
+}
+
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 12px;
+  background: var(--color-base-200);
+}
+
+/* NOTINGEN public landing (/) */
+.ntg-landing {
+  --ntg-ink: #07110f;
+  --ntg-foam: #e8f5ef;
+  --ntg-mute: #9bb5aa;
+  --ntg-signal: #c8f542;
+  --ntg-copper: #d4a27f;
+  --ntg-glow: rgba(200, 245, 66, 0.18);
+  position: relative;
+  min-height: 100svh;
+  color: var(--ntg-foam);
+  font-family: "Manrope", sans-serif;
+  background: var(--ntg-ink);
+  overflow-x: hidden;
+}
+
+.ntg-landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ntg-landing-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(212, 162, 127, 0.16), transparent 55%),
+    radial-gradient(900px 600px at 88% 8%, rgba(200, 245, 66, 0.12), transparent 50%),
+    linear-gradient(165deg, #06140f 0%, #0a1a16 42%, #08120f 100%);
+}
+
+.ntg-landing-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.7;
+  animation: ntg-landing-drift 18s ease-in-out infinite alternate;
+}
+
+.ntg-landing-orb-a {
+  width: min(42vw, 520px);
+  height: min(42vw, 520px);
+  left: -8%;
+  top: 18%;
+  background: radial-gradient(circle, rgba(200, 245, 66, 0.35), transparent 70%);
+}
+
+.ntg-landing-orb-b {
+  width: min(36vw, 420px);
+  height: min(36vw, 420px);
+  right: -6%;
+  bottom: 8%;
+  background: radial-gradient(circle, rgba(212, 162, 127, 0.28), transparent 68%);
+  animation-delay: -6s;
+}
+
+.ntg-landing-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(232, 245, 239, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 245, 239, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 75%);
+  opacity: 0.5;
+}
+
+.ntg-landing-top,
+.ntg-landing main,
+.ntg-landing-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.ntg-landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem clamp(1.25rem, 4vw, 3rem);
+}
+
+.ntg-landing-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ntg-landing-mark {
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 0.95rem;
+}
+
+.ntg-landing-ghost {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ntg-mute);
+  border-bottom: 1px solid transparent;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.ntg-landing-ghost:hover,
+.ntg-landing-icon:hover {
+  color: var(--ntg-foam);
+  border-color: var(--ntg-signal);
+}
+
+.ntg-landing-icon {
+  display: inline-flex;
+  color: var(--ntg-mute);
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.ntg-landing-icon:hover {
+  transform: translateY(-1px);
+  color: var(--ntg-signal);
+}
+
+.ntg-landing-hero {
+  min-height: calc(100svh - 4.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem clamp(1.25rem, 5vw, 4rem) 4rem;
+  max-width: 58rem;
+}
+
+.ntg-landing-eyebrow {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ntg-copper);
+}
+
+.ntg-landing-brand {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.15rem, 9.6vw, 8.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: var(--ntg-signal);
+  text-shadow: 0 0 40px rgba(200, 245, 66, 0.25);
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .ntg-landing-brand {
+    font-size: 2.2rem;
+    letter-spacing: -0.06em;
+  }
+}
+
+.ntg-landing-slogan {
+  margin: 0.85rem 0 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.35rem, 3.5vw, 2rem);
+  letter-spacing: 0.04em;
+  color: var(--ntg-foam);
+}
+
+.ntg-landing-lede {
+  margin: 1.15rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+  line-height: 1.55;
+  color: var(--ntg-mute);
+}
+
+.ntg-landing-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 2.25rem;
+}
+
+.ntg-landing-cta-inline {
+  margin-top: 1.5rem;
+}
+
+.ntg-landing-primary,
+.ntg-landing-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.1rem;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.98rem;
+  transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.ntg-landing-primary {
+  background: var(--ntg-signal);
+  color: #102010;
+  box-shadow: 0 0 0 1px rgba(200, 245, 66, 0.35), 0 18px 40px var(--ntg-glow);
+}
+
+.ntg-landing-primary:hover {
+  transform: translateY(-2px);
+  background: #d7ff5c;
+}
+
+.ntg-landing-secondary {
+  border: 1px solid rgba(232, 245, 239, 0.18);
+  background: rgba(7, 17, 15, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.ntg-landing-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 245, 66, 0.45);
+}
+
+.ntg-landing-section {
+  padding: 1rem clamp(1.25rem, 5vw, 4rem) 4rem;
+  max-width: 68rem;
+}
+
+.ntg-landing-section-head h2 {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.ntg-landing-section-head p {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--ntg-mute);
+  max-width: 36rem;
+}
+
+.ntg-landing-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .ntg-landing-features {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .ntg-landing-features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ntg-landing-features li {
+  padding: 1.1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(232, 245, 239, 0.12);
+  background: rgba(7, 17, 15, 0.4);
+}
+
+.ntg-landing-features h3 {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-size: 1.05rem;
+  color: var(--ntg-signal);
+}
+
+.ntg-landing-features p {
+  margin: 0.45rem 0 0;
+  color: var(--ntg-mute);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.ntg-landing-preview {
+  display: grid;
+  gap: 1.25rem;
+  align-items: end;
+}
+
+@media (min-width: 900px) {
+  .ntg-landing-preview {
+    grid-template-columns: minmax(180px, 280px) 1fr;
+  }
+}
+
+.ntg-landing-phone,
+.ntg-landing-desk {
+  margin: 0;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  border: 1px solid rgba(232, 245, 239, 0.14);
+  background: #0b1613;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.ntg-landing-phone {
+  max-width: 280px;
+  margin-inline: auto;
+}
+
+.ntg-landing-phone img,
+.ntg-landing-desk img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ntg-landing-download-row {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 36rem;
+}
+
+.ntg-landing-download {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(232, 245, 239, 0.14);
+  background: rgba(7, 17, 15, 0.45);
+  transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.ntg-landing-download:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 245, 66, 0.4);
+  background: rgba(12, 28, 24, 0.7);
+}
+
+.ntg-landing-download-quiet {
+  border-style: dashed;
+  opacity: 0.92;
+}
+
+.ntg-landing-download-os {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.ntg-landing-download-meta {
+  font-size: 0.82rem;
+  color: var(--ntg-mute);
+}
+
+.ntg-landing-foot {
+  padding: 0 clamp(1.25rem, 4vw, 3rem) 2rem;
+}
+
+.ntg-landing-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ntg-landing-foot-slogan {
+  margin: 0;
+  font-family: "Syne", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ntg-foam);
+  font-size: 1rem;
+}
+
+.ntg-landing-foot-meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: rgba(155, 181, 170, 0.72);
+}
+
+@keyframes ntg-landing-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntg-landing-orb {
+    animation: none !important;
   }
 }

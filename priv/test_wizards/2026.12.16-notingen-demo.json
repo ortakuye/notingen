@@ -1,0 +1,80 @@
+{
+  "version": "2026.12.16-notingen-demo",
+  "title": "NOTINGEN demo turu",
+  "released_at": "2026-12-16T23:00:00Z",
+  "summary": "Günlük kullanım: Bugün, not, dosya, takvim, şifre onayı. Gerçek müşteri/şifre kullanma.",
+  "steps": [
+    {
+      "id": "bugun-ac",
+      "title": "1 · Bugün ekranı",
+      "what": "Alt menüden Bugün'e gir. Üstte tarih ve süre özeti görünür.",
+      "path": "/admin/notingen/isler",
+      "anchor": "#today-summary",
+      "expect": "today-date-button ve today-minutes-total görünür",
+      "safe_note": "Admin ile giriş yap."
+    },
+    {
+      "id": "bugun-tarih",
+      "title": "2 · Başka güne bak",
+      "what": "Tarihe dokun. Takvim açılır. Gün / Ay seç. Başka bir güne tıkla; özet o güne geçer. İstersen ‹ › ile kaydır.",
+      "path": "/admin/notingen/isler",
+      "anchor": "#day-picker-panel",
+      "expect": "day-picker-grid ve scope-view-day / scope-view-month",
+      "safe_note": "Bitince Bugün düğmesiyle bugüne dön."
+    },
+    {
+      "id": "bugun-hizli",
+      "title": "3 · Hızlı aktivite",
+      "what": "Şunu yazıp ekle: 2 saat 30 dakika, Köksan, TRM. Müşteri çipinde Köksan ve süre görünmeli.",
+      "path": "/admin/notingen/isler",
+      "anchor": "#quick-activity",
+      "expect": "quick-activity-form; kayıt listede",
+      "safe_note": "Demo kayıt; iş bitince silebilirsin."
+    },
+    {
+      "id": "notlar",
+      "title": "4 · Not yaz",
+      "what": "Notlar'a git, yeni not aç. Yazı / Kaynak ile kısa bir paragraf yaz; otomatik kaydı bekle.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-modes",
+      "expect": "Yazı ve Kaynak sekmeleri",
+      "safe_note": "Gizli bilgi yazma."
+    },
+    {
+      "id": "dosyalar",
+      "title": "5 · Dosyalar ve tarih",
+      "what": "Dosyalar'da 'Demo toplantı' notu oluştur. Özellikler'de belge tarihi bugün dolu; vade boş. İstersen Vade ayır.",
+      "path": "/admin/notingen/dosyalar",
+      "anchor": "#files-new",
+      "expect": "Yeni not; belge tarihi otomatik",
+      "safe_note": "Sunucu hedefini açık bırakmak demo için yeterli."
+    },
+    {
+      "id": "takvim",
+      "title": "6 · Takvim",
+      "what": "Takvim'de Belge tarihi filtresi açık olsun. Az önce oluşturduğun not ay görünümünde çıksın.",
+      "path": "/admin/notingen/takvim",
+      "anchor": "#notingen-calendar",
+      "expect": "cal-kind-document_date ve ay ızgarası",
+      "safe_note": "Google/Outlook bağlama bu demoda yok."
+    },
+    {
+      "id": "onaylar",
+      "title": "7 · Onaylar (gözat)",
+      "what": "Onaylar sayfasını aç. Bekleyen talep yoksa boş liste normaldir.",
+      "path": "/admin/approvals",
+      "anchor": null,
+      "expect": "Onaylar ekranı açılır; şifre ekranda görünmez",
+      "safe_note": "Gerçek kasa talebi oluşturma."
+    },
+    {
+      "id": "bagla",
+      "title": "8 · Bağla / MCP",
+      "what": "Bağla'da ChatGPT MCP kartına bak. Adımlar özetini oku; token'ı sohbete yapıştırma.",
+      "path": "/admin/notingen/baglantilar",
+      "anchor": null,
+      "expect": "MCP / Bağla içeriği görünür",
+      "safe_note": "Token yalnızca API ayarına konur."
+    }
+  ]
+}

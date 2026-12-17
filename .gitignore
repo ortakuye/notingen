@@ -38,5 +38,21 @@ npm-debug.log
 .env
 .env.*
 
+# Android / Capacitor secrets & build outputs
+*.jks
+*.keystore
+/mobile/node_modules/
+/mobile/android/app/build/
+/mobile/android/.gradle/
+/mobile/android/local.properties
+/mobile/android/key.properties
+/tmp/
+
 # Plaintext Markdown/TSV mirror. Production uses NOTINGEN_FILES_DIR.
 /priv/notingen_files/
+priv/notingen_files/releases/
+
+# Rust / Tauri
+native/target/
+native/**/node_modules/
+

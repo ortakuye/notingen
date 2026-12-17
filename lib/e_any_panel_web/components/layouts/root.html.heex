@@ -6,16 +6,27 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#202428" />
+    <meta name="theme-color" content="#12151c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="NOTINGEN" />
+    <%= if assigns[:page_description] do %>
+      <meta name="description" content={@page_description} />
+      <meta property="og:title" content={assigns[:page_title] || "NOTINGEN"} />
+      <meta property="og:description" content={@page_description} />
+    <% end %>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/images/notingen-180.png" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="NOTINGEN" suffix=" · e-any">
       {assigns[:page_title]}
     </.live_title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
