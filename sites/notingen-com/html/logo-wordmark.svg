@@ -1,51 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 120" role="img" aria-label="NOTINGEN">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 110" fill="none" role="img" aria-label="NOTINGEN">
   <defs>
-    <linearGradient id="wm-face" x1="0" y1="0" x2="640" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f3f6f2"/>
-      <stop offset="32%" stop-color="#b8c4bc"/>
-      <stop offset="58%" stop-color="#7f9086"/>
-      <stop offset="82%" stop-color="#d4a27f"/>
-      <stop offset="100%" stop-color="#e8f5ef"/>
+    <linearGradient id="wmMetal" x1="0" y1="0" x2="720" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7faf6"/>
+      <stop offset="25%" stop-color="#c9d4cc"/>
+      <stop offset="55%" stop-color="#87978c"/>
+      <stop offset="78%" stop-color="#d4a27f"/>
+      <stop offset="100%" stop-color="#eef5ef"/>
     </linearGradient>
-    <linearGradient id="wm-edge" x1="0" y1="120" x2="640" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1a2420"/>
-      <stop offset="50%" stop-color="#5c6b62"/>
-      <stop offset="100%" stop-color="#2a3a34"/>
+    <linearGradient id="wmDeep" x1="0" y1="110" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#24322c"/>
+      <stop offset="100%" stop-color="#6d7d73"/>
     </linearGradient>
-    <filter id="wm-hard" x="-5%" y="-20%" width="110%" height="140%">
-      <feDropShadow dx="0" dy="3" stdDeviation="1.2" flood-color="#000" flood-opacity="0.45"/>
-    </filter>
   </defs>
-  <!-- Metallica-angular NOTINGEN: sharp terminals, elongated N spikes -->
-  <g fill="url(#wm-edge)" filter="url(#wm-hard)">
-    <!-- N -->
-    <path d="M8 112 8 10 28 2 28 68 62 8 86 14 86 110 66 118 66 52 32 112Z"/>
-    <!-- O -->
-    <path d="M102 18c18-10 46-10 64 0 16 10 24 30 24 48s-8 38-24 48c-18 10-46 10-64 0-16-10-24-30-24-48s8-38 24-48zm18 22c-8 6-10 16-10 26s2 20 10 26c10 6 24 6 34 0 8-6 10-16 10-26s-2-20-10-26c-10-6-24-6-34 0z"/>
-    <!-- T -->
-    <path d="M186 8h78l4 18H240v86h-22V26h-36Z"/>
-    <!-- I -->
-    <path d="M278 8h24l4 18h-6v78h6l-4 18h-24l-4-18h6V26h-6Z"/>
-    <!-- N -->
-    <path d="M318 112 318 10 338 2 338 68 372 8 396 14 396 110 376 118 376 52 342 112Z"/>
-    <!-- G -->
-    <path d="M414 18c18-10 48-10 66 2l-8 16c-12-8-32-10-46-2-10 6-14 18-14 28s4 22 14 28c14 8 34 6 46-2v-14h-28v-18h50v42c-18 14-50 18-72 6-18-10-28-30-28-50s10-40 28-50z"/>
-    <!-- E -->
-    <path d="M500 8h78l2 18H524v26h46l2 16h-48v28h58l2 18h-84Z"/>
-    <!-- N -->
-    <path d="M592 112 592 10 612 2 612 68 638 22 654 28 654 110 634 118 634 52 608 112Z" transform="translate(-40 0)"/>
+  <!-- Transparent — jagged Metallica-style NOTINGEN -->
+  <g fill="url(#wmDeep)">
+    <path d="M6 102V10l18-7 1 58L78 8l22 8v86l-18 7V38L28 102H6z"/>
+    <path d="M118 18c20-12 52-12 72 0 18 11 26 32 26 51s-8 40-26 51c-20 12-52 12-72 0-18-11-26-32-26-51s8-40 26-51zm14 20c-10 7-14 20-14 31s4 24 14 31c12 7 30 7 42 0 10-7 14-20 14-31s-4-24-14-31c-12-7-30-7-42 0z"/>
+    <path d="M228 8h88l6 16H280v70h-24V24h-34z"/>
+    <path d="M334 8h28l6 16h-8v62h8l-6 16h-28l-6-16h8V24h-8z"/>
+    <path d="M382 102V10l18-7 1 58L454 8l22 8v86l-18 7V38L404 102h-22z"/>
+    <path d="M496 18c20-12 54-12 74 2l-10 14c-12-8-34-10-48-2-10 6-14 18-14 30s4 24 14 30c16 8 38 6 50-2V76h-30V60h54v40c-20 16-56 20-80 6-20-11-30-32-30-54s10-43 30-54z"/>
+    <path d="M590 8h86l4 16H616v24h48l4 14h-52v26h62l4 16H590z"/>
+    <path d="M694 102V10l18-7 1 58 48-56 18 6v83l-18 7V38l-48 64h-19z"/>
   </g>
-  <g fill="url(#wm-face)">
-    <path d="M12 106 12 16 26 10 26 70 64 14 82 18 82 104 68 110 68 50 30 106Z"/>
-    <path d="M106 24c14-8 38-8 52 0 12 8 18 24 18 42s-6 34-18 42c-14 8-38 8-52 0-12-8-18-24-18-42s6-34 18-42zm14 18c-6 4-8 12-8 24s2 20 8 24c8 4 20 4 28 0 6-4 8-12 8-24s-2-20-8-24c-8-4-20-4-28 0z"/>
-    <path d="M190 14h66l2 12H234v78h-14V26h-30Z"/>
-    <path d="M282 14h16l2 12h-4v70h4l-2 12h-16l-2-12h4V26h-4Z"/>
-    <path d="M322 106 322 16 336 10 336 70 374 14 392 18 392 104 378 110 378 50 340 106Z"/>
-    <path d="M418 24c14-8 40-8 54 2l-6 12c-10-6-26-8-38-2-8 4-10 14-10 24s2 20 10 24c12 6 28 4 38-2v-8h-22v-12h40v32c-14 12-42 14-60 4-14-8-22-24-22-42s8-34 22-42z"/>
-    <path d="M504 14h66l2 12H522v22h40l2 12h-42v24h50l2 12h-72Z"/>
-    <path d="M556 106 556 16 570 10 570 70 608 14 626 18 626 104 612 110 612 50 574 106Z"/>
+  <g fill="url(#wmMetal)">
+    <path d="M12 94V18l12-5 1 52L82 16l14 5v78l-12 5V36L32 94H12z"/>
+    <path d="M124 26c14-8 40-8 54 0 12 8 18 24 18 43s-6 35-18 43c-14 8-40 8-54 0-12-8-18-24-18-43s6-35 18-43zm10 16c-6 5-8 14-8 27s2 22 8 27c8 5 22 5 30 0 6-5 8-14 8-27s-2-22-8-27c-8-5-22-5-30 0z"/>
+    <path d="M236 16h68l2 10H268v62h-14V26h-20z"/>
+    <path d="M340 16h16l2 10h-4v58h4l-2 10h-16l-2-10h4V26h-4z"/>
+    <path d="M388 94V18l12-5 1 52L458 16l14 5v78l-12 5V36L408 94h-20z"/>
+    <path d="M504 26c14-8 42-8 56 2l-6 12c-10-6-28-8-40-2-8 4-10 14-10 26s2 22 10 26c14 6 30 4 40-2v-8h-24V66h42v34c-14 12-44 14-62 4-14-8-22-24-22-44s8-36 22-44z"/>
+    <path d="M598 16h66l2 10H616v20h40l2 10h-42v22h52l2 10H598z"/>
+    <path d="M700 94V18l12-5 1 52 44-50 12 4v76l-12 5V36l-44 58h-13z"/>
   </g>
-  <!-- copper tip accents on outer N spikes -->
-  <path fill="#d4a27f" d="M8 10 28 2 24 14Z" opacity="0.95"/>
-  <path fill="#d4a27f" d="M626 104 612 110 616 98Z" opacity="0.95"/>
+  <path fill="#d4a27f" d="M6 10l18-7-3 10z"/>
+  <path fill="#d4a27f" d="M712 94l-18 7 3-10z"/>
 </svg>
