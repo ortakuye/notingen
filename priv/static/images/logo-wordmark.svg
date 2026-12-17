@@ -1,32 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 810 100" fill="none" role="img" aria-label="NOTINGEN">
-  <defs>
-    <linearGradient id="steel" x1="0" y1="0" x2="810" y2="100" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="20%" stop-color="#e6ece7"/>
-      <stop offset="45%" stop-color="#95a59b"/>
-      <stop offset="68%" stop-color="#d4a27f"/>
-      <stop offset="88%" stop-color="#5f6f65"/>
-      <stop offset="100%" stop-color="#f0f5f1"/>
-    </linearGradient>
-  </defs>
-  <g fill="url(#steel)">
-    <!-- N -->
-    <path d="M4 96V8l20-6v54L78 6l22 6v84l-20 6V40L26 96H4z"/>
-    <!-- O -->
-    <path d="M128 16c22-12 54-12 76 0 18 10 28 32 28 50s-10 40-28 50c-22 12-54 12-76 0-18-10-28-32-28-50s10-40 28-50zm16 18c-10 6-14 18-14 32s4 26 14 32c12 8 32 8 44 0 10-6 14-18 14-32s-4-26-14-32c-12-8-32-8-44 0z"/>
-    <!-- T -->
-    <path d="M230 6h90l4 18H288v70h-22V24h-40z"/>
-    <!-- I -->
-    <path d="M338 6h24l4 18h-6v52h6l-4 18h-24l-4-18h6V24h-6z"/>
-    <!-- N -->
-    <path d="M380 96V8l20-6v54L454 6l22 6v84l-20 6V40L402 96h-22z"/>
-    <!-- G -->
-    <path d="M504 16c22-12 58-12 80 4l-12 16c-14-10-36-12-50-4-10 6-14 18-14 30s4 24 14 30c16 8 40 6 52-4V72h-28V54h52v40c-18 16-54 20-78 6-20-12-30-34-30-54s10-44 30-56z"/>
-    <!-- E -->
-    <path d="M606 6h84l2 18H630v20h50l2 14h-52v22h56l2 18H606z"/>
-    <!-- N -->
-    <path d="M710 96V8l20-6v54L784 6l18 6v84l-18 6V40L732 96h-22z"/>
-  </g>
-  <path fill="#d4a27f" d="M4 8l20-6-2 10z"/>
-  <path fill="#d4a27f" d="M802 90l-18 6 2-10z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 36" role="img" aria-label="NOTINGEN">
+  <text
+    x="0"
+    y="28"
+    fill="#c8f542"
+    font-family="Syne, Avenir Next, Segoe UI, sans-serif"
+    font-size="28"
+    font-weight="800"
+    letter-spacing="-0.04em"
+  >NOTINGEN</text>
 </svg>

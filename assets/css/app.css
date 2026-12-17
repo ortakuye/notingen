@@ -920,11 +920,13 @@ body {
   color: var(--ntg-signal);
 }
 
-.ntg-brand-wordmark {
+.ntg-brand-mark {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.ntg-brand-mark img {
   display: block;
-  height: 1.35rem;
-  width: auto;
-  max-width: 9rem;
 }
 
 .ntg-nav-brand {

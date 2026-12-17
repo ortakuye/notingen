@@ -423,8 +423,8 @@ defmodule EAnyPanelWeb.DashboardLive do
         }>
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
-              <img src={~p"/images/logo-wordmark.svg"} width="120" height="22" alt="NOTINGEN" />
-              <span class="font-bold text-lg">e-any panel</span>
+              <img src={~p"/images/logo.svg"} width="22" height="22" alt="" class="text-primary" />
+              <span class="font-bold text-lg tracking-tight">NOTINGEN</span>
             </div>
             <button class="btn btn-ghost btn-sm md:hidden" phx-click="toggle_sidebar">✕</button>
           </div>
@@ -647,16 +647,9 @@ defmodule EAnyPanelWeb.DashboardLive do
               <div class="hero min-h-[60vh]">
                 <div class="hero-content text-center max-w-3xl">
                   <div class="flex flex-col items-center">
-                    <img
-                      src={~p"/images/logo-wordmark.svg"}
-                      width="280"
-                      height="52"
-                      alt="NOTINGEN"
-                      class="mb-6 max-w-full"
-                    />
-                    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">
-                      e-any.online Yönetim Paneli
-                    </h1>
+                    <img src={~p"/images/logo.svg"} width="56" height="56" alt="" class="mb-4 text-primary" />
+                    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">NOTINGEN</h1>
+                    <p class="mt-2 text-base-content/70">e-any.online yönetim paneli</p>
                     <p class="py-6 text-base-content/70 leading-relaxed max-w-xl">
                       Kullanıcılar, araçlar, yer imleri ve gizli anahtarlarınız tek bir
                       güvenli merkezden. Çok faktörlü kimlik doğrulama ve şifreli saklama
