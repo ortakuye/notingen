@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.18-sunucular",
+  "title": "Sunucular: seç · kaynak · bağlan",
+  "released_at": "2026-12-18T06:20:00Z",
+  "summary": "Ben → Sunucular. Kimsufi seç, kaynak rozetleri ve servis Aç/bağlan.",
+  "steps": [
+    {
+      "id": "sunucu-liste",
+      "title": "1 · Sunucu listesi",
+      "what": "Ben → Sunucular. Kimsufi kartını gör.",
+      "path": "/admin/notingen/sunucular",
+      "anchor": "#servers-list",
+      "expect": "server-card-* ve Kimsufi",
+      "safe_note": "SSH IP veya anahtar yapıştırma."
+    },
+    {
+      "id": "kaynaklar",
+      "title": "2 · Kaynaklar",
+      "what": "Kimsufi'ye gir. Netdata, Status, Portainer, Loglar rozetlerini gör. İstersen Netdata'yı yeni sekmede aç.",
+      "path": "/admin/notingen/sunucular",
+      "anchor": "#server-resources",
+      "expect": "open-netdata, open-status, open-portainer",
+      "safe_note": "İzleme oturumlarını paylaşmana gerek yok."
+    },
+    {
+      "id": "servis-baglan",
+      "title": "3 · Servise bağlan",
+      "what": "Ne çalışıyor altında e-any-panel satırında Aç / bağlan'a dokun; panel URL'si açılır.",
+      "path": "/admin/notingen/sunucular",
+      "anchor": "#server-services",
+      "expect": "service-open-* butonları",
+      "safe_note": "Üretim şifresi yazma."
+    }
+  ]
+}

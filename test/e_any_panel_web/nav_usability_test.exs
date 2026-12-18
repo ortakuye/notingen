@@ -28,6 +28,7 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
 
     for {id, label} <- [
           {"passwords", "Şifreler"},
+          {"servers", "Sunucular"},
           {"messages", "Mesajlar"},
           {"approvals", "Onaylar"},
           {"work", "Bugün"},
