@@ -612,7 +612,7 @@ defmodule EAnyPanelWeb.DashboardLive do
   end
 
   defp vault_url do
-    Application.get_env(:e_any_panel, :vaultwarden_url, "https://vault.e-any.online")
+    Application.get_env(:e_any_panel, :vaultwarden_url, "https://vault.notingen.com")
   end
 
   defp visible_tabs_for(%{role: "admin"}), do: Keyword.keys(@tabs)

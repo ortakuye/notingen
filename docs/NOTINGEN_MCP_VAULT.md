@@ -6,7 +6,7 @@ NOTINGEN ürün adıdır. Card motoru, MCP gateway ve kasa onay akışı NOTINGE
 
 1. Panelde **API** → token oluştur. Varsayılan kapsam: `vault,cards`. AI kasa için `vault` zorunlu; boş kapsam tüm araçlara açar (önerilmez). ChatGPT için önerilen: `vault,cards,write` (`write` görev oluşturma/tamamlama ve hatırlatıcıyı da açar; ayrı `tasks` kapsamı da geçerli).
 2. MCP / HTTP istemcisinde:
-   - Base: `https://panel.e-any.online`
+   - Base: `https://notingen.com`
    - `POST /mcp` — `Authorization: Bearer <token>`
    - `Content-Type: application/json`
    - Streamable HTTP MCP: `initialize`, `tools/list`, `tools/call`; `notifications/*` → 202; `GET /mcp` → 405 (SSE yok)
@@ -15,7 +15,7 @@ NOTINGEN ürün adıdır. Card motoru, MCP gateway ve kasa onay akışı NOTINGE
 
 ### ChatGPT (MCP’ler sekmesi)
 
-- URL: `https://panel.e-any.online/mcp`
+- URL: `https://notingen.com/mcp`
 - Tür: Streamable HTTP
 - Auth: Bearer `eany_…`
 - Dizindeki Gmail/GitHub eklentisi değil; **MCP’ler → Ekle**

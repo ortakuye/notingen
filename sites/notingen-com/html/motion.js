@@ -1,7 +1,7 @@
 (() => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const brand = document.querySelector(".brand");
+  const brand = document.querySelector(".hero-brand") || document.querySelector(".brand");
   if (!brand) return;
 
   let ticking = false;

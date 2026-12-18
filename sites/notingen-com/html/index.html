@@ -15,16 +15,21 @@
     />
     <meta property="og:url" content="https://notingen.com/" />
     <link rel="canonical" href="https://notingen.com/" />
-    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/logo.svg" />
-    <meta property="og:image" content="https://notingen.com/logo.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:image" content="https://notingen.com/icon-512.png" />
+    <meta name="theme-color" content="#07110f" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css?v=20261217b" />
+    <link rel="stylesheet" href="/styles.css?v=20261218lockup" />
   </head>
   <body>
     <div class="atmosphere" aria-hidden="true">
@@ -34,13 +39,13 @@
     </div>
 
     <header class="top">
-      <a class="mark" href="/" aria-label="NOTINGEN">
+      <a class="mark" href="/" aria-label="NOTINGEN ana sayfa">
         <img class="mark-n" src="/logo.svg" width="28" height="28" alt="NOTINGEN" />
       </a>
       <nav class="top-actions" aria-label="Üst menü">
         <a
           class="icon-link"
-          href="https://github.com/ortakuye"
+          href="https://github.com/ortakuye/notingen"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"
@@ -53,7 +58,7 @@
             />
           </svg>
         </a>
-        <a class="ghost" href="https://panel.e-any.online/login">Giriş</a>
+        <a class="ghost" href="https://notingen.com/login">Giriş</a>
       </nav>
     </header>
 
@@ -65,8 +70,8 @@
           Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.
         </p>
         <div class="cta animate delay-4">
-          <a class="primary" href="https://panel.e-any.online/login">Panele gir</a>
-          <a class="secondary" href="#downloads">Uygulamayı indir</a>
+          <a class="primary" href="https://notingen.com/login">Panele gir</a>
+          <a class="secondary" href="#downloads">Android indir</a>
         </div>
       </section>
 
@@ -105,47 +110,44 @@
 
       <section id="downloads" class="section downloads" aria-labelledby="downloads-title">
         <div class="section-head">
-          <h2 id="downloads-title">Uygulamayı indir</h2>
-          <p>Windows ve Android kabukları. İndirme için giriş gerekir.</p>
+          <h2 id="downloads-title">Android indir</h2>
+          <p>
+            Capacitor kabuk APK (v0.1.0) — notingen.com paneline bağlanır. İndirme için giriş gerekir.
+            iPhone için şimdilik Safari’den Ana Ekrana Ekle; native iOS sonra.
+          </p>
         </div>
         <div class="download-row">
           <a
-            id="home-download-windows"
-            class="download"
-            href="https://panel.e-any.online/admin/notingen/windows"
-          >
-            <span class="download-os">Windows</span>
-            <span class="download-meta">NSIS kurulum · .exe</span>
-          </a>
-          <a
             id="home-download-android"
             class="download"
-            href="https://panel.e-any.online/admin/notingen/apk"
+            href="https://notingen.com/admin/notingen/apk"
           >
             <span class="download-os">Android</span>
-            <span class="download-meta">APK · doğrudan kurulum</span>
+            <span class="download-meta">APK v0.1.0 · online.eany.notingen</span>
           </a>
           <a
             id="home-download-page"
             class="download download-quiet"
-            href="https://panel.e-any.online/admin/notingen/indir"
+            href="https://notingen.com/admin/notingen/indir"
           >
-            <span class="download-os">Tüm indirmeler</span>
-            <span class="download-meta">Kurulum notları ve SHA-256</span>
+            <span class="download-os">Kurulum notları</span>
+            <span class="download-meta">SHA-256 ve adımlar (giriş gerekir)</span>
           </a>
         </div>
         <div class="cta cta-inline">
-          <a class="primary" href="https://panel.e-any.online/login">Panele gir</a>
+          <a class="primary" href="https://notingen.com/login">Panele gir</a>
         </div>
       </section>
     </main>
 
     <footer class="foot">
       <div class="foot-row">
-        <p>NOTINGEN matters</p>
+        <a class="mark foot-mark" href="/" aria-label="NOTINGEN">
+          <img class="mark-n" src="/logo.svg" width="22" height="22" alt="NOTINGEN" />
+        </a>
         <a
           class="icon-link"
-          href="https://github.com/ortakuye"
+          href="https://github.com/ortakuye/notingen"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"

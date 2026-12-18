@@ -10,7 +10,7 @@ Amac: ChatGPT masaustu Eklentiler → MCP'ler sekmesine NOTINGEN eklemek.
 
 ## Adimlar (sen ekleyeceksin)
 
-1. Panelde giris: https://panel.e-any.online
+1. Panelde giris: https://notingen.com
 2. `/admin/api-tokens` → yeni token  
    - Ad: `chatgpt`  
    - Kapsam: `vault,cards,write` (write = note_save, bookmark_save, reminder_create, task_create, task_complete)  
@@ -20,7 +20,7 @@ Amac: ChatGPT masaustu Eklentiler → MCP'ler sekmesine NOTINGEN eklemek.
 4. Form:
    - Ad: `NOTINGEN`
    - Tur: **Streamable HTTP**
-   - URL: `https://panel.e-any.online/mcp`
+   - URL: `https://notingen.com/mcp`
    - Auth: Bearer → `Bearer eany_…` (veya Authorization header)
 5. Kaydet → Restart
 6. Sohbette `/mcp` → NOTINGEN gorunmeli

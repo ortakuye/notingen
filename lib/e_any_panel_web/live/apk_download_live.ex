@@ -39,57 +39,11 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
       show_fab={false}
     >
       <section id="apk-download-page" class="grid gap-4">
-        <div id="windows-download-card" class="rounded-2xl border border-base-300 bg-base-100 p-4">
-          <p class="text-sm font-semibold text-primary">NOTINGEN Windows</p>
-          <h2 class="mt-1 text-xl font-bold">{@windows.title} v{@windows.version}</h2>
-          <p class="mt-2 text-sm opacity-80">{@windows.notes}</p>
+        <p id="windows-paused" class="rounded-lg border border-base-300 bg-base-200/40 p-3 text-sm opacity-80">
+          Windows kurulumu geçici olarak yayından alındı; sonra yeniden eklenecek.
+        </p>
 
-          <dl class="mt-4 grid gap-2 text-sm">
-            <div class="flex justify-between gap-2">
-              <dt class="opacity-60">Paket</dt>
-              <dd class="font-mono text-xs">{@windows.package_id}</dd>
-            </div>
-            <div class="flex justify-between gap-2">
-              <dt class="opacity-60">Dosya</dt>
-              <dd>{@windows.filename}</dd>
-            </div>
-            <div class="flex justify-between gap-2">
-              <dt class="opacity-60">Boyut</dt>
-              <dd id="windows-size">{@windows_size}</dd>
-            </div>
-            <div class="grid gap-1">
-              <dt class="opacity-60">SHA-256</dt>
-              <dd id="windows-sha256" class="break-all font-mono text-[11px]">{@windows.sha256}</dd>
-            </div>
-          </dl>
-
-          <%= if @windows_ready? do %>
-            <a
-              id="windows-download-btn"
-              href={~p"/admin/notingen/windows"}
-              class="btn btn-primary mt-5 min-h-12 w-full"
-              download={@windows.filename}
-            >
-              Windows uygulamasını indir
-            </a>
-          <% else %>
-            <p id="windows-missing" class="mt-5 rounded-lg bg-warning/15 p-3 text-sm">
-              Windows kurulum dosyası sunucuda henüz yok. Yönetici volume’a yerleştirmeli.
-            </p>
-          <% end %>
-
-          <div id="windows-install-help" class="mt-4 text-sm opacity-90">
-            <h3 class="font-semibold">Kurulum (Windows)</h3>
-            <ol class="mt-2 list-decimal space-y-2 pl-5">
-              <li>Yukarıdaki düğmeyle NSIS kurulumunu indirin.</li>
-              <li>İndirilenler’den <code>{@windows.filename}</code> dosyasını çalıştırın.</li>
-              <li>WebView2 yoksa Windows sizi Edge WebView2 Runtime’a yönlendirebilir.</li>
-              <li>NOTINGEN’i açıp panel hesabınızla giriş yapın.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <div id="android-download-card" class="rounded-2xl border border-base-300 bg-base-100 p-4">
           <p class="text-sm font-semibold text-primary">NOTINGEN Android</p>
           <h2 class="mt-1 text-xl font-bold">{@android.title} v{@android.version}</h2>
           <p class="mt-2 text-sm opacity-80">{@android.notes}</p>
@@ -142,6 +96,9 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
           </ol>
           <p class="mt-3 text-xs opacity-60">
             İndirmeler giriş gerektirir; herkese açık değildir. İmzalama anahtarları burada yoktur.
+          </p>
+          <p id="ios-note" class="mt-3 text-xs opacity-70">
+            iPhone: native IPA henüz yok. Şimdilik Safari’de notingen.com → Paylaş → Ana Ekrana Ekle.
           </p>
         </div>
 

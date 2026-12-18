@@ -366,7 +366,7 @@ defmodule EAnyPanelWeb.SunucularLive do
         <p class="text-xs opacity-60">
           Anahtar/şifre burada tutulmaz — Şifreler veya <a
             class="link"
-            href="https://vault.e-any.online"
+            href="https://vault.notingen.com"
             target="_blank"
             rel="noopener"
           >Vaultwarden</a>.

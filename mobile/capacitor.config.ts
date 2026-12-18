@@ -8,7 +8,7 @@ const config: CapacitorConfig = {
     // LiveView backend — do not use cleartext.
     url: "https://notingen.com",
     cleartext: false,
-    allowNavigation: ["notingen.com", "www.notingen.com", "panel.e-any.online", "*.e-any.online"],
+    allowNavigation: ["notingen.com", "www.notingen.com", "*.notingen.com"],
   },
   android: {
     allowMixedContent: false,

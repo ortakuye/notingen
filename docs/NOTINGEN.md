@@ -1,9 +1,10 @@
 # NOTINGEN
 
-- URL: https://panel.e-any.online/admin/notingen
+- URL: https://notingen.com/admin/notingen
 - Motto: “Nothing matters? NOTINGEN matters.”
 - Product line: “Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.” — SSOT + AI + operasyon merkezi (`docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, masraf `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`, ADR 006).
-- Access: existing panel sign-in; admin only. Every hub query and mutation uses the signed-in user's ID.
+- Access: `/login` and self-serve `/register`. Every hub query and mutation uses the signed-in user's ID.
+- Tenant address (register + Profil): `xxxx.notingen.com` (subdomain), `notingen.com/xxxx` (path), or a custom domain. Mode is stored on `tenants.url_mode`.
 - Notes: title, customer/category, status, source URL and Markdown text; manual UTF-8 .md/.markdown/.txt import (200 KB maximum), filtered Markdown export.
 - Daily work: customer/category, date, minutes and status. Month/search filters determine displayed records and hour totals. Zero minutes is allowed for an unestimated record; no hours are invented.
 - Bugün UI: `/admin/notingen/isler` — quick ticket line, ticket/transport/module/billable fields, today totals by customer, open tickets, month report. Mobile first tab is Bugün.
@@ -13,7 +14,7 @@
 - Laptop mapping: `C:\Users\ilker\OneDrive\Documents\SAP\NOTINGEN-ESLEME.json` and per-customer `NOTINGEN-DURUM.md`. OneNote daily pages remain the notebook originals.
 - Existing panel notes and bookmarks remain in their own tables and are accessible through Yönetim paneli. No customer note migration was performed.
 - Hub note bodies render as Markdown when a note is opened, and the editor shows the same preview. Raw HTML in the source is escaped.
-- Password vault is self-hosted Vaultwarden at `https://vault.e-any.online`. Panel/NOTINGEN only link there (no MCP, no password import into hub). Bitwarden mobile/desktop apps use that server URL. Laptop AI MCP stays local-only if used.
+- Password vault is self-hosted Vaultwarden at `https://vault.notingen.com`. Panel/NOTINGEN only link there (no MCP, no password import into hub). Bitwarden mobile/desktop apps use that server URL. Laptop AI MCP stays local-only if used.
 - Hub bodies are encrypted with the existing Cloak runtime key. Existing key/credential values must never enter source control.
 
 ## Verification
@@ -55,7 +56,7 @@ Telefonda alt şerit: **Notlar · Gelen · Ben**. Anımsatıcı, Takvim, Bağlan
 ### Şifreler
 `/admin/passwords` kişisel şifre kasasıdır. `/admin/notingen` not ekranıdır. Önceki hub `/admin/notingen/alan` adresindedir.
 
-Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
+Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.notingen.com`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
 
 ### JSON API
 `Authorization: Bearer eany_…`. Belirteç SHA-256 ile saklanır, düz metin bir kez admin arayüzünde (`/admin/api-tokens`) gösterilir.
@@ -99,7 +100,7 @@ Mevcut `DATABASE_URL`, `SECRET_KEY_BASE`, `CLOAK_KEY` zorunluluğu değişmedi. 
 
 ## Operations
 - Source: /mnt/data/stacks/e-any-panel; feature branch codex/notingen-hub.
-- Image: e-any-panel:notingen-vault-20261203. Container: e-any-panel. Vault: https://vault.e-any.online (Vaultwarden stack /mnt/data/stacks/vaultwarden).
+- Image: e-any-panel:notingen-vault-20261203. Container: e-any-panel. Vault: https://vault.notingen.com (Vaultwarden stack /mnt/data/stacks/vaultwarden).
 - Additive migrations: ensure existing user role columns if absent; create hub_entries. Role migration down deliberately preserves existing columns.
 - Pre-deploy PostgreSQL custom-format dump: /mnt/data/stacks/e-any-panel-notingen/tmp/deploy-backup/ (restricted to owner).
 - Rollback image: e-any-panel:before-notingen-20261203. Roll back the service image only; keep additive tables/data. Database restoration requires a separate deliberate recovery decision.

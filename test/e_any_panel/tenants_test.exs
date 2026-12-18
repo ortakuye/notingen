@@ -70,11 +70,42 @@ defmodule EAnyPanel.TenantsTest do
              Tenants.update_tenant_domains(tenant, %{
                name: tenant.name,
                slug: "acme",
+               url_mode: "custom",
                custom_domain: "notes.acme.test"
              })
 
     assert Tenants.allowed_origin_host?("acme.notingen.com")
     assert Tenants.allowed_origin_host?(updated.custom_domain)
     refute Tenants.allowed_origin_host?("evil.example")
+  end
+
+  test "default_public_url follows url_mode", %{tenant: tenant} do
+    assert {:ok, path_tenant} =
+             Tenants.update_tenant_domains(tenant, %{
+               name: tenant.name,
+               slug: "modu",
+               url_mode: "path",
+               custom_domain: nil
+             })
+
+    assert Tenants.default_public_url(path_tenant) == "https://notingen.com/modu"
+
+    assert {:ok, sub} =
+             Tenants.update_tenant_domains(path_tenant, %{
+               name: tenant.name,
+               slug: "modu",
+               url_mode: "subdomain",
+               custom_domain: nil
+             })
+
+    assert Tenants.default_public_url(sub) == "https://modu.notingen.com"
+  end
+
+  test "preview_public_url helpers" do
+    assert Tenants.preview_public_url("ada", "subdomain") == "https://ada.notingen.com"
+    assert Tenants.preview_public_url("ada", "path") == "https://notingen.com/ada"
+
+    assert Tenants.preview_public_url("ada", "custom", "notes.ada.test") ==
+             "https://notes.ada.test"
   end
 end

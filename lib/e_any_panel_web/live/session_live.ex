@@ -67,6 +67,13 @@ defmodule EAnyPanelWeb.SessionLive do
         <%= if @error do %>
           <p id="login-error" class="mt-3 text-error">{@error}</p>
         <% end %>
+
+        <p class="mt-6 text-center text-sm opacity-70">
+          Hesabın yok mu?
+          <.link navigate={~p"/register"} id="login-to-register" class="link link-primary">
+            Kayıt ol
+          </.link>
+        </p>
       </div>
     </Layouts.app>
     """

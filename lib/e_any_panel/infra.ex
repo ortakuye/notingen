@@ -216,7 +216,7 @@ defmodule EAnyPanel.Infra do
          "docker",
          "panel",
          "NOTINGEN",
-         "https://panel.e-any.online",
+         "https://notingen.com",
          "e-any-panel",
          "/mnt/data/stacks/e-any-panel",
          "Panel + NOTINGEN"
@@ -249,7 +249,7 @@ defmodule EAnyPanel.Infra do
          "proxy",
          "nginx",
          "Çekirdek",
-         "https://panel.e-any.online",
+         "https://notingen.com",
          "core-nginx",
          "/mnt/data/stacks/core",
          "NPM · 80/443/81"

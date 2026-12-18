@@ -2,8 +2,10 @@ defmodule EAnyPanel.Tenants do
   @moduledoc """
   NOTINGEN tenants (workspaces).
 
-  Each user gets a primary tenant. Optional `custom_domain` binds a host
-  (e.g. panel.e-any.online) to that tenant. Subdomains of notingen.com use `slug`.
+  Each user gets a primary tenant. Public address modes:
+  - `subdomain` → `https://slug.notingen.com`
+  - `path` → `https://notingen.com/slug`
+  - `custom` → `https://custom-domain`
   """
 
   import Ecto.Query, warn: false
@@ -36,6 +38,15 @@ defmodule EAnyPanel.Tenants do
   end
 
   def get_by_slug(_), do: nil
+
+  def get_path_tenant(slug) when is_binary(slug) do
+    case get_by_slug(slug) do
+      %Tenant{url_mode: "path"} = tenant -> tenant
+      _ -> nil
+    end
+  end
+
+  def get_path_tenant(_), do: nil
 
   def get_by_custom_domain(domain) when is_binary(domain) do
     case normalize_host(domain) do
@@ -85,20 +96,23 @@ defmodule EAnyPanel.Tenants do
   def list_for_user(_), do: []
 
   @doc "Create or return the owner's primary NOTINGEN tenant."
-  def ensure_primary_tenant!(%User{} = user) do
+  def ensure_primary_tenant!(%User{} = user, opts \\ []) do
     case primary_for_user(user) do
       %Tenant{} = tenant ->
         tenant
 
       nil ->
-        {:ok, tenant} =
-          create_tenant(%{
-            name: default_name(user),
-            slug: unique_slug_for(user),
+        attrs =
+          %{
+            name: Keyword.get(opts, :name) || default_name(user),
+            slug: Keyword.get(opts, :slug) || unique_slug_for(user),
+            url_mode: Keyword.get(opts, :url_mode, "subdomain"),
+            custom_domain: Keyword.get(opts, :custom_domain),
             primary: true,
             owner_user_id: user.id
-          })
+          }
 
+        {:ok, tenant} = create_tenant(attrs)
         tenant
     end
   end
@@ -158,20 +172,75 @@ defmodule EAnyPanel.Tenants do
 
   def allowed_origin_host?(_), do: false
 
-  def default_public_url(%Tenant{custom_domain: domain})
-      when is_binary(domain) and domain != "" do
-    "https://#{domain}"
-  end
+  def default_public_url(%Tenant{} = tenant) do
+    case tenant.url_mode do
+      "path" ->
+        "https://notingen.com/#{tenant.slug}"
 
-  def default_public_url(%Tenant{slug: slug}) when is_binary(slug) do
-    "https://#{slug}.notingen.com"
+      "custom" when is_binary(tenant.custom_domain) and tenant.custom_domain != "" ->
+        "https://#{tenant.custom_domain}"
+
+      _ ->
+        "https://#{tenant.slug}.notingen.com"
+    end
   end
 
   def default_public_url(_), do: "https://notingen.com"
 
+  @doc "Preview URL for a slug + mode (+ optional custom domain)."
+  def preview_public_url(slug, mode, custom_domain \\ nil) do
+    slug = slug |> to_string() |> String.trim() |> String.downcase()
+
+    case normalize_url_mode(mode) do
+      "path" when slug != "" ->
+        "https://notingen.com/#{slug}"
+
+      "custom" ->
+        case normalize_host(custom_domain) do
+          nil -> "https://ornek.com"
+          host -> "https://#{host}"
+        end
+
+      _ when slug != "" ->
+        "https://#{slug}.notingen.com"
+
+      _ ->
+        "https://xxxx.notingen.com"
+    end
+  end
+
+  def slug_available?(slug, ignore_tenant_id \\ nil) do
+    slug = slug |> to_string() |> String.trim() |> String.downcase()
+
+    cond do
+      slug == "" ->
+        false
+
+      slug in Tenant.reserved_slugs() ->
+        false
+
+      true ->
+        case get_by_slug(slug) do
+          nil -> true
+          %Tenant{id: id} when id == ignore_tenant_id -> true
+          _ -> false
+        end
+    end
+  end
+
+  defp normalize_url_mode(nil), do: "subdomain"
+
+  defp normalize_url_mode(mode) when is_binary(mode) do
+    mode = String.downcase(String.trim(mode))
+    if mode in Tenant.url_modes(), do: mode, else: "subdomain"
+  end
+
+  defp normalize_url_mode(_), do: "subdomain"
+
   defp notingen_subdomain(host) do
     case String.split(host, ".") do
-      [slug, "notingen", "com"] when slug not in ["www", "app", "api", "admin", "panel"] ->
+      [slug, "notingen", "com"]
+      when slug not in ["www", "app", "api", "admin", "panel", "vault"] ->
         slug
 
       _ ->
@@ -209,7 +278,7 @@ defmodule EAnyPanel.Tenants do
         slug -> String.slice(slug, 0, 40)
       end
 
-    base = if base in ~w(www app api admin panel), do: "tenant-#{user.id}", else: base
+    base = if base in Tenant.reserved_slugs(), do: "tenant-#{user.id}", else: base
     ensure_unique_slug(base, user.id)
   end
 

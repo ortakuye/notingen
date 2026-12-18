@@ -1,6 +1,8 @@
-# EAnyPanel / NOTINGEN
+# NOTINGEN
 
-Phoenix personal workspace on the path to a **Universal Digital Workspace** (cards, native-first providers, MCP for humans and AI). Product assessment and phased backlog: [`docs/UNIVERSAL_WORKSPACE.md`](docs/UNIVERSAL_WORKSPACE.md). Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md). NOTINGEN ops: [`docs/NOTINGEN.md`](docs/NOTINGEN.md).
+**Website:** [https://notingen.com](https://notingen.com) · **App:** [https://notingen.com/login](https://notingen.com/login)
+
+Personal workspace (notes, passwords, daily toolkit) on the path to a **Universal Digital Workspace** (cards, native-first providers, MCP for humans and AI). Product assessment and phased backlog: [`docs/UNIVERSAL_WORKSPACE.md`](docs/UNIVERSAL_WORKSPACE.md). Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md). NOTINGEN ops: [`docs/NOTINGEN.md`](docs/NOTINGEN.md).
 
 Hard rules: private-by-default; passwords never shareable and never sent to AI context; device-only vault stays in the browser.
 
@@ -9,7 +11,7 @@ Hard rules: private-by-default; passwords never shareable and never sent to AI c
 ## Develop
 
 * Run `mix setup` then `mix phx.server` (or `iex -S mix phx.server`)
-* Visit [`localhost:4000`](http://localhost:4000)
+* Visit [`localhost:4000`](http://localhost:4000) or production [`notingen.com`](https://notingen.com)
 * Before finishing changes: `mix precommit`
 
 ## MCP (AI tools)

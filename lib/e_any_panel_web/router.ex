@@ -54,7 +54,7 @@ defmodule EAnyPanelWeb.Router do
     delete "/logout", SessionController, :delete
   end
 
-  # Public, redirect-if-authenticated routes (login screen).
+  # Public, redirect-if-authenticated routes (login / register).
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_redirect]
 
@@ -62,6 +62,7 @@ defmodule EAnyPanelWeb.Router do
       on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
       live "/login", SessionLive, :new
       live "/login/totp", SessionLive, :totp
+      live "/register", RegisterLive, :new
     end
   end
 
@@ -152,5 +153,13 @@ defmodule EAnyPanelWeb.Router do
 
     post "/mcp", MCPController, :handle
     get "/mcp/tools", MCPController, :tools
+  end
+
+  # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
+  scope "/", EAnyPanelWeb do
+    pipe_through :browser
+
+    get "/:tenant_slug", TenantPathController, :show,
+      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
   end
 end
