@@ -18,13 +18,14 @@
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <meta property="og:image" content="https://notingen.com/logo.svg" />
+    <meta name="theme-color" content="#07110f" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css?v=20261217b" />
+    <link rel="stylesheet" href="/styles.css?v=20261218brand" />
   </head>
   <body>
     <div class="atmosphere" aria-hidden="true">
@@ -34,13 +35,15 @@
     </div>
 
     <header class="top">
-      <a class="mark" href="/" aria-label="NOTINGEN">
-        <img class="mark-n" src="/logo.svg" width="28" height="28" alt="NOTINGEN" />
+      <a class="mark" href="/" aria-label="NOTINGEN ana sayfa">
+        <img class="mark-n" src="/logo.svg" width="28" height="28" alt="" />
+        <span class="mark-word">NOTINGEN</span>
       </a>
       <nav class="top-actions" aria-label="Üst menü">
+        <a class="ghost" href="#brand">Marka</a>
         <a
           class="icon-link"
-          href="https://github.com/ortakuye"
+          href="https://github.com/ortakuye/notingen"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"
@@ -59,7 +62,10 @@
 
     <main>
       <section class="hero" aria-labelledby="brand-title">
-        <h1 id="brand-title" class="brand animate delay-1">NOTINGEN</h1>
+        <div class="hero-brand animate delay-1">
+          <img class="hero-mark" src="/logo.svg" width="72" height="72" alt="" />
+          <h1 id="brand-title" class="brand">NOTINGEN</h1>
+        </div>
         <p class="slogan animate delay-2" aria-label="Slogan">NOTINGEN matters</p>
         <p class="lede animate delay-3">
           Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.
@@ -67,6 +73,78 @@
         <div class="cta animate delay-4">
           <a class="primary" href="https://notingen.com/login">Panele gir</a>
           <a class="secondary" href="#downloads">Uygulamayı indir</a>
+        </div>
+      </section>
+
+      <section id="brand" class="section brand-kit" aria-labelledby="brand-kit-title">
+        <div class="section-head">
+          <h2 id="brand-kit-title">Marka</h2>
+          <p>Logo, renkler ve tipografi — panel ile aynı dil.</p>
+        </div>
+
+        <div class="lockups">
+          <figure class="lockup">
+            <img src="/logo.svg" width="56" height="56" alt="NOTINGEN N işareti" />
+            <figcaption>İşaret</figcaption>
+          </figure>
+          <figure class="lockup lockup-wide">
+            <img
+              class="wordmark"
+              src="/logo-wordmark.svg"
+              width="280"
+              height="36"
+              alt="NOTINGEN wordmark"
+            />
+            <figcaption>Wordmark</figcaption>
+          </figure>
+          <figure class="lockup lockup-pair">
+            <span class="pair">
+              <img src="/logo.svg" width="36" height="36" alt="" />
+              <span class="pair-word">NOTINGEN</span>
+            </span>
+            <figcaption>Kilit</figcaption>
+          </figure>
+        </div>
+
+        <h3 class="kit-label">Renkler</h3>
+        <ul class="swatches" aria-label="Marka renkleri">
+          <li style="--swatch: var(--ink)">
+            <span class="swatch"></span>
+            <span class="swatch-name">Ink</span>
+            <code>#07110f</code>
+          </li>
+          <li style="--swatch: var(--foam)">
+            <span class="swatch swatch-light"></span>
+            <span class="swatch-name">Foam</span>
+            <code>#e8f5ef</code>
+          </li>
+          <li style="--swatch: var(--signal)">
+            <span class="swatch"></span>
+            <span class="swatch-name">Signal</span>
+            <code>#c8f542</code>
+          </li>
+          <li style="--swatch: var(--copper)">
+            <span class="swatch"></span>
+            <span class="swatch-name">Copper</span>
+            <code>#d4a27f</code>
+          </li>
+          <li style="--swatch: var(--mute)">
+            <span class="swatch"></span>
+            <span class="swatch-name">Mute</span>
+            <code>#9bb5aa</code>
+          </li>
+        </ul>
+
+        <h3 class="kit-label">Tipografi</h3>
+        <div class="type-row">
+          <div class="type-sample type-display">
+            <p class="type-meta">Syne · display</p>
+            <p class="type-line">NOTINGEN matters</p>
+          </div>
+          <div class="type-sample type-body">
+            <p class="type-meta">Manrope · body</p>
+            <p class="type-line">Notlar, şifreler ve günlük işler — senin kontrolünde.</p>
+          </div>
         </div>
       </section>
 
@@ -142,10 +220,13 @@
 
     <footer class="foot">
       <div class="foot-row">
-        <p>NOTINGEN matters</p>
+        <a class="mark foot-mark" href="/" aria-label="NOTINGEN">
+          <img class="mark-n" src="/logo.svg" width="22" height="22" alt="" />
+          <span class="mark-word">NOTINGEN</span>
+        </a>
         <a
           class="icon-link"
-          href="https://github.com/ortakuye"
+          href="https://github.com/ortakuye/notingen"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"

@@ -1,3 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="NOTINGEN">
-  <path fill="#c8f542" d="M3 29V3l7-2v16L25 2l4 2v26l-7 2V14L7 30H3z"/>
+  <defs>
+    <linearGradient id="n-metal" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8ff8a"/>
+      <stop offset="42%" stop-color="#c8f542"/>
+      <stop offset="78%" stop-color="#a8d12e"/>
+      <stop offset="100%" stop-color="#d4a27f"/>
+    </linearGradient>
+    <linearGradient id="n-sheen" x1="6" y1="0" x2="18" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#n-metal)" d="M3 29V3l7-2v16L25 2l4 2v26l-7 2V14L7 30H3z"/>
+  <path fill="url(#n-sheen)" d="M3 29V3l7-2v16L25 2l4 2v26l-7 2V14L7 30H3z" opacity="0.35"/>
 </svg>
