@@ -838,16 +838,55 @@ body {
 }
 
 .switcher-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
   min-height: 44px;
   padding: 0.7rem 0.85rem;
+  border: 0;
   border-radius: 0.65rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .switcher-item:hover,
-.switcher-item:focus {
+.switcher-item:focus,
+.switcher-item.is-active {
   background: var(--color-base-200);
+  outline: none;
+}
+
+.switcher-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.4rem;
+  background: color-mix(in oklab, var(--color-base-300) 70%, transparent);
+  font-size: 0.75rem;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.switcher-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.switcher-hint {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  opacity: 0.55;
 }
 
 /* —— NOTINGEN consumer shell (aligned with landing) —— */

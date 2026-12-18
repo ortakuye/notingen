@@ -115,16 +115,25 @@ defmodule EAnyPanelWeb.HomeLive do
   def handle_params(params, _uri, socket) do
     view = Content.normalize_view(Map.get(params, "view", "all"))
 
+    # Ctrl+K `#tag` navigates here with ?tag= — set search query from it.
+    query =
+      case Map.fetch(params, "tag") do
+        {:ok, tag} -> tag |> to_string() |> String.trim()
+        :error -> socket.assigns[:query] || ""
+      end
+
     {:noreply,
      socket
      |> assign(
        note: nil,
        action_note: nil,
        view: view,
+       query: query,
        page_title: Content.view_label(view),
        draft_url: params["url"] || "",
        draft_title: params["title"] || ""
      )
+     |> load_notes()
      |> load_view()
      |> load_inbox()
      |> maybe_capture_share(params)}
@@ -212,7 +221,8 @@ defmodule EAnyPanelWeb.HomeLive do
            "tags" => attrs["tags"] || ""
          }) do
       {:ok, updated} ->
-        {:noreply, assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
+        {:noreply,
+         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}

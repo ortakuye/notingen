@@ -118,21 +118,13 @@ defmodule EAnyPanelWeb.MobileShell do
               data-switcher-input
               type="search"
               class="input input-bordered min-h-11 w-full"
-              placeholder={gettext("Search pages…")}
-              aria-label={gettext("Quick switcher search")}
+              placeholder={gettext("Command: NOT · #tag · @user · not …")}
+              aria-label={gettext("Command field")}
             />
             <div id="quick-switcher-results" data-switcher-results class="quick-switcher-results">
-              <a
-                :for={item <- switcher_entries()}
-                class="switcher-item"
-                href={item.href}
-                data-switcher-link
-              >
-                {item.label}
-              </a>
             </div>
             <p class="mt-2 text-xs opacity-50">
-              {gettext("Search icon above or Ctrl/Cmd+K · Esc closes")}
+              {gettext("Ctrl/Cmd+K · Enter runs · #tag · @user · Esc closes")}
             </p>
           </div>
         </div>

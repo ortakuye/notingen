@@ -113,5 +113,8 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert render_hook(view, "quick_switch", %{"q" => "sifre"})
     assert render_hook(view, "quick_switch", %{"q" => "takvim"})
     assert render_hook(view, "quick_switch", %{"q" => "gelen"})
+    assert render_hook(view, "quick_switch", %{"q" => "#"})
+    assert render_hook(view, "quick_switch", %{"q" => "@"})
+    assert render_hook(view, "quick_switch", %{"q" => ""})
   end
 end

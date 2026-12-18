@@ -497,8 +497,10 @@ defmodule EAnyPanel.Messaging do
 
     Repo.all(
       from u in User,
-        where: u.id != ^user_id and ilike(u.email, ^term),
-        order_by: u.email,
+        where:
+          u.id != ^user_id and
+            (ilike(u.email, ^term) or ilike(coalesce(u.username, ""), ^term)),
+        order_by: [asc: u.username, asc: u.email],
         limit: 20
     )
   end
