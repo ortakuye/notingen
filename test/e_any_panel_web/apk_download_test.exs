@@ -43,11 +43,13 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
 
     {:ok, view, _} = live(conn, ~p"/admin/notingen/indir")
     assert has_element?(view, "#apk-download-page")
+    assert has_element?(view, "#android-download-card")
     assert has_element?(view, "#apk-sha256")
     assert has_element?(view, "#apk-download-btn")
-    assert has_element?(view, "#windows-download-card")
-    assert has_element?(view, "#windows-sha256")
-    assert has_element?(view, "#windows-download-btn")
+    assert has_element?(view, "#windows-paused")
+    refute has_element?(view, "#windows-download-card")
+    refute has_element?(view, "#windows-download-btn")
+    assert has_element?(view, "#ios-note")
   end
 
   test "apk GET serves attachment headers for admin", %{conn: conn, user: user, android: android} do

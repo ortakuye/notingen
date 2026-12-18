@@ -44,6 +44,12 @@ Windows Tauri installer: same page, `/admin/notingen/windows`, volume `$NOTINGEN
 
 GitHub Release remains a backup mirror only.
 
+## iPhone / iOS
+
+- **Today:** Safari → Share → Add to Home Screen (PWA). Same panel URL; no App Store binary yet.
+- **Native IPA:** Capacitor iOS shell is possible (same WebView model as Android) but needs a Mac + Xcode + Apple Developer Program. Sideload is not like APK; TestFlight or App Store distribution is the usual path.
+- Windows desktop download is paused on the public site until the installer is fixed; Android APK remains.
+
 ## Next native capabilities (ordered)
 
 1. Deep links (`online.eany.notingen://` + App Links)
@@ -51,5 +57,6 @@ GitHub Release remains a backup mirror only.
 3. Biometric unlock for device vault
 4. Share sheet → bookmark / note capture
 5. SQLite offline queue (Improve DeviceVault)
+6. Capacitor iOS (when Apple Developer + Mac build host are available)
 
 See `docs/ARCHITECTURE.md` and `docs/adr/`.

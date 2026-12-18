@@ -8,8 +8,9 @@ defmodule EAnyPanelWeb.PageControllerTest do
     assert html =~ "NOTINGEN matters"
     assert html =~ "Panele gir"
     assert html =~ "github.com/ortakuye"
-    assert html =~ ~s(id="home-download-windows")
+    refute html =~ ~s(id="home-download-windows")
     assert html =~ ~s(id="home-download-android")
+    assert html =~ "Android indir"
     assert html =~ ~s(name="description")
     assert html =~ "NOTINGEN matters. Kişisel ve profesyonel"
   end

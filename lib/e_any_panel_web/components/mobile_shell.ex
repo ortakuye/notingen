@@ -289,7 +289,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry("Onaylar", ~p"/admin/approvals", "onay"),
       entry("Mesajlar", ~p"/admin/messages", "mesaj sohbet"),
       entry("Bağla · Uygulamalar", ~p"/admin/notingen/baglantilar", "bagla connector"),
-      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk windows"),
+      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk android"),
       entry("Profil", ~p"/admin/profile", "hesap domain"),
       entry("API anahtarları", ~p"/admin/api-tokens", "api token"),
       entry("Yönetim paneli", ~p"/admin/dashboard", "ops dashboard yonetim")
