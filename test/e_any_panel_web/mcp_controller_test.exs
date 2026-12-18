@@ -44,6 +44,37 @@ defmodule EAnyPanelWeb.MCPControllerTest do
     refute inspect(body) =~ "nope"
   end
 
+  test "domain MCP tools stay owner scoped and secret free", %{conn: conn, raw: raw, user: user} do
+    {:ok, password} =
+      EAnyPanel.PersonalPasswords.create(user.id, %{
+        "title" => "Panel",
+        "username" => "demo",
+        "password" => "mcp-secret-value"
+      })
+
+    {:ok, domain} =
+      EAnyPanel.Domains.create(user.id, %{
+        "name" => "mcp-card.test",
+        "personal_password_id" => password.id,
+        "registrar" => "ExampleReg"
+      })
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 9,
+        "method" => "domain_get",
+        "params" => %{"id" => domain.id}
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["name"] == "mcp-card.test"
+    assert body["result"]["password_linked"] == true
+    refute inspect(body) =~ "mcp-secret-value"
+  end
+
   test "GET /mcp/tools lists tools", %{conn: conn, raw: raw} do
     conn =
       conn

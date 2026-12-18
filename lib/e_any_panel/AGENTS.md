@@ -28,4 +28,4 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `messaging/` — conversations, card messages, PubSub inbox
 - `connectors/` — Bağla catalog + user_connectors
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
-- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit
+- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts)

@@ -377,6 +377,7 @@ And **never** do this:
 - `/admin/notingen` authenticated personal hub; Cloak on sensitive bodies
 - Bugün / ticket / dakika: `/admin/notingen/isler` (`ActivitiesLive`); data in `hub_entries` kind=activity (+ ticket_no, transport_no, sap_module, billable)
 - Owner files for hub: `lib/e_any_panel/hub.ex`, `hub_entry.ex`, `hub/notingen_bridge.ex`; `lib/e_any_panel_web/live/activities_live.ex`, `home_live.ex`
+- Domainler: `lib/e_any_panel/domains.ex`, `lib/e_any_panel_web/live/domains_live.ex`, `docs/DOMAINLER.md`. Vault only, no plaintext passwords
 - Vaultwarden link only (https://vault.notingen.com) — never BW_SESSION / Bitwarden MCP on public app
 - Isolated worktree; disposable DB for tests; never production DB for experiments
 - Ops note: `docs/NOTINGEN.md`. Deploy backups under `tmp/deploy-backup` (gitignored)
