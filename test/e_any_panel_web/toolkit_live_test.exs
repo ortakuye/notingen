@@ -7,9 +7,11 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
   test "sidebar and hub expose NOTINGEN sections", %{conn: conn} do
     conn = log_in(conn)
     {:ok, dashboard, _} = live(conn, "/admin/dashboard")
-    assert has_element?(dashboard, "#side-documents")
-    assert has_element?(dashboard, "#side-reminders")
-    assert has_element?(dashboard, "#side-prices")
+    assert has_element?(dashboard, "#ops-go-notingen")
+    assert has_element?(dashboard, "#ops-go-passwords")
+    assert has_element?(dashboard, "#desktop-nav-admin")
+    refute has_element?(dashboard, "#side-documents")
+    refute has_element?(dashboard, "#side-reminders")
 
     {:ok, hub, _} = live(log_in(build_conn()), "/admin/notingen")
     assert has_element?(hub, "#mobile-tabbar")
