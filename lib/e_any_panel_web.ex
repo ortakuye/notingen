@@ -40,6 +40,7 @@ defmodule EAnyPanelWeb do
     quote do
       use Phoenix.Controller, formats: [:html, :json]
 
+      use Gettext, backend: EAnyPanelWeb.Gettext
       import Plug.Conn
 
       unquote(verified_routes())
@@ -49,6 +50,7 @@ defmodule EAnyPanelWeb do
   def live_view do
     quote do
       use Phoenix.LiveView
+      use Gettext, backend: EAnyPanelWeb.Gettext
 
       unquote(html_helpers())
     end
@@ -57,6 +59,7 @@ defmodule EAnyPanelWeb do
   def live_component do
     quote do
       use Phoenix.LiveComponent
+      use Gettext, backend: EAnyPanelWeb.Gettext
 
       unquote(html_helpers())
     end
@@ -65,6 +68,7 @@ defmodule EAnyPanelWeb do
   def html do
     quote do
       use Phoenix.Component
+      use Gettext, backend: EAnyPanelWeb.Gettext
 
       # Import convenience functions from controllers
       import Phoenix.Controller,
@@ -77,6 +81,7 @@ defmodule EAnyPanelWeb do
 
   defp html_helpers do
     quote do
+      use Gettext, backend: EAnyPanelWeb.Gettext
       # HTML escaping functionality
       import Phoenix.HTML
       # Core UI components

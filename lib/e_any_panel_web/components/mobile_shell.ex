@@ -2,6 +2,7 @@ defmodule EAnyPanelWeb.MobileShell do
   @moduledoc "Mobile-first NOTINGEN chrome: bottom tabs on phones, grouped left menu on desktop."
 
   use Phoenix.Component
+  use Gettext, backend: EAnyPanelWeb.Gettext
   use EAnyPanelWeb, :verified_routes
 
   import EAnyPanelWeb.CoreComponents
@@ -15,7 +16,8 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :title, :string, required: true
   attr :show_fab, :boolean, default: false
   attr :fab_event, :string, default: "new"
-  attr :fab_label, :string, default: "Ekle"
+  attr :fab_label, :string, default: "Add"
+  attr :locale, :string, default: nil
   attr :unread, :integer, default: nil
   attr :inbox_badge, :integer, default: nil
   attr :compact_header, :boolean, default: false
@@ -25,8 +27,11 @@ defmodule EAnyPanelWeb.MobileShell do
   slot :fab
 
   def shell(assigns) do
+    locale = assigns[:locale] || Gettext.get_locale(EAnyPanelWeb.Gettext)
+
     assigns =
       assigns
+      |> assign(:locale, locale)
       |> assign(:unread, resolve_unread(assigns))
       |> assign(:inbox_badge, resolve_inbox_badge(assigns))
 
@@ -41,7 +46,7 @@ defmodule EAnyPanelWeb.MobileShell do
         data-theme={if(@force_dark, do: "dark", else: nil)}
       >
         <div class="min-h-screen w-full md:flex md:items-start">
-          <.desktop_nav current={@current} unread={@unread} />
+          <.desktop_nav current={@current} unread={@unread} locale={@locale} />
           <div class={[
             "mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
             "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
@@ -64,12 +69,18 @@ defmodule EAnyPanelWeb.MobileShell do
                 </h1>
               </div>
               <div class="flex shrink-0 items-center gap-1.5">
+                <EAnyPanelWeb.LocaleSwitcher.switcher
+                  locale={@locale}
+                  to={~p"/admin/notingen"}
+                  id="shell-locale"
+                  class="hidden sm:inline-flex"
+                />
                 <button
                   id="header-search"
                   type="button"
                   class="ntg-icon-btn"
                   phx-click={JS.dispatch("quick-switcher:open", to: "#quick-switcher")}
-                  aria-label="Sayfa ara"
+                  aria-label={gettext("Search pages")}
                 >
                   <.icon name="hero-magnifying-glass" class="size-5" />
                 </button>
@@ -100,15 +111,15 @@ defmodule EAnyPanelWeb.MobileShell do
           class="quick-switcher"
           hidden
           role="dialog"
-          aria-label="Hızlı geçiş"
+          aria-label={gettext("Quick switcher")}
         >
           <div class="quick-switcher-panel">
             <input
               data-switcher-input
               type="search"
               class="input input-bordered min-h-11 w-full"
-              placeholder="Sayfa ara…"
-              aria-label="Hızlı geçiş ara"
+              placeholder={gettext("Search pages…")}
+              aria-label={gettext("Quick switcher search")}
             />
             <div id="quick-switcher-results" data-switcher-results class="quick-switcher-results">
               <a
@@ -120,7 +131,9 @@ defmodule EAnyPanelWeb.MobileShell do
                 {item.label}
               </a>
             </div>
-            <p class="mt-2 text-xs opacity-50">Üstteki ara simgesi veya Ctrl/Cmd+K · Esc kapatır</p>
+            <p class="mt-2 text-xs opacity-50">
+              {gettext("Search icon above or Ctrl/Cmd+K · Esc closes")}
+            </p>
           </div>
         </div>
       </div>
@@ -130,15 +143,20 @@ defmodule EAnyPanelWeb.MobileShell do
 
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
+  attr :locale, :string, default: "en"
 
   def desktop_nav(assigns) do
     ~H"""
     <aside
       id="desktop-nav"
       class="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-base-300 bg-base-100 p-4 md:flex"
-      aria-label="Sol menü"
+      aria-label={gettext("Side menu")}
     >
-      <.link navigate={~p"/admin/notingen"} class="ntg-nav-brand mb-5 flex items-center gap-2.5" aria-label="NOTINGEN">
+      <.link
+        navigate={~p"/admin/notingen"}
+        class="ntg-nav-brand mb-5 flex items-center gap-2.5"
+        aria-label="NOTINGEN"
+      >
         <span class="ntg-brand-mark text-primary">
           <img src={~p"/images/logo.svg"} width="22" height="22" alt="NOTINGEN" />
         </span>
@@ -169,7 +187,13 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
         </div>
       </nav>
-      <div class="mt-auto border-t border-base-300 pt-3">
+      <div class="mt-auto grid gap-2 border-t border-base-300 pt-3">
+        <EAnyPanelWeb.LocaleSwitcher.switcher
+          locale={@locale}
+          to={~p"/admin/notingen"}
+          id="desktop-locale"
+          class="w-full [&_select]:w-full"
+        />
         <.logout_button
           id="desktop-logout"
           class="btn btn-ghost btn-sm min-h-11 w-full justify-start"
@@ -185,7 +209,7 @@ defmodule EAnyPanelWeb.MobileShell do
 
   def bottom_tabs(assigns) do
     ~H"""
-    <nav id="mobile-tabbar" class="mobile-tabbar" aria-label="Ana menü">
+    <nav id="mobile-tabbar" class="mobile-tabbar" aria-label={gettext("Main menu")}>
       <.link
         :for={{id, href, label, icon} <- tabs()}
         id={"tab-" <> id}
@@ -212,21 +236,21 @@ defmodule EAnyPanelWeb.MobileShell do
               {min(@unread, 99)}
             </span>
           </span>
-          <span>Ben</span>
+          <span>{gettext("Me")}</span>
         </summary>
         <button
           type="button"
           class="more-backdrop"
           data-more-close
           tabindex="-1"
-          aria-label="Menüyü kapat"
+          aria-label={gettext("Close menu")}
         >
         </button>
         <div id="more-sheet" class="more-sheet" role="menu">
           <div class="more-sheet-toolbar">
             <span class="more-sheet-grab" aria-hidden="true"></span>
             <button type="button" id="more-sheet-close" class="more-sheet-close" data-more-close>
-              Kapat
+              {gettext("Close")}
             </button>
           </div>
           <section
@@ -267,7 +291,7 @@ defmodule EAnyPanelWeb.MobileShell do
       <input type="hidden" name="_method" value="delete" />
       <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
       <button type="submit" class={@class} id={@id <> "-btn"}>
-        Çıkış yap
+        {gettext("Log out")}
       </button>
     </form>
     """
@@ -276,22 +300,26 @@ defmodule EAnyPanelWeb.MobileShell do
   @doc "Every in-app page the quick switcher can open."
   def switcher_entries do
     [
-      entry("Notlar", ~p"/admin/notingen", "not ara"),
-      entry("Gelen", ~p"/admin/notingen/gelen", "inbox gelen mesaj onay"),
-      entry("Anımsatıcılar", ~p"/admin/notingen?view=reminders", "hatirlatici reminder todo"),
-      entry("Takvim", ~p"/admin/notingen/takvim", "calendar"),
-      entry("Bağlantılar", ~p"/admin/notingen?view=links", "yer imi bookmark"),
-      entry("Şifreler", ~p"/admin/passwords", "parola sifre kasa"),
-      entry("Sunucular", ~p"/admin/notingen/sunucular", "sunucu kimsufi docker ssh infra"),
-      entry("Bugün", ~p"/admin/notingen/isler", "isler"),
-      entry("Dosyalar", ~p"/admin/notingen/dosyalar", "dosya"),
-      entry("Onaylar", ~p"/admin/approvals", "onay"),
-      entry("Mesajlar", ~p"/admin/messages", "mesaj sohbet"),
-      entry("Bağla · Uygulamalar", ~p"/admin/notingen/baglantilar", "bagla connector"),
-      entry("Uygulama indir", ~p"/admin/notingen/indir", "apk android"),
-      entry("Profil", ~p"/admin/profile", "hesap domain"),
-      entry("API anahtarları", ~p"/admin/api-tokens", "api token"),
-      entry("Yönetim paneli", ~p"/admin/dashboard", "ops dashboard yonetim")
+      entry(gettext("Notes"), ~p"/admin/notingen", "notes not ara"),
+      entry(gettext("Inbox"), ~p"/admin/notingen/gelen", "inbox gelen mesaj onay"),
+      entry(
+        gettext("Reminders"),
+        ~p"/admin/notingen?view=reminders",
+        "hatirlatici reminder todo"
+      ),
+      entry(gettext("Calendar"), ~p"/admin/notingen/takvim", "calendar takvim"),
+      entry(gettext("Links"), ~p"/admin/notingen?view=links", "yer imi bookmark links"),
+      entry(gettext("Passwords"), ~p"/admin/passwords", "parola sifre kasa passwords"),
+      entry(gettext("Servers"), ~p"/admin/notingen/sunucular", "sunucu kimsufi docker ssh infra"),
+      entry(gettext("Today"), ~p"/admin/notingen/isler", "isler today"),
+      entry(gettext("Files"), ~p"/admin/notingen/dosyalar", "dosya files"),
+      entry(gettext("Approvals"), ~p"/admin/approvals", "onay approvals"),
+      entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
+      entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
+      entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
+      entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
+      entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
+      entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
   end
 
@@ -299,32 +327,32 @@ defmodule EAnyPanelWeb.MobileShell do
     %{label: label, href: href, keywords: keywords}
   end
 
-  # Primary chrome: Notlar · Gelen · Ben. Filters live inside Notlar.
+  # Primary chrome: Notes · Inbox · Me. Filters live inside Notes.
   defp tabs do
     [
-      {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
-      {"inbox", ~p"/admin/notingen/gelen", "Gelen", "hero-inbox"}
+      {"notingen", ~p"/admin/notingen", gettext("Notes"), "hero-document-text"},
+      {"inbox", ~p"/admin/notingen/gelen", gettext("Inbox"), "hero-inbox"}
     ]
   end
 
   defp more_sections(_include_files?) do
     [
-      {"ben", "Ben",
+      {"ben", gettext("Me"),
        [
-         {"passwords", ~p"/admin/passwords", "Şifreler"},
-         {"servers", ~p"/admin/notingen/sunucular", "Sunucular"},
-         {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"work", ~p"/admin/notingen/isler", "Bugün"},
-         {"messages", ~p"/admin/messages", "Mesajlar"}
+         {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+         {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+         {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+         {"work", ~p"/admin/notingen/isler", gettext("Today")},
+         {"messages", ~p"/admin/messages", gettext("Messages")}
        ]},
-      {"diger", "Diğer",
+      {"diger", gettext("More"),
        [
-         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
-         {"connectors", ~p"/admin/notingen/baglantilar", "Bağla"},
-         {"apk", ~p"/admin/notingen/indir", "Uygulama indir"},
-         {"profile", ~p"/admin/profile", "Profil"},
-         {"api-tokens", ~p"/admin/api-tokens", "API anahtarları"},
-         {"admin", ~p"/admin/dashboard", "Yönetim paneli"}
+         {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+         {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+         {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
+         {"profile", ~p"/admin/profile", gettext("Profile")},
+         {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+         {"admin", ~p"/admin/dashboard", gettext("Admin")}
        ]}
     ]
   end
@@ -338,19 +366,19 @@ defmodule EAnyPanelWeb.MobileShell do
     [
       {"NOTINGEN",
        [
-         {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"inbox", ~p"/admin/notingen/gelen", "Gelen"}
+         {"notingen", ~p"/admin/notingen", gettext("Notes")},
+         {"inbox", ~p"/admin/notingen/gelen", gettext("Inbox")}
        ]},
-      {"Ben",
+      {gettext("Me"),
        [
-         {"passwords", ~p"/admin/passwords", "Şifreler"},
-         {"servers", ~p"/admin/notingen/sunucular", "Sunucular"},
-         {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"work", ~p"/admin/notingen/isler", "Bugün"},
-         {"messages", ~p"/admin/messages", "Mesajlar"},
-         {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
-         {"profile", ~p"/admin/profile", "Profil"},
-         {"admin", ~p"/admin/dashboard", "Yönetim paneli"}
+         {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+         {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+         {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+         {"work", ~p"/admin/notingen/isler", gettext("Today")},
+         {"messages", ~p"/admin/messages", gettext("Messages")},
+         {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+         {"profile", ~p"/admin/profile", gettext("Profile")},
+         {"admin", ~p"/admin/dashboard", gettext("Admin")}
        ]}
     ]
   end

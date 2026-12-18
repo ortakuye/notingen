@@ -5,7 +5,7 @@ defmodule EAnyPanelWeb.ClaimLive do
 
   def mount(params, _session, socket) do
     user = socket.assigns.current_user
-    exit_flow? = params["cikis"] == "1"
+    exit_flow? = params["cikis"] == "1" or params["exit"] == "1"
 
     cond do
       is_nil(user) ->
@@ -14,7 +14,7 @@ defmodule EAnyPanelWeb.ClaimLive do
       not Accounts.guest?(user) ->
         {:ok,
          socket
-         |> put_flash(:info, "Hesabın zaten kayıtlı.")
+         |> put_flash(:info, gettext("Your account is already saved."))
          |> push_navigate(to: ~p"/admin/notingen")}
 
       true ->
@@ -27,7 +27,7 @@ defmodule EAnyPanelWeb.ClaimLive do
         {:ok,
          assign(socket,
            current_scope: %{user: user},
-           page_title: if(exit_flow?, do: "Üye ol", else: "Üye ol"),
+           page_title: gettext("Join"),
            exit_flow?: exit_flow?,
            form: form
          )}
@@ -41,14 +41,15 @@ defmodule EAnyPanelWeb.ClaimLive do
       scope={@current_scope}
       current="claim"
       title={@page_title}
+      locale={@locale}
       show_fab={false}
     >
       <section id="claim-account" class="mx-auto max-w-md grid gap-4">
         <p class="text-sm opacity-80">
           <%= if @exit_flow? do %>
-            Çıkmadan önce üye ol — notların ve bağlantıların sende kalsın.
+            {gettext("Join before you leave — keep your notes and links.")}
           <% else %>
-            Üye ol; notların ve bağlantıların kalıcı olsun.
+            {gettext("Join to keep your notes and links permanently.")}
           <% end %>
         </p>
 
@@ -61,7 +62,7 @@ defmodule EAnyPanelWeb.ClaimLive do
           <.input
             field={@form[:username]}
             type="text"
-            label="Kullanıcı adı"
+            label={gettext("Username")}
             autocomplete="username"
             required
             phx-debounce="blur"
@@ -69,7 +70,7 @@ defmodule EAnyPanelWeb.ClaimLive do
           <.input
             field={@form[:email]}
             type="email"
-            label="E-posta"
+            label={gettext("Email")}
             autocomplete="email"
             required
             phx-debounce="blur"
@@ -77,12 +78,12 @@ defmodule EAnyPanelWeb.ClaimLive do
           <.input
             field={@form[:password]}
             type="password"
-            label="Şifre"
+            label={gettext("Password")}
             autocomplete="new-password"
             required
           />
           <button id="claim-submit" type="submit" class="btn btn-primary min-h-11 w-full">
-            Üye ol
+            {gettext("Join")}
           </button>
         </.form>
 
@@ -91,12 +92,12 @@ defmodule EAnyPanelWeb.ClaimLive do
             <input type="hidden" name="_method" value="delete" />
             <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
             <button type="submit" class="btn btn-ghost min-h-11 w-full">
-              Üye olmadan çık
+              {gettext("Leave without joining")}
             </button>
           </form>
         <% else %>
           <.link navigate={~p"/admin/notingen"} class="btn btn-ghost min-h-11">
-            Panele dön
+            {gettext("Back to panel")}
           </.link>
         <% end %>
       </section>
@@ -113,14 +114,14 @@ defmodule EAnyPanelWeb.ClaimLive do
 
         {:noreply,
          socket
-         |> put_flash(:info, "Hoş geldin, #{claimed.username}.")
+         |> put_flash(:info, gettext("Welcome, %{name}.", name: claimed.username))
          |> redirect(to: ~p"/session/create?token=#{token}")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :claim))}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Kayıt tamamlanamadı.")}
+        {:noreply, put_flash(socket, :error, gettext("Could not finish registration."))}
     end
   end
 end

@@ -20,7 +20,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#mobile-tabbar")
     assert has_element?(view, "#tab-notingen")
     assert has_element?(view, "#tab-inbox")
-    assert has_element?(view, "#tab-more-summary", "Ben")
+    assert has_element?(view, "#tab-more-summary", "Me")
     refute has_element?(view, "#tab-reminders")
     refute has_element?(view, "#tab-calendar")
     refute has_element?(view, "#tab-links")

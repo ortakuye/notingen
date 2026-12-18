@@ -51,6 +51,11 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Gettext: English is the source and default locale
+config :e_any_panel, EAnyPanelWeb.Gettext,
+  default_locale: "en",
+  locales: ~w(en tr de fr es)
+
 # Cloak encrypted fields resolve through this vault
 config :cloak_ecto, vault: EAnyPanel.Vault
 

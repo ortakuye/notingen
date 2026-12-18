@@ -100,6 +100,49 @@ main,
   gap: 1rem;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.locale-select {
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(232, 245, 239, 0.22);
+  border-radius: 0.45rem;
+  color: var(--mute);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  min-height: 2.25rem;
+  padding: 0.35rem 1.75rem 0.35rem 0.65rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%),
+    linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.locale-select:hover,
+.locale-select:focus {
+  color: var(--foam);
+  border-color: rgba(200, 245, 66, 0.45);
+  outline: none;
+}
+
+.locale-select option {
+  color: #07110f;
+  background: #e8f5ef;
+}
+
 .mark {
   display: inline-flex;
   align-items: center;

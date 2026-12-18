@@ -12,7 +12,13 @@
 
   <header class="ntg-landing-top">
     <a class="ntg-landing-mark" href="/">NOTINGEN</a>
-    <nav class="ntg-landing-top-actions" aria-label="Üst menü">
+    <nav class="ntg-landing-top-actions" aria-label={gettext("Top menu")}>
+      <EAnyPanelWeb.LocaleSwitcher.switcher
+        locale={@locale || "en"}
+        to={~p"/"}
+        id="landing-locale"
+        class="ntg-landing-locale"
+      />
       <a
         class="ntg-landing-icon"
         href="https://github.com/ortakuye"
@@ -28,65 +34,66 @@
           />
         </svg>
       </a>
-      <a class="ntg-landing-ghost" href={~p"/login"}>Giriş</a>
+      <a class="ntg-landing-ghost" href={~p"/login"}>{gettext("Sign in")}</a>
     </nav>
   </header>
 
   <main>
     <section class="ntg-landing-hero" aria-labelledby="brand-title">
-      <p class="ntg-landing-eyebrow">Operasyon merkezi</p>
+      <p class="ntg-landing-eyebrow">{gettext("Operations hub")}</p>
       <h1 id="brand-title" class="ntg-landing-brand">NOTINGEN</h1>
       <p class="ntg-landing-slogan" aria-label="Slogan">NOTINGEN matters</p>
       <p class="ntg-landing-lede">
-        Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.
+        {gettext("Notes, passwords, messages, and daily work in one panel — under your control.")}
       </p>
       <div class="ntg-landing-cta">
         <a id="home-enter-panel" class="ntg-landing-primary" href={~p"/session/guest"}>
-          Panele gir
+          {gettext("Enter panel")}
         </a>
-        <a class="ntg-landing-secondary" href={~p"/login"}>Üye girişi</a>
+        <a class="ntg-landing-secondary" href={~p"/login"}>{gettext("Member sign-in")}</a>
       </div>
     </section>
 
     <section id="features" class="ntg-landing-section" aria-labelledby="features-title">
       <div class="ntg-landing-section-head">
-        <h2 id="features-title">Ne var?</h2>
-        <p>Panelde gerçekten çalışan çekirdek alanlar.</p>
+        <h2 id="features-title">{gettext("What's inside")}</h2>
+        <p>{gettext("Core areas that already work in the panel.")}</p>
       </div>
       <ul class="ntg-landing-features">
         <li>
-          <h3>Notlar</h3>
-          <p>TipTap editör, arama, şablonlar ve mobil kabuk.</p>
+          <h3>{gettext("Notes")}</h3>
+          <p>{gettext("TipTap editor, search, templates, and a mobile shell.")}</p>
         </li>
         <li>
-          <h3>Şifreler</h3>
-          <p>Vaultwarden bağlantısı; sırlar AI bağlamına girmez.</p>
+          <h3>{gettext("Passwords")}</h3>
+          <p>{gettext("Vaultwarden link; secrets stay out of AI context.")}</p>
         </li>
         <li>
-          <h3>Mesajlar</h3>
-          <p>Panel içi sohbet ve okunmamış rozeti (Daha menüsünde).</p>
+          <h3>{gettext("Messages")}</h3>
+          <p>{gettext("In-panel chat with an unread badge in the Me menu.")}</p>
         </li>
         <li>
-          <h3>Dosyalar &amp; Takvim</h3>
-          <p>Markdown/TSV dosya aynası ve takvim görünümü.</p>
+          <h3>{gettext("Files & Calendar")}</h3>
+          <p>{gettext("Markdown/TSV file mirror and calendar view.")}</p>
         </li>
         <li>
-          <h3>Bugün &amp; Onaylar</h3>
-          <p>Günlük iş / ticket satırları ve vault onay akışı.</p>
+          <h3>{gettext("Today & Approvals")}</h3>
+          <p>{gettext("Daily work / ticket rows and vault approval flow.")}</p>
         </li>
         <li>
-          <h3>MCP / AI</h3>
-          <p>ChatGPT ve benzeri istemciler için MCP uç noktası ve Bağla.</p>
+          <h3>{gettext("MCP / AI")}</h3>
+          <p>{gettext("MCP endpoint and Connect for ChatGPT and similar clients.")}</p>
         </li>
       </ul>
     </section>
 
     <section id="downloads" class="ntg-landing-section" aria-labelledby="downloads-title">
       <div class="ntg-landing-section-head">
-        <h2 id="downloads-title">Android indir</h2>
+        <h2 id="downloads-title">{gettext("Download Android")}</h2>
         <p>
-          Capacitor kabuk APK — notingen.com paneline bağlanır. İndirme için giriş gerekir. iPhone:
-          şimdilik Safari → Ana Ekrana Ekle.
+          {gettext(
+            "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
+          )}
         </p>
       </div>
       <div class="ntg-landing-download-row">
@@ -99,12 +106,12 @@
           class="ntg-landing-download ntg-landing-download-quiet"
           href={~p"/admin/notingen/indir"}
         >
-          <span class="ntg-landing-download-os">Kurulum notları</span>
-          <span class="ntg-landing-download-meta">SHA-256 ve adımlar</span>
+          <span class="ntg-landing-download-os">{gettext("Setup notes")}</span>
+          <span class="ntg-landing-download-meta">{gettext("SHA-256 and steps")}</span>
         </a>
       </div>
       <div class="ntg-landing-cta ntg-landing-cta-inline">
-        <a class="ntg-landing-primary" href={~p"/login"}>Panele gir</a>
+        <a class="ntg-landing-primary" href={~p"/login"}>{gettext("Enter panel")}</a>
       </div>
     </section>
   </main>
