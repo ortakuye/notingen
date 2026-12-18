@@ -4,6 +4,9 @@ defmodule EAnyPanelWeb.SloganChip do
 
   Wordplay alone is forbidden in UI — always pair with icon + gloss.
   See `docs/NOTINGEN-SLOGAN-BANK.md`.
+
+  Slogan names that read as English stay as-is in every locale.
+  Gloss text goes through Gettext so TR-only jokes stay in `tr`.
   """
   use Phoenix.Component
   use Gettext, backend: EAnyPanelWeb.Gettext
@@ -13,84 +16,83 @@ defmodule EAnyPanelWeb.SloganChip do
   @catalog %{
     "matters" => %{
       slogan: "NOTINGEN matters",
-      gloss: "Our motto",
       icon: "hero-sparkles"
     },
     "forest" => %{
       slogan: "NOTINGEN Forest",
-      gloss: "Spaces under one canopy",
       icon: "hero-globe-alt"
     },
     "self-save" => %{
       slogan: "Hardwired to Self-Save",
-      gloss: "Auto-save",
       icon: "hero-arrow-down-tray"
     },
     "roam" => %{
       slogan: "Wherever I May Roam",
-      gloss: "Sync across devices",
       icon: "hero-device-phone-mobile"
     },
     "restore" => %{
       slogan: "Seek & Restore",
-      gloss: "Recover deleted notes",
       icon: "hero-arrow-uturn-left"
     },
     "deadline" => %{
       slogan: "Creeping Deadline",
-      gloss: "Upcoming due reminders",
       icon: "hero-bell-alert"
     },
     "unforgotten" => %{
       slogan: "The Unforgotten",
-      gloss: "Notes that stay",
       icon: "hero-bookmark"
     },
     "master" => %{
       slogan: "Master of Notes",
-      gloss: "Power editor",
       icon: "hero-command-line"
     },
     "lightning" => %{
       slogan: "Write the Lightning",
-      gloss: "Capture fast",
       icon: "hero-bolt"
     },
     "merry" => %{
       slogan: "Merry Notes",
-      gloss: "Shared notes",
       icon: "hero-share"
     },
     "personal" => %{
       slogan: "Notingen personal",
-      gloss: "Locked / private",
       icon: "hero-lock-closed"
+    },
+    "notstradamus" => %{
+      slogan: "Notstradamus",
+      icon: "hero-eye"
+    },
+    "notella" => %{
+      slogan: "Notella",
+      icon: "hero-pencil-square"
     },
     "empty-search" => %{
       slogan: "404: Notingen found",
-      gloss: "No search results",
       icon: "hero-magnifying-glass"
     },
     "empty-note" => %{
       slogan: "Notingen to see here",
-      gloss: "Empty note",
       icon: "hero-document"
     },
     "empty-todos" => %{
       slogan: "Notingen 2 do",
-      gloss: "No todos yet",
       icon: "hero-check-circle"
     }
   }
 
   attr :id, :string, required: true
-  attr :name, :string, required: true, doc: "Catalog key, e.g. merry, forest, self-save"
+  attr :name, :string, required: true, doc: "Catalog key, e.g. merry, forest, notella"
   attr :class, :any, default: nil
   attr :compact, :boolean, default: false
 
   def chip(assigns) do
     entry = Map.fetch!(@catalog, assigns.name)
-    assigns = assign(assigns, :entry, entry)
+    gloss = gloss_for(assigns.name)
+
+    assigns =
+      assigns
+      |> assign(:entry, entry)
+      |> assign(:gloss, gloss)
 
     ~H"""
     <span
@@ -100,17 +102,37 @@ defmodule EAnyPanelWeb.SloganChip do
         @compact && "gap-1.5",
         @class
       ]}
-      title={@entry.gloss}
+      title={@gloss}
     >
       <.icon name={@entry.icon} class={if(@compact, do: "size-4 shrink-0", else: "size-5 shrink-0")} />
       <span class="min-w-0">
         <span class="font-semibold leading-tight">{@entry.slogan}</span>
-        <span :if={!@compact} class="mt-0.5 block text-xs opacity-70">{@entry.gloss}</span>
-        <span :if={@compact} class="sr-only">{@entry.gloss}</span>
+        <span :if={!@compact} class="mt-0.5 block text-xs opacity-70">{@gloss}</span>
+        <span :if={@compact} class="sr-only">{@gloss}</span>
       </span>
     </span>
     """
   end
 
   def catalog, do: @catalog
+
+  # Gloss msgids are English; TR (and others) override in PO files.
+  defp gloss_for("matters"), do: gettext("Our motto")
+  defp gloss_for("forest"), do: gettext("Spaces under one canopy")
+  defp gloss_for("self-save"), do: gettext("Auto-save")
+  defp gloss_for("roam"), do: gettext("Sync across devices")
+  defp gloss_for("restore"), do: gettext("Recover deleted notes")
+  defp gloss_for("deadline"), do: gettext("Upcoming due reminders")
+  defp gloss_for("unforgotten"), do: gettext("Notes that stay")
+  defp gloss_for("master"), do: gettext("Power editor")
+  defp gloss_for("lightning"), do: gettext("Capture fast")
+  defp gloss_for("merry"), do: gettext("Shared notes")
+  defp gloss_for("personal"), do: gettext("Locked / private")
+
+  defp gloss_for("notstradamus"), do: gettext("Note tomorrow today")
+  defp gloss_for("notella"), do: gettext("Spread notes here — not on toast")
+
+  defp gloss_for("empty-search"), do: gettext("No search results")
+  defp gloss_for("empty-note"), do: gettext("Empty note")
+  defp gloss_for("empty-todos"), do: gettext("No todos yet")
 end

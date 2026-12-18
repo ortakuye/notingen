@@ -30,7 +30,7 @@ msgstr ""
 msgid "Calendar"
 msgstr ""
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:121
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:127
 #, elixir-autogen, elixir-format
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr ""
@@ -80,7 +80,7 @@ msgstr ""
 msgid "Daily work / ticket rows and vault approval flow."
 msgstr ""
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:119
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:125
 #, elixir-autogen, elixir-format
 msgid "Download Android"
 msgstr ""
@@ -98,7 +98,7 @@ msgid "Email"
 msgstr ""
 
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:51
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:141
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:147
 #: lib/e_any_panel_web/live/session_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Enter panel"
@@ -299,7 +299,7 @@ msgstr ""
 msgid "Reminders"
 msgstr ""
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:137
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:143
 #, elixir-autogen, elixir-format
 msgid "SHA-256 and steps"
 msgstr ""
@@ -331,7 +331,7 @@ msgstr ""
 msgid "Session expired, please sign in again."
 msgstr ""
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:136
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:142
 #, elixir-autogen, elixir-format
 msgid "Setup notes"
 msgstr ""
@@ -482,4 +482,84 @@ msgstr ""
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Notes, passwords, messages, and daily work in one panel — under your control."
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:122
+#, elixir-autogen, elixir-format
+msgid "Auto-save"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:128
+#, elixir-autogen, elixir-format
+msgid "Capture fast"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:136
+#, elixir-autogen, elixir-format
+msgid "Empty note"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:130
+#, elixir-autogen, elixir-format
+msgid "Locked / private"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:135
+#, elixir-autogen, elixir-format
+msgid "No search results"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:137
+#, elixir-autogen, elixir-format
+msgid "No todos yet"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:132
+#, elixir-autogen, elixir-format
+msgid "Note tomorrow today"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:126
+#, elixir-autogen, elixir-format
+msgid "Notes that stay"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:120
+#, elixir-autogen, elixir-format
+msgid "Our motto"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:127
+#, elixir-autogen, elixir-format
+msgid "Power editor"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:124
+#, elixir-autogen, elixir-format
+msgid "Recover deleted notes"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:129
+#, elixir-autogen, elixir-format
+msgid "Shared notes"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:121
+#, elixir-autogen, elixir-format
+msgid "Spaces under one canopy"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:133
+#, elixir-autogen, elixir-format
+msgid "Spread notes here — not on toast"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:123
+#, elixir-autogen, elixir-format
+msgid "Sync across devices"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:125
+#, elixir-autogen, elixir-format
+msgid "Upcoming due reminders"
 msgstr ""

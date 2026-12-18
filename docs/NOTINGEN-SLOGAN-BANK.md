@@ -35,6 +35,8 @@ Component: `EAnyPanelWeb.SloganChip` (`<.chip id="…" name="merry" />`). Catalo
 | Master of Notes | Power editor | Güçlü editör | `hero-command-line` | editor | `master` |
 | Write the Lightning | Capture fast | Şimşek hızında yaz | `hero-bolt` | quick capture | `lightning` |
 | Merry Notes | Shared notes | Paylaşılan notlar | `hero-share` | share / collab | `merry` |
+| Notstradamus | Note tomorrow today | Yarını bugünden not al. | `hero-eye` | capture / foresight | `notstradamus` |
+| Notella | Spread notes here — not on toast | Notlarını ekmeğe değil, Notella'ya sür. | `hero-pencil-square` | notes inbox | `notella` |
 | Notingen personal | Locked / private | Gizli / kilitli | `hero-lock-closed` | private notes | `personal` |
 
 ## Empty / system states

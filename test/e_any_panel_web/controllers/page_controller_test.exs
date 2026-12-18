@@ -11,6 +11,12 @@ defmodule EAnyPanelWeb.PageControllerTest do
     assert html =~ ~s(id="landing-signal-merry")
     assert html =~ "Merry Notes"
     assert html =~ "Shared notes"
+    assert html =~ ~s(id="landing-signal-notstradamus")
+    assert html =~ "Notstradamus"
+    assert html =~ "Note tomorrow today"
+    assert html =~ ~s(id="landing-signal-notella")
+    assert html =~ "Notella"
+    assert html =~ "Spread notes here"
     assert html =~ ~s(id="home-enter-panel")
     assert html =~ "Enter panel"
     assert html =~ "under your control"
@@ -37,6 +43,11 @@ defmodule EAnyPanelWeb.PageControllerTest do
     assert html =~ "Panele gir"
     assert html =~ "Android indir"
     assert html =~ "Elin Musk"
+    assert html =~ "Notstradamus"
+    assert html =~ "Yarını bugünden not al"
+    assert html =~ "Notella"
+    assert html =~ "ekmeğe değil"
+    refute html =~ "not on toast"
     assert html =~ ~s(lang="tr")
   end
 

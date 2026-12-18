@@ -43,7 +43,7 @@ msgstr "Panele dön"
 msgid "Calendar"
 msgstr "Takvim"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:121
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:127
 #, elixir-autogen, elixir-format
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr "Capacitor kabuk APK — notingen.com paneline bağlanır. İndirme için giriş gerekir. iPhone: şimdilik Safari → Ana Ekrana Ekle."
@@ -93,7 +93,7 @@ msgstr "Kayıt tamamlanamadı."
 msgid "Daily work / ticket rows and vault approval flow."
 msgstr "Günlük iş / ticket satırları ve vault onay akışı."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:119
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:125
 #, elixir-autogen, elixir-format
 msgid "Download Android"
 msgstr "Android indir"
@@ -111,7 +111,7 @@ msgid "Email"
 msgstr "E-posta"
 
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:51
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:141
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:147
 #: lib/e_any_panel_web/live/session_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Enter panel"
@@ -312,7 +312,7 @@ msgstr "Kayıt ol"
 msgid "Reminders"
 msgstr "Anımsatıcılar"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:137
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:143
 #, elixir-autogen, elixir-format
 msgid "SHA-256 and steps"
 msgstr "SHA-256 ve adımlar"
@@ -344,7 +344,7 @@ msgstr "Sunucular"
 msgid "Session expired, please sign in again."
 msgstr "Oturum sona erdi, lütfen yeniden giriş yapın."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:136
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:142
 #, elixir-autogen, elixir-format
 msgid "Setup notes"
 msgstr "Kurulum notları"
@@ -496,3 +496,83 @@ msgstr "Kelime oyunu her zaman ikon ve sade açıklamayla gelir."
 #, elixir-autogen, elixir-format
 msgid "Notes, passwords, messages, and daily work in one panel — under your control."
 msgstr "Notlar, şifreler, mesajlar ve günlük işlerin tek panelde. Elin Musk'ının değil, senin kontrolünde."
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:122
+#, elixir-autogen, elixir-format
+msgid "Auto-save"
+msgstr "Otomatik kayıt"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:128
+#, elixir-autogen, elixir-format
+msgid "Capture fast"
+msgstr "Şimşek hızında yaz"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:136
+#, elixir-autogen, elixir-format
+msgid "Empty note"
+msgstr "Boş not"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:130
+#, elixir-autogen, elixir-format
+msgid "Locked / private"
+msgstr "Gizli / kilitli"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:135
+#, elixir-autogen, elixir-format
+msgid "No search results"
+msgstr "Sonuç yok"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:137
+#, elixir-autogen, elixir-format
+msgid "No todos yet"
+msgstr "Yapılacak yok"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:132
+#, elixir-autogen, elixir-format
+msgid "Note tomorrow today"
+msgstr "Yarını bugünden not al."
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:126
+#, elixir-autogen, elixir-format
+msgid "Notes that stay"
+msgstr "Unutulmayan notlar"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:120
+#, elixir-autogen, elixir-format
+msgid "Our motto"
+msgstr "Sloganımız"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:127
+#, elixir-autogen, elixir-format
+msgid "Power editor"
+msgstr "Güçlü editör"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:124
+#, elixir-autogen, elixir-format
+msgid "Recover deleted notes"
+msgstr "Silineni geri getir"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:129
+#, elixir-autogen, elixir-format
+msgid "Shared notes"
+msgstr "Paylaşılan notlar"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:121
+#, elixir-autogen, elixir-format
+msgid "Spaces under one canopy"
+msgstr "Tek çatı altında Space’ler"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:133
+#, elixir-autogen, elixir-format
+msgid "Spread notes here — not on toast"
+msgstr "Notlarını ekmeğe değil, Notella'ya sür."
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:123
+#, elixir-autogen, elixir-format
+msgid "Sync across devices"
+msgstr "Her cihazda senkron"
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:125
+#, elixir-autogen, elixir-format
+msgid "Upcoming due reminders"
+msgstr "Yaklaşan son tarih"
