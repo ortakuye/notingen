@@ -175,10 +175,11 @@ main,
 
 .hero-brand {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.35rem);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(0.65rem, 1.5vw, 1rem);
   max-width: 100%;
+  min-width: 0;
 }
 
 .hero-mark {
@@ -193,15 +194,16 @@ main,
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.4rem, 11vw, 8.5rem);
-  line-height: 0.9;
+  font-size: clamp(2.35rem, 9.5vw, 6.75rem);
+  line-height: 0.92;
   letter-spacing: -0.055em;
   max-width: 100%;
-  color: var(--signal);
+  overflow-wrap: normal;
   background: linear-gradient(115deg, #e8ff8a 0%, #c8f542 48%, #d4a27f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .slogan {
@@ -336,10 +338,18 @@ a.primary:hover,
   color: var(--mute);
 }
 
-.wordmark {
+.wordmark-text {
   display: block;
-  width: min(100%, 280px);
-  height: auto;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  background: linear-gradient(115deg, #e8ff8a 0%, #c8f542 48%, #d4a27f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .pair {
