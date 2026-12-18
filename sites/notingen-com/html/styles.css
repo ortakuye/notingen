@@ -304,6 +304,25 @@ a.primary:hover,
   padding-top: 2rem;
 }
 
+.brand-page {
+  min-height: calc(100svh - 8rem);
+  padding-top: 1.5rem;
+  padding-bottom: 3rem;
+}
+
+.brand-page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  background: linear-gradient(115deg, #e8ff8a 0%, #c8f542 55%, #d4a27f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
 .kit-label {
   margin: 2rem 0 0.85rem;
   font-family: var(--font-display);
