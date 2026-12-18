@@ -105,6 +105,78 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert_patch(view, "/admin/notingen?view=links")
   end
 
+  test "tag query param filters notes search", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, tagged} =
+      Hub.save(admin.id, nil, %{
+        "kind" => "note",
+        "title" => "Sprint board",
+        "body" => "tagged",
+        "tags" => "sprint",
+        "status" => "open"
+      })
+
+    {:ok, other} =
+      Hub.save(admin.id, nil, %{
+        "kind" => "note",
+        "title" => "Unrelated",
+        "body" => "plain",
+        "tags" => "",
+        "status" => "open"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, html} = live(conn, "/admin/notingen?tag=sprint")
+
+    assert html =~ ~s(value="sprint")
+    assert has_element?(view, "#simple-note-#{tagged.id}")
+    refute has_element?(view, "#simple-note-#{other.id}")
+  end
+
+  test "command field run creates a note and navigates", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+
+    assert has_element?(view, "#quick-switcher")
+    render_hook(view, "quick_switch", %{"q" => "#sprint"})
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             render_hook(view, "quick_switch_run", %{
+               "run" => "note",
+               "payload" => %{"title" => "From command", "body" => "", "tags" => "cmd"}
+             })
+
+    assert to =~ ~r|/admin/notingen/n/\d+|
+    assert [%{title: "From command", tags: tags}] = Hub.list(admin.id, "note", "From command", "")
+    assert tags =~ "cmd"
+  end
+
+  test "long-press action sheet opens pin and delete for a note", %{conn: conn} do
+    admin = user("admin")
+
+    {:ok, note} =
+      Hub.save(admin.id, nil, %{
+        "kind" => "note",
+        "title" => "Uzun bas",
+        "body" => "sheet",
+        "status" => "open"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+
+    assert has_element?(view, "#simple-note-#{note.id}[data-long-press-event=open_note_actions]")
+    render_hook(view, "open_note_actions", %{"id" => to_string(note.id)})
+    assert has_element?(view, "#note-actions")
+    assert has_element?(view, "#sheet-open-#{note.id}")
+    assert has_element?(view, "#sheet-pin-#{note.id}")
+    assert has_element?(view, "#sheet-delete-#{note.id}")
+    view |> element("#note-actions") |> render_click()
+    refute has_element?(view, "#note-actions")
+  end
+
   test "send note message posts hub_entry card to peer", %{conn: conn} do
     admin = user("admin")
 

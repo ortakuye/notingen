@@ -38,7 +38,7 @@ msgstr "Panele dön"
 
 #: lib/e_any_panel_web/components/mobile_shell.ex:310
 #: lib/e_any_panel_web/live/calendar_live.ex:194
-#: lib/e_any_panel_web/live/home_live.ex:1167
+#: lib/e_any_panel_web/live/home_live.ex:1194
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr "Takvim"
@@ -477,7 +477,7 @@ msgstr "Sağlayıcı e-posta adresi paylaşmadı."
 msgid "or email"
 msgstr "veya e-posta"
 
-#: lib/e_any_panel_web/live/home_live.ex:1148
+#: lib/e_any_panel_web/live/home_live.ex:1175
 #, elixir-autogen, elixir-format
 msgid "Note views"
 msgstr ""
@@ -572,7 +572,7 @@ msgstr "Yaklaşan son tarih"
 msgid "Inbox empty. Use + on Notes for a new note."
 msgstr "Gelen kutusu boş. Yeni not için Notlar’daki +."
 
-#: lib/e_any_panel_web/live/home_live.ex:1424
+#: lib/e_any_panel_web/live/home_live.ex:1451
 #, elixir-autogen, elixir-format
 msgid "No notes yet. Tap + to start writing."
 msgstr "Henüz not yok. + ile yazmaya başlayın."
@@ -581,3 +581,38 @@ msgstr "Henüz not yok. + ile yazmaya başlayın."
 #, elixir-autogen, elixir-format
 msgid "No shares yet. Make a note public to see it here."
 msgstr "Henüz paylaşım yok. Bir notu herkese açık yapınca burada görünür."
+
+#: lib/e_any_panel_web/live/home_live.ex:1541
+#, elixir-autogen, elixir-format
+msgid "Delete"
+msgstr "Sil"
+
+#: lib/e_any_panel_web/live/home_live.ex:1520
+#, elixir-autogen, elixir-format
+msgid "Open"
+msgstr "Aç"
+
+#: lib/e_any_panel_web/live/home_live.ex:1530
+#, elixir-autogen, elixir-format
+msgid "Pin"
+msgstr "Sabitle"
+
+#: lib/e_any_panel_web/live/home_live.ex:865
+#, elixir-autogen, elixir-format
+msgid "Save failed"
+msgstr "Kayıt başarısız"
+
+#: lib/e_any_panel_web/live/home_live.ex:863
+#, elixir-autogen, elixir-format
+msgid "Saved"
+msgstr "Kaydedildi"
+
+#: lib/e_any_panel_web/live/home_live.ex:861
+#, elixir-autogen, elixir-format
+msgid "Saving…"
+msgstr "Kaydediliyor…"
+
+#: lib/e_any_panel_web/live/home_live.ex:1530
+#, elixir-autogen, elixir-format
+msgid "Unpin"
+msgstr "Sabiti kaldır"

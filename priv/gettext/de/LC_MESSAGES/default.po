@@ -38,7 +38,7 @@ msgstr "Zurück zum Panel"
 
 #: lib/e_any_panel_web/components/mobile_shell.ex:310
 #: lib/e_any_panel_web/live/calendar_live.ex:194
-#: lib/e_any_panel_web/live/home_live.ex:1167
+#: lib/e_any_panel_web/live/home_live.ex:1194
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr "Kalender"
@@ -477,7 +477,7 @@ msgstr "Ihr Anbieter hat keine E-Mail-Adresse geteilt."
 msgid "or email"
 msgstr "oder E-Mail"
 
-#: lib/e_any_panel_web/live/home_live.ex:1148
+#: lib/e_any_panel_web/live/home_live.ex:1175
 #, elixir-autogen, elixir-format
 msgid "Note views"
 msgstr ""
@@ -572,7 +572,7 @@ msgstr ""
 msgid "Inbox empty. Use + on Notes for a new note."
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1424
+#: lib/e_any_panel_web/live/home_live.ex:1451
 #, elixir-autogen, elixir-format
 msgid "No notes yet. Tap + to start writing."
 msgstr ""
@@ -580,4 +580,39 @@ msgstr ""
 #: lib/e_any_panel_web/live/feed_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "No shares yet. Make a note public to see it here."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1541
+#, elixir-autogen, elixir-format
+msgid "Delete"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1520
+#, elixir-autogen, elixir-format
+msgid "Open"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1530
+#, elixir-autogen, elixir-format
+msgid "Pin"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:865
+#, elixir-autogen, elixir-format
+msgid "Save failed"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:863
+#, elixir-autogen, elixir-format
+msgid "Saved"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:861
+#, elixir-autogen, elixir-format
+msgid "Saving…"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1530
+#, elixir-autogen, elixir-format
+msgid "Unpin"
 msgstr ""

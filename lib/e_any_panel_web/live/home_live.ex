@@ -43,6 +43,7 @@ defmodule EAnyPanelWeb.HomeLive do
          share_sheet_open?: false,
          note_menu_open?: false,
          note_menu_id: nil,
+         action_note: nil,
          link_cards: [],
          note_has_password?: false,
          device_count: 0,
@@ -105,6 +106,7 @@ defmodule EAnyPanelWeb.HomeLive do
        share_confirm: nil,
        share_sheet_open?: false,
        note_menu_open?: false,
+       action_note: nil,
        link_cards: link_cards
      )
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
@@ -113,15 +115,25 @@ defmodule EAnyPanelWeb.HomeLive do
   def handle_params(params, _uri, socket) do
     view = Content.normalize_view(Map.get(params, "view", "all"))
 
+    # Ctrl+K `#tag` navigates here with ?tag= — set search query from it.
+    query =
+      case Map.fetch(params, "tag") do
+        {:ok, tag} -> tag |> to_string() |> String.trim()
+        :error -> socket.assigns[:query] || ""
+      end
+
     {:noreply,
      socket
      |> assign(
        note: nil,
+       action_note: nil,
        view: view,
+       query: query,
        page_title: Content.view_label(view),
        draft_url: params["url"] || "",
        draft_title: params["title"] || ""
      )
+     |> load_notes()
      |> load_view()
      |> load_inbox()
      |> maybe_capture_share(params)}
@@ -178,6 +190,7 @@ defmodule EAnyPanelWeb.HomeLive do
              "tags" => note.tags || ""
            }) do
         {:ok, updated} ->
+          # Don't reload the whole list while editing — keeps autosave fast on mobile.
           {:noreply,
            socket
            |> assign(
@@ -186,8 +199,7 @@ defmodule EAnyPanelWeb.HomeLive do
              page_title: updated.title,
              link_cards: LinkPreview.cards_from_text(updated.body || "")
            )
-           |> push_event("note-editor:saved", %{})
-           |> load_notes()}
+           |> push_event("note-editor:saved", %{})}
 
         {:error, _} ->
           {:noreply, assign(socket, editor_status: "error")}
@@ -209,7 +221,8 @@ defmodule EAnyPanelWeb.HomeLive do
            "tags" => attrs["tags"] || ""
          }) do
       {:ok, updated} ->
-        {:noreply, socket |> assign(note: updated, page_title: updated.title) |> load_notes()}
+        {:noreply,
+         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
@@ -223,13 +236,26 @@ defmodule EAnyPanelWeb.HomeLive do
       if socket.assigns.note && to_string(socket.assigns.note.id) == to_string(id) do
         assign(socket,
           note: Hub.get!(socket.assigns.current_user.id, id),
-          note_menu_open?: false
+          note_menu_open?: false,
+          action_note: nil
         )
       else
-        assign(socket, note_menu_open?: false, note_menu_id: nil)
+        assign(socket, note_menu_open?: false, note_menu_id: nil, action_note: nil)
       end
 
     {:noreply, load_notes(socket)}
+  end
+
+  def handle_event("open_note_actions", %{"id" => id}, socket) do
+    note =
+      Enum.find(socket.assigns[:notes] || [], fn n -> to_string(n.id) == to_string(id) end) ||
+        Hub.get!(socket.assigns.current_user.id, id)
+
+    {:noreply, assign(socket, action_note: note, note_menu_open?: false, note_menu_id: nil)}
+  end
+
+  def handle_event("close_note_actions", _, socket) do
+    {:noreply, assign(socket, action_note: nil)}
   end
 
   def handle_event("delete_note", %{"id" => id}, socket) do
@@ -835,10 +861,21 @@ defmodule EAnyPanelWeb.HomeLive do
                 id="editor-status"
                 data-editor-status
                 data-state={@editor_status}
-                class="ntg-save-dot"
-                title={@editor_status}
+                class="ntg-status-bar"
                 aria-live="polite"
               >
+                <span class="ntg-save-dot" data-state={@editor_status}></span>
+                <span class="ntg-status-text">
+                  <%= case @editor_status do %>
+                    <% "saving" -> %>
+                      {gettext("Saving…")}
+                    <% "saved" -> %>
+                      {gettext("Saved")}
+                    <% "error" -> %>
+                      {gettext("Save failed")}
+                    <% _ -> %>
+                  <% end %>
+                </span>
               </span>
             </div>
           </.form>
@@ -1427,6 +1464,9 @@ defmodule EAnyPanelWeb.HomeLive do
               :for={note <- @notes}
               id={"simple-note-#{note.id}"}
               class="ntg-pin-card group"
+              phx-hook="LongPress"
+              data-id={note.id}
+              data-long-press-event="open_note_actions"
             >
               <button
                 type="button"
@@ -1452,43 +1492,67 @@ defmodule EAnyPanelWeb.HomeLive do
                   id={"list-menu-#{note.id}"}
                   type="button"
                   class="ntg-icon-btn bg-base-100/90"
-                  phx-click="toggle_note_menu"
+                  data-no-long-press
+                  phx-click="open_note_actions"
                   phx-value-id={note.id}
                   aria-label="Hızlı işlemler"
                 >
                   <.icon name="hero-ellipsis-horizontal" class="size-4" />
                 </button>
               </div>
-              <div
-                :if={@note_menu_open? and @note_menu_id == to_string(note.id)}
-                id={"list-note-menu-#{note.id}"}
-                class="ntg-menu right-2 top-12"
-                phx-click-away="close_note_menu"
-              >
-                <button
-                  id={"list-pin-#{note.id}"}
-                  type="button"
-                  class="ntg-menu-item"
-                  phx-click="toggle_pin"
-                  phx-value-id={note.id}
-                >
-                  {if note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
-                </button>
-                <button
-                  id={"list-delete-#{note.id}"}
-                  type="button"
-                  class="ntg-menu-item text-error"
-                  phx-click="delete_note"
-                  phx-value-id={note.id}
-                  data-confirm="Bu not silinsin mi?"
-                >
-                  Sil
-                </button>
-              </div>
             </article>
           </div>
         </section>
       <% end %>
+
+      <div
+        :if={@action_note}
+        id="note-actions"
+        class="ntg-sheet-backdrop"
+        phx-click="close_note_actions"
+      >
+        <div
+          class="ntg-sheet ntg-sheet-rise"
+          id="note-actions-panel"
+          phx-click-away="close_note_actions"
+        >
+          <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+          <p class="mb-3 line-clamp-2 text-sm font-semibold">{@action_note.title}</p>
+          <div class="grid gap-1">
+            <button
+              id={"sheet-open-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item"
+              phx-click="open"
+              phx-value-id={@action_note.id}
+            >
+              <.icon name="hero-document-text" class="size-4 opacity-70" />
+              {gettext("Open")}
+            </button>
+            <button
+              id={"sheet-pin-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item"
+              phx-click="toggle_pin"
+              phx-value-id={@action_note.id}
+            >
+              <.icon name="hero-bookmark" class="size-4 opacity-70" />
+              {if @action_note.pinned, do: gettext("Unpin"), else: gettext("Pin")}
+            </button>
+            <button
+              id={"sheet-delete-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item text-error"
+              phx-click="delete_note"
+              phx-value-id={@action_note.id}
+              data-confirm="Bu not silinsin mi?"
+            >
+              <.icon name="hero-trash" class="size-4 opacity-70" />
+              {gettext("Delete")}
+            </button>
+          </div>
+        </div>
+      </div>
     </EAnyPanelWeb.MobileShell.shell>
     """
   end
