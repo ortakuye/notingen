@@ -92,6 +92,8 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
       live "/admin/notingen/gelen", InboxLive, :index
+      live "/admin/notingen/sunucular", SunucularLive, :index
+      live "/admin/notingen/sunucular/:id", SunucularLive, :show
       live "/admin/notingen/dosyalar", NotesFilesLive, :index
       live "/admin/notingen/takvim", CalendarLive, :index
       live "/admin/notingen/isler", ActivitiesLive, :index

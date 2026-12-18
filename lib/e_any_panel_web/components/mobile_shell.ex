@@ -283,6 +283,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry("Takvim", ~p"/admin/notingen/takvim", "calendar"),
       entry("Bağlantılar", ~p"/admin/notingen?view=links", "yer imi bookmark"),
       entry("Şifreler", ~p"/admin/passwords", "parola sifre kasa"),
+      entry("Sunucular", ~p"/admin/notingen/sunucular", "sunucu kimsufi docker ssh infra"),
       entry("Bugün", ~p"/admin/notingen/isler", "isler"),
       entry("Dosyalar", ~p"/admin/notingen/dosyalar", "dosya"),
       entry("Onaylar", ~p"/admin/approvals", "onay"),
@@ -312,6 +313,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"ben", "Ben",
        [
          {"passwords", ~p"/admin/passwords", "Şifreler"},
+         {"servers", ~p"/admin/notingen/sunucular", "Sunucular"},
          {"approvals", ~p"/admin/approvals", "Onaylar"},
          {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"messages", ~p"/admin/messages", "Mesajlar"}
@@ -343,6 +345,7 @@ defmodule EAnyPanelWeb.MobileShell do
       {"Ben",
        [
          {"passwords", ~p"/admin/passwords", "Şifreler"},
+         {"servers", ~p"/admin/notingen/sunucular", "Sunucular"},
          {"approvals", ~p"/admin/approvals", "Onaylar"},
          {"work", ~p"/admin/notingen/isler", "Bugün"},
          {"messages", ~p"/admin/messages", "Mesajlar"},
