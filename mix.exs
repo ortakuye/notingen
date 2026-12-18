@@ -71,6 +71,7 @@ defmodule EAnyPanel.MixProject do
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
       {:argon2_elixir, "~> 4.0"},
+      {:assent, "~> 0.4"},
       {:cloak, "~> 1.1"},
       {:cloak_ecto, "~> 1.3"},
       {:nimble_totp, "~> 1.0"},

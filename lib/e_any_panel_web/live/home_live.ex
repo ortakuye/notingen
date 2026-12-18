@@ -31,7 +31,7 @@ defmodule EAnyPanelWeb.HomeLive do
        socket
        |> assign(
          current_scope: %{user: user},
-         page_title: "Notlar",
+         page_title: "Notes",
          query: "",
          note: nil,
          view: "all",
@@ -1145,7 +1145,7 @@ defmodule EAnyPanelWeb.HomeLive do
             id="notes-views"
             class="ntg-view-tabs"
             role="tablist"
-            aria-label="Not biçimleri"
+            aria-label={gettext("Note views")}
           >
             <button
               :for={{key, meta} <- Content.views()}
@@ -1164,7 +1164,7 @@ defmodule EAnyPanelWeb.HomeLive do
               navigate={~p"/admin/notingen/takvim"}
               class="ntg-view-tab"
             >
-              Takvim
+              {gettext("Calendar")}
             </.link>
           </div>
 

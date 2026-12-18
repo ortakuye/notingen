@@ -4,6 +4,7 @@
 - Motto: “Nothing matters? NOTINGEN matters.”
 - Product line: “Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.” — SSOT + AI + operasyon merkezi (`docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, masraf `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`, ADR 006).
 - Access: `/login` and self-serve `/register`. Every hub query and mutation uses the signed-in user's ID.
+- OAuth sign-in (Assent): Google / GitHub / Microsoft when `GOOGLE_*` / `GITHUB_*` / `MICROSOFT_*` client id+secret are set; callback `/auth/:provider/callback`. ChatGPT / Claude / Grok shown as coming soon (no public consumer IdP). Identities live in `user_identities`; local password remains optional for OAuth-only users. Separate from OneNote Graph device-code.
 - Tenant address (register + Profil): `xxxx.notingen.com` (subdomain), `notingen.com/xxxx` (path), or a custom domain. Mode is stored on `tenants.url_mode`.
 - Notes: title, customer/category, status, source URL and Markdown text; manual UTF-8 .md/.markdown/.txt import (200 KB maximum), filtered Markdown export.
 - Daily work: customer/category, date, minutes and status. Month/search filters determine displayed records and hour totals. Zero minutes is allowed for an unestimated record; no hours are invented.

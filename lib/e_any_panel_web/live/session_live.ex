@@ -2,6 +2,7 @@ defmodule EAnyPanelWeb.SessionLive do
   use EAnyPanelWeb, :live_view
 
   alias EAnyPanel.Accounts
+  alias EAnyPanel.Auth.OAuth
 
   @impl true
   def mount(_params, session, socket) do
@@ -13,6 +14,8 @@ defmodule EAnyPanelWeb.SessionLive do
       |> assign(:setup_needed?, Accounts.setup_needed?())
       |> assign(:form, to_form(%{"email" => "", "password" => ""}))
       |> assign(:token, nil)
+      |> assign(:oauth_enabled, OAuth.enabled_providers())
+      |> assign(:oauth_coming_soon, OAuth.coming_soon_providers())
 
     # The TOTP step arrives via /login/totp?token=X — keep the token so the
     # verify handler can finalize the session.
@@ -45,7 +48,30 @@ defmodule EAnyPanelWeb.SessionLive do
           </div>
         <% end %>
 
-        <.form for={@form} id="login-form" phx-submit="login" class="mt-6 grid gap-3">
+        <div id="oauth-providers" class="mt-6 grid gap-2">
+          <a
+            :for={provider <- @oauth_enabled}
+            id={"oauth-" <> provider}
+            href={~p"/auth/#{provider}"}
+            class="btn btn-outline min-h-11 w-full justify-center"
+          >
+            {gettext("Continue with %{provider}", provider: OAuth.label(provider))}
+          </a>
+          <button
+            :for={provider <- @oauth_coming_soon}
+            id={"oauth-soon-" <> provider}
+            type="button"
+            class="btn btn-ghost min-h-11 w-full justify-center opacity-60"
+            disabled
+            title={gettext("Coming soon")}
+          >
+            {gettext("%{provider} — coming soon", provider: OAuth.label(provider))}
+          </button>
+        </div>
+
+        <div class="divider text-xs opacity-60">{gettext("or email")}</div>
+
+        <.form for={@form} id="login-form" phx-submit="login" class="grid gap-3">
           <.input
             field={@form[:email]}
             type="email"

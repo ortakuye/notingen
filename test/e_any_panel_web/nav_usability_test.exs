@@ -62,11 +62,11 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     refute has_element?(view, "#header-logout")
     refute html =~ "Ops panel"
 
-    assert has_element?(view, "#view-all", "Notlar")
-    assert has_element?(view, "#view-reminders", "Anımsatıcılar")
-    assert has_element?(view, "#view-links", "Bağlantılar")
-    assert has_element?(view, "#view-passwords", "Şifreler")
-    assert has_element?(view, "#view-calendar", "Takvim")
+    assert has_element?(view, "#view-all", "Notes")
+    assert has_element?(view, "#view-reminders", "Reminders")
+    assert has_element?(view, "#view-links", "Links")
+    assert has_element?(view, "#view-passwords", "Passwords")
+    assert has_element?(view, "#view-calendar", "Calendar")
   end
 
   test "unread count sits on Me and Messages; inbox badge on Inbox", %{conn: conn} do

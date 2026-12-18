@@ -39,6 +39,6 @@ defmodule EAnyPanel.ContentTodoReminderTest do
 
   test "due view aliases to reminders" do
     assert Content.normalize_view("due") == "reminders"
-    assert Content.view_label("due") == "Anımsatıcılar"
+    assert Content.view_label("due") == "Reminders"
   end
 end

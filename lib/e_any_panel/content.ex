@@ -10,11 +10,12 @@ defmodule EAnyPanel.Content do
   alias EAnyPanel.Content.Templates
 
   # Core note variants — everything else is a filter of the same pages/blocks.
+  # Labels are English source strings (Gettext default locale).
   @views %{
-    "all" => %{label: "Notlar", types: nil},
-    "reminders" => %{label: "Anımsatıcılar", types: ["todo"]},
-    "links" => %{label: "Bağlantılar", types: ["link"]},
-    "passwords" => %{label: "Şifreler", types: ["password"]}
+    "all" => %{label: "Notes", types: nil},
+    "reminders" => %{label: "Reminders", types: ["todo"]},
+    "links" => %{label: "Links", types: ["link"]},
+    "passwords" => %{label: "Passwords", types: ["password"]}
   }
 
   @view_aliases %{
@@ -33,7 +34,7 @@ defmodule EAnyPanel.Content do
 
   def normalize_view(_), do: "all"
 
-  def view_label(key), do: get_in(@views, [normalize_view(key), :label]) || "Notlar"
+  def view_label(key), do: get_in(@views, [normalize_view(key), :label]) || "Notes"
 
   def list_pages(user_id, query \\ "") do
     Hub.list(user_id, "note", query, "")

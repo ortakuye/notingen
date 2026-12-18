@@ -7,7 +7,7 @@ defmodule EAnyPanel.Accounts do
   """
   import Ecto.Query, warn: false
   alias EAnyPanel.Repo
-  alias EAnyPanel.Accounts.User
+  alias EAnyPanel.Accounts.{User, UserIdentity}
   alias EAnyPanel.Tenants
 
   def list_users, do: Repo.all(User)
@@ -276,7 +276,7 @@ defmodule EAnyPanel.Accounts do
 
     with user when not is_nil(user) <- get_user_by_email(email),
          false <- guest?(user),
-         true <- Argon2.verify_pass(password, user.hashed_password) do
+         true <- password_match?(user, password) do
       {:ok, user}
     else
       _ -> :error
@@ -285,10 +285,194 @@ defmodule EAnyPanel.Accounts do
 
   def authenticate_by_email_and_password(_, _), do: :error
 
+  defp password_match?(%User{hashed_password: hash}, password)
+       when is_binary(hash) and hash != "" do
+    Argon2.verify_pass(password, hash)
+  end
+
+  defp password_match?(_, _), do: false
+
   @doc "Re-verify the password for an already-known user (vault re-auth)."
   def verify_password(user, password) when is_binary(password) do
     password = normalize_password(password)
-    if Argon2.verify_pass(password, user.hashed_password), do: :ok, else: :error
+    if password_match?(user, password), do: :ok, else: :error
+  end
+
+  @doc "Find a linked OAuth identity."
+  def get_identity(provider, uid)
+      when is_binary(provider) and is_binary(uid) do
+    Repo.one(
+      from i in UserIdentity,
+        where: i.provider == ^provider and i.uid == ^uid,
+        preload: [:user]
+    )
+  end
+
+  @doc """
+  Resolve an Assent user map into a local user.
+
+  Links an existing identity, attaches to email match, claims a guest session,
+  or creates a new viewer.
+  """
+  def upsert_from_oauth(provider, oauth_user, opts \\ [])
+      when is_binary(provider) and is_map(oauth_user) do
+    uid = oauth_uid(oauth_user)
+    email = oauth_email(oauth_user)
+    guest = Keyword.get(opts, :guest)
+
+    cond do
+      is_nil(uid) or uid == "" ->
+        {:error, :missing_uid}
+
+      is_nil(email) or email == "" ->
+        {:error, :missing_email}
+
+      true ->
+        case do_upsert_from_oauth(provider, uid, email, oauth_user, guest) do
+          {:ok, user} -> {:ok, user}
+          {:error, reason} -> {:error, reason}
+        end
+    end
+  end
+
+  defp do_upsert_from_oauth(provider, uid, email, oauth_user, guest) do
+    Repo.transaction(fn ->
+      case get_identity(provider, uid) do
+        %UserIdentity{user: %User{} = user} ->
+          discard_guest_if_other(guest, user)
+          user
+
+        nil ->
+          user = resolve_oauth_user(email, oauth_user, guest)
+
+          case link_identity(user, provider, uid) do
+            {:ok, _} -> user
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+      end
+    end)
+  end
+
+  defp resolve_oauth_user(email, oauth_user, guest) do
+    if guest?(guest) do
+      claim_guest_via_oauth!(guest, email, oauth_user)
+    else
+      case get_user_by_email(email) do
+        %User{} = user ->
+          if guest?(user) do
+            claim_guest_via_oauth!(user, email, oauth_user)
+          else
+            user
+          end
+
+        nil ->
+          create_oauth_user!(email, oauth_user)
+      end
+    end
+  end
+
+  defp discard_guest_if_other(%User{} = guest, %User{} = user) do
+    if guest?(guest) and guest.id != user.id do
+      _ = Repo.delete(guest)
+    end
+
+    :ok
+  end
+
+  defp discard_guest_if_other(_, _), do: :ok
+
+  defp claim_guest_via_oauth!(%User{} = guest, email, oauth_user) do
+    username = oauth_username(oauth_user, email)
+
+    attrs = %{
+      "email" => email,
+      "username" => username,
+      "role" => guest.role || "admin",
+      "guest" => false
+    }
+
+    case guest |> User.oauth_changeset(attrs) |> Repo.update() do
+      {:ok, claimed} ->
+        _ = maybe_rename_tenant(claimed)
+        claimed
+
+      {:error, changeset} ->
+        Repo.rollback(changeset)
+    end
+  end
+
+  defp create_oauth_user!(email, oauth_user) do
+    attrs = %{
+      "email" => email,
+      "username" => oauth_username(oauth_user, email),
+      "role" => "viewer",
+      "guest" => false
+    }
+
+    case %User{} |> User.oauth_changeset(attrs) |> Repo.insert() do
+      {:ok, user} ->
+        _ = Tenants.ensure_primary_tenant!(user)
+        user
+
+      {:error, changeset} ->
+        Repo.rollback(changeset)
+    end
+  end
+
+  def link_identity(%User{} = user, provider, uid)
+      when is_binary(provider) and is_binary(uid) do
+    %UserIdentity{}
+    |> UserIdentity.changeset(%{provider: provider, uid: uid, user_id: user.id})
+    |> Repo.insert()
+  end
+
+  defp oauth_uid(%{"sub" => sub}) when is_binary(sub) and sub != "", do: sub
+  defp oauth_uid(%{sub: sub}) when is_binary(sub) and sub != "", do: sub
+  defp oauth_uid(%{"id" => id}) when is_binary(id) and id != "", do: id
+  defp oauth_uid(%{id: id}) when is_binary(id) and id != "", do: to_string(id)
+  defp oauth_uid(%{"id" => id}) when is_integer(id), do: Integer.to_string(id)
+  defp oauth_uid(_), do: nil
+
+  defp oauth_email(user) do
+    raw =
+      Map.get(user, "email") ||
+        Map.get(user, :email) ||
+        get_in(user, ["user", "email"])
+
+    case normalize_email(raw) do
+      "" -> nil
+      email -> email
+    end
+  end
+
+  defp oauth_username(oauth_user, email) do
+    raw =
+      Map.get(oauth_user, "preferred_username") ||
+        Map.get(oauth_user, "nickname") ||
+        Map.get(oauth_user, "name") ||
+        email |> String.split("@") |> List.first()
+
+    raw
+    |> to_string()
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9_-]+/, "-")
+    |> String.trim("-")
+    |> case do
+      s when byte_size(s) < 3 ->
+        "user-#{System.unique_integer([:positive])}"
+
+      s ->
+        String.slice(s, 0, 32)
+    end
+    |> unique_username()
+  end
+
+  defp unique_username(base) do
+    if Repo.exists?(from u in User, where: u.username == ^base) do
+      unique_username("#{String.slice(base, 0, 24)}-#{System.unique_integer([:positive])}")
+    else
+      base
+    end
   end
 
   @doc "Verify a TOTP code against the user's binary secret."

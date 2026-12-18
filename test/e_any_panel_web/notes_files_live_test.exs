@@ -35,7 +35,7 @@ defmodule EAnyPanelWeb.NotesFilesLiveTest do
   test "takvim page loads", %{conn: conn} do
     {conn, _admin} = admin_conn(conn)
     {:ok, _view, html} = live(conn, "/admin/notingen/takvim")
-    assert html =~ "Takvim"
+    assert html =~ "Calendar"
     assert html =~ "Belge tarihi"
   end
 end

@@ -14,7 +14,7 @@ defmodule EAnyPanelWeb.CalendarLive do
     {:ok,
      socket
      |> assign(
-       page_title: "Takvim",
+       page_title: "Calendar",
        view: "month",
        cursor: today,
        date_kinds: ["document_date", "due_at"],
@@ -191,7 +191,7 @@ defmodule EAnyPanelWeb.CalendarLive do
       flash={@flash}
       scope={@current_scope}
       current="notingen"
-      title="Takvim"
+      title={gettext("Calendar")}
       show_fab={false}
       compact_header={true}
     >
