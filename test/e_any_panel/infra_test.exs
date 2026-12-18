@@ -21,6 +21,8 @@ defmodule EAnyPanel.InfraTest do
     groups = Infra.services_by_group(host)
     assert Enum.any?(groups, fn {g, _} -> g == "İzleme" end)
     assert Enum.any?(groups, fn {g, _} -> g == "NOTINGEN" end)
+    izleme = groups |> Enum.find(fn {g, _} -> g == "İzleme" end) |> elem(1)
+    assert Enum.any?(izleme, &(&1.name == "Tuxee" and &1.url == "https://tuxee.e-any.online"))
     # idempotent
     assert length(Infra.ensure_defaults!(user.id)) == 1
   end

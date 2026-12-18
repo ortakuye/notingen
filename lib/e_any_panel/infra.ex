@@ -110,9 +110,23 @@ defmodule EAnyPanel.Infra do
   """
   def ensure_defaults!(user_id) when is_integer(user_id) do
     case list_hosts(user_id) do
-      [] -> seed_kimsufi_template!(user_id)
-      hosts -> hosts
+      [] ->
+        seed_kimsufi_template!(user_id)
+
+      hosts ->
+        Enum.each(hosts, &ensure_known_services!(user_id, &1))
+        list_hosts(user_id)
     end
+  end
+
+  defp ensure_known_services!(user_id, %Host{} = host) do
+    existing = MapSet.new(host.services, & &1.name)
+
+    kimsufi_services()
+    |> Enum.filter(fn {_i, attrs} -> attrs["name"] not in existing end)
+    |> Enum.each(fn {i, attrs} ->
+      _ = create_service(user_id, host.id, Map.put(attrs, "sort_order", i))
+    end)
   end
 
   defp seed_kimsufi_template!(user_id) do
@@ -187,6 +201,17 @@ defmodule EAnyPanel.Infra do
        )},
       {4,
        svc(
+         "Tuxee",
+         "shell",
+         "desktop",
+         "İzleme",
+         "https://tuxee.e-any.online",
+         nil,
+         "/etc/tuxee",
+         "Web masaüstü · dosya + kalıcı terminal · Aç"
+       )},
+      {5,
+       svc(
          "e-any-panel",
          "docker",
          "panel",
@@ -196,7 +221,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/e-any-panel",
          "Panel + NOTINGEN"
        )},
-      {5,
+      {6,
        svc(
          "notingen-site",
          "docker",
@@ -207,7 +232,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/notingen-site",
          "Landing"
        )},
-      {6,
+      {7,
        svc(
          "vaultwarden",
          "docker",
@@ -218,7 +243,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/vaultwarden",
          "Kasa (Bitwarden uyumlu)"
        )},
-      {7,
+      {8,
        svc(
          "core-nginx",
          "proxy",
@@ -229,7 +254,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/core",
          "NPM · 80/443/81"
        )},
-      {8,
+      {9,
        svc(
          "core-postgres",
          "db",
@@ -240,7 +265,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/core",
          "Panel DB · SSH tüneli veya iç ağ"
        )},
-      {9,
+      {10,
        svc(
          "core-redis",
          "docker",
@@ -251,7 +276,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/core",
          "Redis · iç ağ"
        )},
-      {10,
+      {11,
        svc(
          "agentandbot-core",
          "docker",
@@ -262,7 +287,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/qm",
          "QM core"
        )},
-      {11,
+      {12,
        svc(
          "omniroute",
          "docker",
@@ -273,7 +298,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/omnirouter",
          "Omni router"
        )},
-      {12,
+      {13,
        svc(
          "agent-zero",
          "docker",
@@ -284,7 +309,7 @@ defmodule EAnyPanel.Infra do
          "/mnt/data/stacks/agent-zero",
          "Yüksek RAM · :5175"
        )},
-      {13,
+      {14,
        svc(
          "hummingbot-api",
          "docker",

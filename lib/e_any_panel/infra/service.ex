@@ -2,8 +2,8 @@ defmodule EAnyPanel.Infra.Service do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @kinds ~w(docker app proxy db volume stack link monitor)
-  @roles ~w(panel site vault postgres nginx monitor other)
+  @kinds ~w(docker app proxy db volume stack link monitor shell)
+  @roles ~w(panel site vault postgres nginx monitor desktop other)
 
   schema "infra_services" do
     belongs_to :user, EAnyPanel.Accounts.User
