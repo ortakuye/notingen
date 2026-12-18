@@ -1,7 +1,7 @@
 defmodule EAnyPanel.Content do
   @moduledoc """
   Notion-like pages made of reusable blocks. Pages are hub_entries (notes);
-  modules (alışveriş, anımsatıcı, bağlantı, fiyat) are block types + views.
+  modules (alışveriş, anımsatıcı, bağlantı, fiyat, domain) are block types + views.
   """
 
   import Ecto.Query
@@ -15,17 +15,22 @@ defmodule EAnyPanel.Content do
     "all" => %{label: "Notes", types: nil},
     "reminders" => %{label: "Reminders", types: ["todo"]},
     "links" => %{label: "Links", types: ["link"]},
-    "passwords" => %{label: "Passwords", types: ["password"]}
+    "passwords" => %{label: "Passwords", types: ["password"]},
+    "domains" => %{label: "Domains", types: ["domain"]}
   }
+
+  @view_order ~w(all reminders links passwords domains)
 
   @view_aliases %{
     "todos" => "reminders",
     "due" => "reminders",
     "shopping" => "all",
-    "prices" => "all"
+    "prices" => "all",
+    "domainler" => "domains",
+    "domain" => "domains"
   }
 
-  def views, do: @views
+  def views, do: Enum.map(@view_order, &{&1, Map.fetch!(@views, &1)})
 
   def normalize_view(key) when is_binary(key) do
     key = Map.get(@view_aliases, key, key)

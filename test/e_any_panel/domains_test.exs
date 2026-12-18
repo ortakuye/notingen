@@ -27,6 +27,18 @@ defmodule EAnyPanel.DomainsTest do
     assert domain.name == "example.com"
     loaded = Domains.get(user.id, domain.id)
     assert Domain.days_left(loaded, Date.utc_today()) == 40
+    assert is_integer(loaded.note_id)
+    note = EAnyPanel.Hub.get!(user.id, loaded.note_id)
+    assert note.title == "example.com"
+    assert note.kind == "note"
+    assert Enum.any?(EAnyPanel.Content.list_blocks(user.id, note.id), &(&1.type == "domain"))
+  end
+
+  test "deleting the note removes the domain inventory row" do
+    user = user!()
+    {:ok, domain} = Domains.create(user.id, %{"name" => "gone.test"})
+    {:ok, _} = EAnyPanel.Hub.delete(user.id, domain.note_id)
+    assert Domains.get(user.id, domain.id) == nil
   end
 
   test "users cannot read each other's domains" do
@@ -68,6 +80,7 @@ defmodule EAnyPanel.DomainsTest do
     assert public.login_email == "login@example.test"
     refute Map.has_key?(public, :password)
     refute inspect(public) =~ "not-a-real-secret"
+    assert public.note_id == domain.note_id
   end
 
   test "links a domain to a server and lists it from the host" do

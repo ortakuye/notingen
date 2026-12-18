@@ -29,7 +29,6 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     for {id, label} <- [
           {"passwords", "Passwords"},
           {"servers", "Servers"},
-          {"domains", "Domains"},
           {"messages", "Messages"},
           {"approvals", "Approvals"},
           {"work", "Today"},
@@ -39,6 +38,9 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
         ] do
       assert has_element?(view, "#more-#{id}", label)
     end
+
+    refute has_element?(view, "#more-domains")
+    refute has_element?(view, "#desktop-nav-domains")
 
     assert has_element?(view, "#tab-notingen", "Notes")
     assert has_element?(view, "#tab-inbox", "Inbox")
@@ -67,6 +69,7 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#view-reminders", "Reminders")
     assert has_element?(view, "#view-links", "Links")
     assert has_element?(view, "#view-passwords", "Passwords")
+    assert has_element?(view, "#view-domains", "Domains")
     assert has_element?(view, "#view-calendar", "Calendar")
   end
 

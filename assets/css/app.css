@@ -1320,15 +1320,19 @@ body {
 }
 
 .ntg-view-tab {
+  display: inline-flex;
+  align-items: center;
   flex: 0 0 auto;
   min-height: 2.65rem;
   padding: 0 0.95rem;
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--ntg-ink) 10%, transparent);
   background: color-mix(in oklab, var(--ntg-surface) 55%, transparent);
+  color: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  text-decoration: none;
   transition:
     background 160ms ease,
     color 160ms ease,

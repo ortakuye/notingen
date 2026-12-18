@@ -14,7 +14,7 @@ defmodule EAnyPanelWeb.LocaleSwitcher do
     assigns = assign(assigns, :locales, G.known_locales())
 
     ~H"""
-    <div id={@id} class={["inline-flex", @class]}>
+    <div id={@id} class={@class || "inline-flex"}>
       <label class="sr-only" for={"#{@id}-select"}>{gettext("Language")}</label>
       <select
         id={"#{@id}-select"}

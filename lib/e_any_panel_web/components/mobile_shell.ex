@@ -303,7 +303,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Links"), ~p"/admin/notingen?view=links", "yer imi bookmark links"),
       entry(gettext("Passwords"), ~p"/admin/passwords", "parola sifre kasa passwords"),
       entry(gettext("Servers"), ~p"/admin/notingen/sunucular", "sunucu kimsufi docker ssh infra"),
-      entry(gettext("Domains"), ~p"/admin/notingen/domainler", "domain hosting dns ssl"),
+      entry(gettext("Domains"), ~p"/admin/notingen?view=domains", "domain hosting dns ssl"),
       entry(gettext("Today"), ~p"/admin/notingen/isler", "isler today"),
       entry(gettext("Files"), ~p"/admin/notingen/dosyalar", "dosya files"),
       entry(gettext("Approvals"), ~p"/admin/approvals", "onay approvals"),
@@ -334,7 +334,6 @@ defmodule EAnyPanelWeb.MobileShell do
        [
          {"passwords", ~p"/admin/passwords", gettext("Passwords")},
          {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-         {"domains", ~p"/admin/notingen/domainler", gettext("Domains")},
          {"approvals", ~p"/admin/approvals", gettext("Approvals")},
          {"work", ~p"/admin/notingen/isler", gettext("Today")},
          {"messages", ~p"/admin/messages", gettext("Messages")}
@@ -367,7 +366,6 @@ defmodule EAnyPanelWeb.MobileShell do
        [
          {"passwords", ~p"/admin/passwords", gettext("Passwords")},
          {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-         {"domains", ~p"/admin/notingen/domainler", gettext("Domains")},
          {"approvals", ~p"/admin/approvals", gettext("Approvals")},
          {"work", ~p"/admin/notingen/isler", gettext("Today")},
          {"messages", ~p"/admin/messages", gettext("Messages")},

@@ -11,6 +11,7 @@ defmodule EAnyPanel.Content.Registry do
     Blocks.Link,
     Blocks.PriceWatch,
     Blocks.Password,
+    Blocks.Domain,
     Blocks.Image,
     Blocks.File,
     Blocks.Divider

@@ -1,0 +1,44 @@
+{
+  "version": "2026.12.18-note-core-audit",
+  "title": "Her şey not: domain filtresi",
+  "released_at": "2026-12-18T23:30:00Z",
+  "summary": "Domain takibi ayrı uygulama değil. Notlar içindeki Domains çipi. Eski Domainler adresi nota yönlenir.",
+  "steps": [
+    {
+      "id": "domains-cip",
+      "title": "1 · Notlar çipi",
+      "what": "Notlar ekranında Domains çipine dokun. Ben menüsünde ayrı Domainler satırı olmamalı.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-views",
+      "expect": "view-domains görünür; more-domains yok",
+      "safe_note": "Gerçek müşteri domaini veya şifre yazma."
+    },
+    {
+      "id": "domain-not-ekle",
+      "title": "2 · Domain notu",
+      "what": "Domains görünümünde ornek.test yazıp Not olarak ekle. Açılan sayfa bir not olmalı; kasa maskesi ve Kasada aç görünsün.",
+      "path": "/admin/notingen?view=domains",
+      "anchor": "#domains-home",
+      "expect": "new-domain-form; not açılınca domain-password-mask ve domain-open-vault",
+      "safe_note": "Test için ornek.test kullan. Kasa şifresini ekrana yapıştırma."
+    },
+    {
+      "id": "domain-ice-aktar",
+      "title": "3 · İçe aktar",
+      "what": "Domains görünümünde İçe aktar. CSV önizle, onaylamadan kayıt oluşmadığını gör.",
+      "path": "/admin/notingen?view=domains&ice=1",
+      "anchor": "#domain-import",
+      "expect": "domain-import-form",
+      "safe_note": "Kişisel envanter dosyasını bu denemede yükleme."
+    },
+    {
+      "id": "eski-adres",
+      "title": "4 · Eski adres",
+      "what": "Eski /admin/notingen/domainler adresini aç. Notlar Domains görünümüne düşmeli.",
+      "path": "/admin/notingen?view=domains",
+      "anchor": "#view-domains",
+      "expect": "Domains çipi aktif; ayrı Domainler uygulaması yok",
+      "safe_note": "Canlı envanteri değiştirme."
+    }
+  ]
+}
