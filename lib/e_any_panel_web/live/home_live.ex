@@ -21,7 +21,7 @@ defmodule EAnyPanelWeb.HomeLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if user.role == "admin" do
+    if personal_toolkit_allowed?(user) do
       if connected?(socket) do
         Content.ensure_builtins!()
         Migrate.run_for_user(user.id)
@@ -62,6 +62,10 @@ defmodule EAnyPanelWeb.HomeLive do
        |> redirect(to: "/admin/dashboard")}
     end
   end
+
+  defp personal_toolkit_allowed?(%{role: "admin"}), do: true
+  defp personal_toolkit_allowed?(%{guest: true}), do: true
+  defp personal_toolkit_allowed?(_), do: false
 
   defp wizard_banner(user_id) do
     case TestWizards.current_wizard() do

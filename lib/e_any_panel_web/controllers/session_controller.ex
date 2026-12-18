@@ -53,13 +53,63 @@ defmodule EAnyPanelWeb.SessionController do
 
   @doc """
   Clears the session (and any remember-me cookie) then redirects to login.
+
+  Guests are first sent to claim/membership unless `force=1`.
   """
-  def delete(conn, _params) do
-    conn
-    |> configure_session(drop: true)
-    |> clear_session()
-    |> delete_resp_cookie("_e_any_panel_key", path: "/")
-    |> delete_resp_cookie("remember_me", path: "/")
-    |> redirect(to: ~p"/login")
+  def delete(conn, params) do
+    user =
+      case get_session(conn, :user_id) do
+        id when is_integer(id) -> Accounts.get_user(id)
+        _ -> nil
+      end
+
+    if Accounts.guest?(user) and params["force"] != "1" do
+      redirect(conn, to: ~p"/admin/notingen/hesap?cikis=1")
+    else
+      conn
+      |> configure_session(drop: true)
+      |> clear_session()
+      |> delete_resp_cookie("_e_any_panel_key", path: "/")
+      |> delete_resp_cookie("remember_me", path: "/")
+      |> redirect(to: ~p"/")
+    end
+  end
+
+  @doc """
+  Opens NOTINGEN immediately (silent guest session if needed).
+  """
+  def start_guest(conn, _params) do
+    case get_session(conn, :user_id) do
+      user_id when is_integer(user_id) ->
+        case Accounts.get_user(user_id) do
+          %{guest: true} ->
+            redirect(conn, to: ~p"/admin/notingen")
+
+          %{} ->
+            redirect(conn, to: ~p"/admin/notingen")
+
+          nil ->
+            create_and_enter_guest(conn)
+        end
+
+      _ ->
+        create_and_enter_guest(conn)
+    end
+  end
+
+  defp create_and_enter_guest(conn) do
+    case Accounts.create_guest_user() do
+      {:ok, user} ->
+        conn
+        |> put_session(:user_id, user.id)
+        |> redirect(to: ~p"/admin/notingen")
+
+      {:error, _} ->
+        conn
+        |> put_flash(:error, "Panele girilemedi. Tekrar dene.")
+        |> redirect(to: ~p"/")
+    end
   end
 end
+
+

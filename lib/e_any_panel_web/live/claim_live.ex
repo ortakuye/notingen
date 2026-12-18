@@ -1,0 +1,126 @@
+defmodule EAnyPanelWeb.ClaimLive do
+  use EAnyPanelWeb, :live_view
+
+  alias EAnyPanel.Accounts
+
+  def mount(params, _session, socket) do
+    user = socket.assigns.current_user
+    exit_flow? = params["cikis"] == "1"
+
+    cond do
+      is_nil(user) ->
+        {:ok, push_navigate(socket, to: ~p"/session/guest")}
+
+      not Accounts.guest?(user) ->
+        {:ok,
+         socket
+         |> put_flash(:info, "Hesabın zaten kayıtlı.")
+         |> push_navigate(to: ~p"/admin/notingen")}
+
+      true ->
+        form =
+          to_form(
+            %{"username" => "", "email" => "", "password" => ""},
+            as: :claim
+          )
+
+        {:ok,
+         assign(socket,
+           current_scope: %{user: user},
+           page_title: if(exit_flow?, do: "Üye ol", else: "Üye ol"),
+           exit_flow?: exit_flow?,
+           form: form
+         )}
+    end
+  end
+
+  def render(assigns) do
+    ~H"""
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="claim"
+      title={@page_title}
+      show_fab={false}
+    >
+      <section id="claim-account" class="mx-auto max-w-md grid gap-4">
+        <p class="text-sm opacity-80">
+          <%= if @exit_flow? do %>
+            Çıkmadan önce üye ol — notların ve bağlantıların sende kalsın.
+          <% else %>
+            Üye ol; notların ve bağlantıların kalıcı olsun.
+          <% end %>
+        </p>
+
+        <.form
+          for={@form}
+          id="claim-form"
+          phx-submit="claim"
+          class="grid gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
+        >
+          <.input
+            field={@form[:username]}
+            type="text"
+            label="Kullanıcı adı"
+            autocomplete="username"
+            required
+            phx-debounce="blur"
+          />
+          <.input
+            field={@form[:email]}
+            type="email"
+            label="E-posta"
+            autocomplete="email"
+            required
+            phx-debounce="blur"
+          />
+          <.input
+            field={@form[:password]}
+            type="password"
+            label="Şifre"
+            autocomplete="new-password"
+            required
+          />
+          <button id="claim-submit" type="submit" class="btn btn-primary min-h-11 w-full">
+            Üye ol
+          </button>
+        </.form>
+
+        <%= if @exit_flow? do %>
+          <form id="claim-skip-logout" action={~p"/logout?force=1"} method="post" class="block">
+            <input type="hidden" name="_method" value="delete" />
+            <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+            <button type="submit" class="btn btn-ghost min-h-11 w-full">
+              Üye olmadan çık
+            </button>
+          </form>
+        <% else %>
+          <.link navigate={~p"/admin/notingen"} class="btn btn-ghost min-h-11">
+            Panele dön
+          </.link>
+        <% end %>
+      </section>
+    </EAnyPanelWeb.MobileShell.shell>
+    """
+  end
+
+  def handle_event("claim", %{"claim" => params}, socket) do
+    user = socket.assigns.current_user
+
+    case Accounts.claim_guest_user(user, params) do
+      {:ok, claimed} ->
+        token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", claimed.id)
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Hoş geldin, #{claimed.username}.")
+         |> redirect(to: ~p"/session/create?token=#{token}")}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, form: to_form(changeset, as: :claim))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kayıt tamamlanamadı.")}
+    end
+  end
+end
