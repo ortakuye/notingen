@@ -18,7 +18,8 @@ defmodule EAnyPanel.Infra.Host do
     field :status_url, :string
     field :portainer_url, :string
     field :logs_url, :string
-    field :notes, EAnyPanel.Vault.EncryptedString
+    # Inventory hints only — not secrets (passwords stay in personal_passwords / Vaultwarden).
+    field :notes, :string
     field :sort_order, :integer, default: 0
 
     has_many :services, EAnyPanel.Infra.Service, preload_order: [asc: :sort_order, asc: :id]

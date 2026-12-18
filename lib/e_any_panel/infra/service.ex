@@ -20,7 +20,8 @@ defmodule EAnyPanel.Infra.Service do
     field :image, :string
     field :ports, :string
     field :connect_hint, :string
-    field :notes, EAnyPanel.Vault.EncryptedString
+    # Inventory hints only — not secrets.
+    field :notes, :string
     field :sort_order, :integer, default: 0
 
     timestamps(type: :utc_datetime)
