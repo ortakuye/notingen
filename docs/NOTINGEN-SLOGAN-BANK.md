@@ -6,6 +6,11 @@ Wordplay is fine; **never leave it unexplained**. In UI, every slogan chip is:
 
 Do not show “Merry Notes” alone — pair it with a share/post icon (`hero-share`) and the gloss “Shared notes”.
 
+### Locale rule
+- **EN chrome** keeps English-native lines only (`NOTINGEN matters`, Metallica / Nottingham wordplay that reads as English).
+- Do **not** force Turkish-only jokes into EN (e.g. “Elin Musk'ının değil…” stays in `tr` msgstr).
+- Other locales may keep their own idioms; gloss icons still apply.
+
 Heroicons: use `<.icon name="hero-…">` only.
 
 Component: `EAnyPanelWeb.SloganChip` (`<.chip id="…" name="merry" />`). Catalog keys live in that module.

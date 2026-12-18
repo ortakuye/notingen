@@ -13,7 +13,9 @@ defmodule EAnyPanelWeb.PageControllerTest do
     assert html =~ "Shared notes"
     assert html =~ ~s(id="home-enter-panel")
     assert html =~ "Enter panel"
-    assert html =~ "Not Elon Musk"
+    assert html =~ "under your control"
+    refute html =~ "Elon Musk"
+    refute html =~ "Elin Musk"
     assert html =~ ~s(id="landing-locale")
     refute html =~ "Şifresiz"
     assert html =~ "github.com/ortakuye"
