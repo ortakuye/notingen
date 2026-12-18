@@ -59,6 +59,16 @@ defmodule EAnyPanelWeb.PasswordsLive do
     end
   end
 
+  def handle_event("copy_password", %{"id" => id}, socket) do
+    case PersonalPasswords.get(socket.assigns.current_user.id, id) do
+      %{password: password} when is_binary(password) and password != "" ->
+        {:noreply, push_event(socket, "clipboard_copy", %{text: password})}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
   def handle_event("delete_password", %{"id" => id}, socket) do
     PersonalPasswords.delete(socket.assigns.current_user.id, id)
 
@@ -173,12 +183,71 @@ defmodule EAnyPanelWeb.PasswordsLive do
             class="rounded-xl border border-base-300 p-4"
           >
             <p class="font-semibold">{item.title}</p>
-            <p :if={item.username not in [nil, ""]} class="mt-1 text-sm opacity-80">
-              {item.username}
-            </p>
-            <p class="mt-1 font-mono text-sm">
-              {if MapSet.member?(@revealed, item.id), do: item.password, else: "••••••••"}
-            </p>
+            <div class="mt-2 grid gap-2 text-sm">
+              <div
+                :if={item.username not in [nil, ""]}
+                id={"page-password-username-row-#{item.id}"}
+                class="flex min-w-0 items-center gap-2"
+              >
+                <span class="w-20 shrink-0 opacity-60">Kullanıcı</span>
+                <span class="min-w-0 flex-1 truncate font-mono">{item.username}</span>
+                <button
+                  id={"page-copy-username-#{item.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs shrink-0"
+                  phx-hook="CopyButton"
+                  data-copy={item.username}
+                  aria-label="Kullanıcı adını kopyala"
+                  title="Kopyala"
+                >
+                  <.icon name="hero-clipboard-document" class="size-4" />
+                </button>
+              </div>
+              <div id={"page-password-secret-row-#{item.id}"} class="flex min-w-0 items-center gap-2">
+                <span class="w-20 shrink-0 opacity-60">Şifre</span>
+                <span class="min-w-0 flex-1 font-mono">
+                  {if MapSet.member?(@revealed, item.id), do: item.password, else: "••••••••"}
+                </span>
+                <button
+                  id={"page-copy-password-#{item.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs shrink-0"
+                  phx-click="copy_password"
+                  phx-value-id={item.id}
+                  aria-label="Şifreyi görüntülemeden kopyala"
+                  title="Kopyala"
+                >
+                  <.icon name="hero-clipboard-document" class="size-4" />
+                </button>
+              </div>
+              <div
+                :if={item.url not in [nil, ""]}
+                id={"page-password-url-row-#{item.id}"}
+                class="flex min-w-0 items-center gap-2"
+              >
+                <span class="w-20 shrink-0 opacity-60">Link</span>
+                <a
+                  id={"page-password-url-#{item.id}"}
+                  class="link min-w-0 flex-1 truncate"
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {item.url}
+                </a>
+                <button
+                  id={"page-copy-url-#{item.id}"}
+                  type="button"
+                  class="btn btn-ghost btn-xs shrink-0"
+                  phx-hook="CopyButton"
+                  data-copy={item.url}
+                  aria-label="Linki kopyala"
+                  title="Kopyala"
+                >
+                  <.icon name="hero-clipboard-document" class="size-4" />
+                </button>
+              </div>
+            </div>
             <div class="mt-3 flex gap-2">
               <button
                 id={"page-reveal-#{item.id}"}
