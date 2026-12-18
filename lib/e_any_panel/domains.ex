@@ -7,6 +7,8 @@ defmodule EAnyPanel.Domains do
   import Ecto.Query
   alias EAnyPanel.Repo
   alias EAnyPanel.Audit
+  alias EAnyPanel.Content
+  alias EAnyPanel.Hub
   alias EAnyPanel.Reminders
   alias EAnyPanel.Infra
   alias EAnyPanel.Infra.{Check, DnsRecord, Domain, DomainHost, Host, ProviderAccount}
@@ -21,8 +23,9 @@ defmodule EAnyPanel.Domains do
 
     Domain
     |> where([d], d.user_id == ^user_id)
-    |> preload([:provider_account, :personal_password, :hosts])
+    |> preload([:provider_account, :personal_password, :hosts, :note])
     |> Repo.all()
+    |> Enum.map(&ensure_note(user_id, &1))
     |> Enum.filter(&match_query?(&1, query))
     |> Enum.filter(&match_filter?(&1, filter))
     |> Enum.sort_by(&sort_key/1)
@@ -37,6 +40,23 @@ defmodule EAnyPanel.Domains do
           :hosts,
           :dns_records,
           :checks,
+          :note,
+          provider_account: :personal_password
+        ]
+    )
+    |> maybe_ensure_note(user_id)
+  end
+
+  def get_by_note(user_id, note_id) do
+    Repo.one(
+      from d in Domain,
+        where: d.user_id == ^user_id and d.note_id == ^parse_id(note_id),
+        preload: [
+          :personal_password,
+          :hosts,
+          :dns_records,
+          :checks,
+          :note,
           provider_account: :personal_password
         ]
     )
@@ -51,9 +71,10 @@ defmodule EAnyPanel.Domains do
       |> Repo.insert()
 
     with {:ok, domain} <- result do
+      domain = ensure_note(user_id, domain)
       Audit.log(user_id, "domain_create", "domain", domain.id, %{}, %{name: domain.name})
       sync_reminders(user_id)
-      {:ok, domain}
+      {:ok, get(user_id, domain.id)}
     end
   end
 
@@ -65,6 +86,8 @@ defmodule EAnyPanel.Domains do
       domain ->
         case domain |> Domain.changeset(attrs) |> Repo.update() do
           {:ok, updated} ->
+            updated = ensure_note(user_id, updated)
+            sync_note_title(user_id, updated)
             Audit.log(user_id, "domain_update", "domain", updated.id, %{}, %{name: updated.name})
             sync_reminders(user_id)
             {:ok, get(user_id, updated.id)}
@@ -107,9 +130,26 @@ defmodule EAnyPanel.Domains do
         join: l in DomainHost,
         on: l.domain_id == d.id,
         where: l.user_id == ^user_id and l.host_id == ^parse_id(host_id),
-        order_by: [asc: d.name]
+        order_by: [asc: d.name],
+        preload: [:note]
     )
+    |> Enum.map(&ensure_note(user_id, &1))
   end
+
+  def delete_for_note(user_id, note_id) do
+    case get_by_note(user_id, note_id) do
+      nil ->
+        :ok
+
+      domain ->
+        Audit.log(user_id, "domain_delete", "domain", domain.id, %{}, %{name: domain.name})
+        Repo.delete(domain)
+        :ok
+    end
+  end
+
+  def note_path(%Domain{note_id: id}) when is_integer(id), do: "/admin/notingen/n/#{id}"
+  def note_path(_), do: "/admin/notingen?view=domains"
 
   def add_dns(user_id, domain_id, attrs) do
     case get(user_id, domain_id) do
@@ -224,7 +264,8 @@ defmodule EAnyPanel.Domains do
       hosts: Enum.map(domain.hosts || [], &%{id: &1.id, name: &1.name}),
       renew_price: domain.renew_price && Decimal.to_string(domain.renew_price),
       currency: domain.currency,
-      ownership_status: domain.ownership_status
+      ownership_status: domain.ownership_status,
+      note_id: domain.note_id
     }
   end
 
@@ -586,6 +627,84 @@ defmodule EAnyPanel.Domains do
        do: status
 
   defp normalize_status(_), do: "active"
+
+  defp maybe_ensure_note(nil, _user_id), do: nil
+  defp maybe_ensure_note(domain, user_id), do: ensure_note(user_id, domain)
+
+  defp ensure_note(user_id, %Domain{} = domain) do
+    domain = Repo.preload(domain, :note)
+
+    cond do
+      is_integer(domain.note_id) and match?(%EAnyPanel.HubEntry{}, domain.note) ->
+        domain
+
+      true ->
+        attach_note(user_id, domain)
+    end
+  end
+
+  defp attach_note(user_id, %Domain{} = domain) do
+    {:ok, page} =
+      Content.create_page(user_id, %{"title" => domain.name, "tags" => "domain"})
+
+    body = domain.notes |> to_string() |> String.trim()
+
+    if body != "" do
+      {:ok, _} =
+        Hub.save(user_id, page.id, %{
+          "kind" => "note",
+          "title" => domain.name,
+          "body" => body,
+          "status" => "open",
+          "tags" => "domain"
+        })
+    end
+
+    {:ok, _} =
+      Content.insert_block(user_id, page.id, %{
+        "type" => "domain",
+        "attrs" => %{"domain_id" => domain.id, "name" => domain.name}
+      })
+
+    # insert_block rebuilds markdown from blocks; keep the user's note body.
+    if body != "" do
+      {:ok, _} =
+        Hub.save(user_id, page.id, %{
+          "kind" => "note",
+          "title" => domain.name,
+          "body" => body,
+          "status" => "open",
+          "tags" => "domain"
+        })
+    end
+
+    {:ok, updated} =
+      domain
+      |> Domain.changeset(%{"note_id" => page.id})
+      |> Repo.update()
+
+    Repo.preload(updated, [:note, :provider_account, :personal_password, :hosts], force: true)
+  end
+
+  defp sync_note_title(user_id, %Domain{note_id: note_id, name: name})
+       when is_integer(note_id) do
+    case Hub.get!(user_id, note_id) do
+      page ->
+        {:ok, _} =
+          Hub.save(user_id, page.id, %{
+            "kind" => "note",
+            "title" => name,
+            "body" => page.body || "",
+            "status" => page.status || "open",
+            "pinned" => page.pinned,
+            "tags" => page.tags || "domain"
+          })
+    end
+  rescue
+    Ecto.NoResultsError -> :ok
+  end
+
+  defp sync_note_title(_user_id, _domain), do: :ok
 
   defp parse_id(id) when is_integer(id), do: id
 

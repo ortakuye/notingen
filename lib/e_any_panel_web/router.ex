@@ -110,6 +110,9 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents", LegacyRedirectController, :documents
     get "/admin/prices", LegacyRedirectController, :prices
     get "/admin/notingen/alan", LegacyRedirectController, :alan
+    get "/admin/notingen/domainler", LegacyRedirectController, :domains
+    get "/admin/notingen/domainler/ice-aktar", LegacyRedirectController, :domain_import
+    get "/admin/notingen/domainler/:id", LegacyRedirectController, :domain
 
     live_session :require_authenticated_user,
       on_mount: [
@@ -123,9 +126,6 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelen", InboxLive, :index
       live "/admin/notingen/sunucular", SunucularLive, :index
       live "/admin/notingen/sunucular/:id", SunucularLive, :show
-      live "/admin/notingen/domainler", DomainsLive, :index
-      live "/admin/notingen/domainler/ice-aktar", DomainsLive, :import
-      live "/admin/notingen/domainler/:id", DomainsLive, :show
       live "/admin/notingen/dosyalar", NotesFilesLive, :index
       live "/admin/notingen/takvim", CalendarLive, :index
       live "/admin/notingen/isler", ActivitiesLive, :index

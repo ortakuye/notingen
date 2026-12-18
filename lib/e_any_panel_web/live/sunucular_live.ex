@@ -246,7 +246,7 @@ defmodule EAnyPanelWeb.SunucularLive do
         <.link
           :for={domain <- @domains}
           id={"server-domain-#{domain.id}"}
-          navigate={~p"/admin/notingen/domainler/#{domain.id}"}
+          navigate={~p"/admin/notingen/n/#{domain.note_id}"}
           class="text-sm underline"
         >
           {domain.name}

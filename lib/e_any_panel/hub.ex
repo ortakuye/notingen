@@ -48,7 +48,11 @@ defmodule EAnyPanel.Hub do
     get!(user_id, id) |> HubEntry.changeset(attrs) |> Repo.update()
   end
 
-  def delete(user_id, id), do: get!(user_id, id) |> Repo.delete()
+  def delete(user_id, id) do
+    entry = get!(user_id, id)
+    _ = EAnyPanel.Domains.delete_for_note(user_id, entry.id)
+    Repo.delete(entry)
+  end
 
   def get_for_reader(actor, id) do
     case Integer.parse(to_string(id)) do

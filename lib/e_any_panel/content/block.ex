@@ -2,7 +2,7 @@ defmodule EAnyPanel.Content.Block do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @types ~w(paragraph heading todo checklist_item link price_watch password image file divider)
+  @types ~w(paragraph heading todo checklist_item link price_watch password domain image file divider)
 
   schema "content_blocks" do
     belongs_to :user, EAnyPanel.Accounts.User
@@ -44,7 +44,7 @@ defmodule EAnyPanel.Content.Block do
 
   defp put_password_shareable(changeset) do
     case get_field(changeset, :type) do
-      "password" -> put_change(changeset, :shareable, false)
+      type when type in ["password", "domain"] -> put_change(changeset, :shareable, false)
       _ -> changeset
     end
   end

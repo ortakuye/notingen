@@ -4,17 +4,22 @@ defmodule EAnyPanelWeb.HomeLive do
   alias EAnyPanel.{
     Cards,
     Content,
+    Domains,
     Hub,
     Inbox,
+    Infra,
     LinkPreview,
     LocalTime,
     Messaging,
+    PersonalPasswords,
     Prices,
     Sharing,
     Social,
     TestWizards,
     VaultRequests
   }
+
+  alias EAnyPanel.Domains.Import
 
   alias EAnyPanel.Content.{Migrate, Templates}
 
@@ -53,7 +58,15 @@ defmodule EAnyPanelWeb.HomeLive do
          send_peers: [],
          peer_query: "",
          inbox: Inbox.summary(user.id),
-         wizard_banner: wizard_banner(user.id)
+         wizard_banner: wizard_banner(user.id),
+         domain: nil,
+         domains: [],
+         domain_filter: "all",
+         domain_import?: false,
+         domain_preview: nil,
+         domain_accounts: [],
+         domain_hosts: [],
+         domain_passwords: []
        )
        |> load_notes()}
     else
@@ -91,9 +104,11 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_params(%{"id" => id}, _uri, socket) do
-    note = Hub.get!(socket.assigns.current_user.id, id)
-    has_password? = note_has_password?(socket.assigns.current_user.id, note.id)
+    user_id = socket.assigns.current_user.id
+    note = Hub.get!(user_id, id)
+    has_password? = note_has_password?(user_id, note.id)
     link_cards = LinkPreview.cards_from_text(note.body || "")
+    domain = Domains.get_by_note(user_id, note.id)
 
     {:noreply,
      socket
@@ -102,13 +117,15 @@ defmodule EAnyPanelWeb.HomeLive do
        note_has_password?: has_password?,
        page_title: note.title,
        editor_status: "",
-       view: "all",
+       view: if(domain, do: "domains", else: "all"),
        share_confirm: nil,
        share_sheet_open?: false,
        note_menu_open?: false,
        action_note: nil,
-       link_cards: link_cards
+       link_cards: link_cards,
+       domain: domain
      )
+     |> maybe_load_domain_refs()
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
   end
 
@@ -131,7 +148,11 @@ defmodule EAnyPanelWeb.HomeLive do
        query: query,
        page_title: Content.view_label(view),
        draft_url: params["url"] || "",
-       draft_title: params["title"] || ""
+       draft_title: params["title"] || "",
+       domain: nil,
+       domain_filter: params["filtre"] || "all",
+       domain_import?: params["ice"] in ["1", "true"],
+       domain_preview: socket.assigns[:domain_preview]
      )
      |> load_notes()
      |> load_view()
@@ -169,7 +190,14 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("back", _, socket) do
-    {:noreply, push_patch(socket, to: ~p"/admin/notingen")}
+    to =
+      if socket.assigns[:domain] do
+        ~p"/admin/notingen?view=domains"
+      else
+        ~p"/admin/notingen"
+      end
+
+    {:noreply, push_patch(socket, to: to)}
   end
 
   def handle_event("autosave_note", %{"body" => body} = params, socket) do
@@ -256,6 +284,88 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("close_note_actions", _, socket) do
     {:noreply, assign(socket, action_note: nil)}
+  end
+
+  def handle_event("create_domain", %{"domain" => attrs}, socket) do
+    case Domains.create(socket.assigns.current_user.id, attrs) do
+      {:ok, domain} ->
+        {:noreply, push_navigate(socket, to: ~p"/admin/notingen/n/#{domain.note_id}")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Domain notu eklenemedi.")}
+    end
+  end
+
+  def handle_event("domain_save", %{"domain" => attrs}, socket) do
+    case Domains.update(socket.assigns.current_user.id, socket.assigns.domain.id, attrs) do
+      {:ok, domain} ->
+        {:noreply, socket |> assign(:domain, domain) |> put_flash(:info, "Kaydedildi.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("domain_check", _, socket) do
+    case Domains.check(socket.assigns.current_user.id, socket.assigns.domain.id) do
+      {:ok, domain} ->
+        {:noreply,
+         socket
+         |> assign(:domain, domain)
+         |> put_flash(:info, "Kontrol bitti. Elle girilen bitiş tarihi değişmedi.")}
+
+      {:error, :rate_limited} ->
+        {:noreply, put_flash(socket, :error, "Biraz bekle, kontrol çok sık.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kontrol yapılamadı.")}
+    end
+  end
+
+  def handle_event("domain_dns_fetch", _, socket) do
+    case Domains.apply_public_dns(socket.assigns.current_user.id, socket.assigns.domain.id) do
+      {:ok, _diff} ->
+        {:noreply,
+         socket
+         |> reload_domain()
+         |> put_flash(:info, "Public DNS eklendi. Eski kayıtlar silinmedi.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "DNS alınamadı.")}
+    end
+  end
+
+  def handle_event("domain_link_host", %{"host_id" => host_id}, socket) do
+    _ = Domains.link_host(socket.assigns.current_user.id, socket.assigns.domain.id, host_id)
+    {:noreply, reload_domain(socket)}
+  end
+
+  def handle_event("create_account", %{"account" => attrs}, socket) do
+    case Domains.create_account(socket.assigns.current_user.id, attrs) do
+      {:ok, _} ->
+        {:noreply, socket |> load_view() |> put_flash(:info, "Üyelik kaydedildi.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Üyelik eklenemedi.")}
+    end
+  end
+
+  def handle_event("preview_import", %{"inventory" => %{"text" => text}}, socket) do
+    case Import.preview(socket.assigns.current_user.id, "envanter.csv", text) do
+      {:ok, preview} -> {:noreply, assign(socket, :domain_preview, preview)}
+      {:error, _} -> {:noreply, put_flash(socket, :error, "Dosya okunamadı.")}
+    end
+  end
+
+  def handle_event("confirm_import", _, socket) do
+    rows = Enum.filter(socket.assigns.domain_preview || [], &(&1.valid? and not &1.duplicate?))
+    result = Domains.import_rows(socket.assigns.current_user.id, rows)
+
+    {:noreply,
+     socket
+     |> assign(:domain_preview, nil)
+     |> put_flash(:info, "#{result.created} kayıt eklendi, #{result.skipped} atlandı.")
+     |> push_patch(to: ~p"/admin/notingen?view=domains")}
   end
 
   def handle_event("delete_note", %{"id" => id}, socket) do
@@ -583,14 +693,56 @@ defmodule EAnyPanelWeb.HomeLive do
     view = Content.normalize_view(socket.assigns[:view] || "all")
 
     blocks =
-      if view == "all" do
+      if view in ["all", "domains"] do
         []
       else
         Content.list_view(socket.assigns.current_user.id, view)
         |> Enum.map(&enrich_block/1)
       end
 
-    assign(socket, view: view, view_blocks: blocks, page_title: Content.view_label(view))
+    socket
+    |> assign(view: view, view_blocks: blocks, page_title: Content.view_label(view))
+    |> maybe_load_domains()
+  end
+
+  defp maybe_load_domains(socket) do
+    if socket.assigns.view == "domains" do
+      user_id = socket.assigns.current_user.id
+      _ = Domains.sync_reminders(user_id)
+
+      assign(socket,
+        domains:
+          Domains.list(user_id,
+            q: socket.assigns.query,
+            filter: socket.assigns.domain_filter || "all"
+          ),
+        domain_accounts: Domains.list_accounts(user_id),
+        domain_passwords: PersonalPasswords.list(user_id),
+        domain_hosts: Infra.list_hosts(user_id)
+      )
+    else
+      socket
+    end
+  end
+
+  defp maybe_load_domain_refs(socket) do
+    if socket.assigns[:domain] do
+      user_id = socket.assigns.current_user.id
+
+      assign(socket,
+        domain_accounts: Domains.list_accounts(user_id),
+        domain_passwords: PersonalPasswords.list(user_id),
+        domain_hosts: Infra.list_hosts(user_id)
+      )
+    else
+      socket
+    end
+  end
+
+  defp reload_domain(socket) do
+    user_id = socket.assigns.current_user.id
+    domain = Domains.get!(user_id, socket.assigns.domain.id)
+    assign(socket, domain: domain)
   end
 
   defp home_nav_current(_view, _note), do: "notingen"
@@ -748,7 +900,7 @@ defmodule EAnyPanelWeb.HomeLive do
       flash={@flash}
       scope={@current_scope}
       current={home_nav_current(@view, @note)}
-      title={if(@note, do: "Not", else: @page_title)}
+      title={if(@note, do: @note.title || "Not", else: @page_title)}
       show_fab={is_nil(@note)}
       fab_event="new"
       fab_label="Yeni not"
@@ -884,6 +1036,8 @@ defmodule EAnyPanelWeb.HomeLive do
             <span id="note-visibility">{@note.visibility || "private"}</span>
           </section>
 
+          <EAnyPanelWeb.DomainNote.summary :if={@domain} domain={@domain} />
+
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div
               id="note-editor-modes"
@@ -965,6 +1119,14 @@ defmodule EAnyPanelWeb.HomeLive do
             ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
+
+          <EAnyPanelWeb.DomainNote.card
+            :if={@domain}
+            domain={@domain}
+            hosts={@domain_hosts}
+            passwords={@domain_passwords}
+            accounts={@domain_accounts}
+          />
 
           <div
             :if={@link_cards != []}
@@ -1205,7 +1367,11 @@ defmodule EAnyPanelWeb.HomeLive do
             </.link>
           </div>
 
-          <div id="notes-templates" class="flex min-w-0 gap-2 overflow-x-auto pb-1">
+          <div
+            :if={@view == "all"}
+            id="notes-templates"
+            class="flex min-w-0 gap-2 overflow-x-auto pb-1"
+          >
             <button
               :for={tpl <- @templates}
               id={"tpl-" <> tpl.slug}
@@ -1218,7 +1384,18 @@ defmodule EAnyPanelWeb.HomeLive do
             </button>
           </div>
 
-          <section :if={@view != "all"} id="view-blocks" class="min-w-0">
+          <EAnyPanelWeb.DomainNote.index
+            :if={@view == "domains"}
+            domains={@domains}
+            filter={@domain_filter}
+            query={@query}
+            import_open?={@domain_import?}
+            preview={@domain_preview}
+            accounts={@domain_accounts}
+            passwords={@domain_passwords}
+          />
+
+          <section :if={@view not in ["all", "domains"]} id="view-blocks" class="min-w-0">
             <form
               :if={@view == "reminders"}
               id="add-due-todo"
@@ -1451,11 +1628,15 @@ defmodule EAnyPanelWeb.HomeLive do
             </.form>
           </div>
 
-          <div :if={@view == "all"} id="simple-notes" class="ntg-masonry">
+          <div
+            :if={@view == "all"}
+            id="simple-notes"
+            class={[@notes != [] && "ntg-masonry"]}
+          >
             <div
               :if={@notes == []}
               id="simple-notes-empty"
-              class="col-span-2 flex flex-col items-center gap-2 py-10 text-center text-sm opacity-80"
+              class="flex flex-col items-center gap-2 py-10 text-center text-sm opacity-80"
             >
               <.chip id="notes-empty-slogan" name="empty-note" />
               <p class="opacity-70">{gettext("No notes yet. Tap + to start writing.")}</p>
