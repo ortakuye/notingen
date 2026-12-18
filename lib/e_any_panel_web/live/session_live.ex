@@ -38,7 +38,7 @@ defmodule EAnyPanelWeb.SessionLive do
             id="login-locale"
           />
         </div>
-        <p class="mt-1 text-base font-semibold">NOTINGEN matters</p>
+        <.chip id="login-slogan-matters" name="matters" compact class="mt-1 text-base" />
         <h1 class="mt-2 text-2xl font-bold">{gettext("Sign in")}</h1>
         <p class="mt-1 text-sm opacity-70">{gettext("Connect to your panel.")}</p>
 

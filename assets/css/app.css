@@ -1739,6 +1739,28 @@ input.ntg-search {
   color: var(--ntg-foam);
 }
 
+.ntg-landing-slogan .font-semibold {
+  font-family: "Syne", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.ntg-landing-signals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.ntg-landing-signals li {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--ntg-foam) 14%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--ntg-foam) 4%, transparent);
+}
+
 .ntg-landing-lede {
   margin: 1.15rem 0 0;
   max-width: 32rem;

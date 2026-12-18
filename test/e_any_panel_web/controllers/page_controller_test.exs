@@ -6,6 +6,11 @@ defmodule EAnyPanelWeb.PageControllerTest do
     html = html_response(conn, 200)
 
     assert html =~ "NOTINGEN matters"
+    assert html =~ ~s(id="landing-slogan-matters")
+    assert html =~ "Our motto"
+    assert html =~ ~s(id="landing-signal-merry")
+    assert html =~ "Merry Notes"
+    assert html =~ "Shared notes"
     assert html =~ ~s(id="home-enter-panel")
     assert html =~ "Enter panel"
     assert html =~ ~s(id="landing-locale")

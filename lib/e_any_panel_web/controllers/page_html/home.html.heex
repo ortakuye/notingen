@@ -42,7 +42,7 @@
     <section class="ntg-landing-hero" aria-labelledby="brand-title">
       <p class="ntg-landing-eyebrow">{gettext("Operations hub")}</p>
       <h1 id="brand-title" class="ntg-landing-brand">NOTINGEN</h1>
-      <p class="ntg-landing-slogan" aria-label="Slogan">NOTINGEN matters</p>
+      <.chip id="landing-slogan-matters" name="matters" class="ntg-landing-slogan" />
       <p class="ntg-landing-lede">
         {gettext("Notes, passwords, messages, and daily work in one panel — under your control.")}
       </p>
@@ -87,6 +87,33 @@
       </ul>
     </section>
 
+    <section id="signals" class="ntg-landing-section" aria-labelledby="signals-title">
+      <div class="ntg-landing-section-head">
+        <h2 id="signals-title">{gettext("What the lines mean")}</h2>
+        <p>{gettext("Wordplay always ships with an icon and a plain gloss.")}</p>
+      </div>
+      <ul class="ntg-landing-signals">
+        <li>
+          <.chip id="landing-signal-merry" name="merry" />
+        </li>
+        <li>
+          <.chip id="landing-signal-forest" name="forest" />
+        </li>
+        <li>
+          <.chip id="landing-signal-personal" name="personal" />
+        </li>
+        <li>
+          <.chip id="landing-signal-self-save" name="self-save" />
+        </li>
+        <li>
+          <.chip id="landing-signal-roam" name="roam" />
+        </li>
+        <li>
+          <.chip id="landing-signal-restore" name="restore" />
+        </li>
+      </ul>
+    </section>
+
     <section id="downloads" class="ntg-landing-section" aria-labelledby="downloads-title">
       <div class="ntg-landing-section-head">
         <h2 id="downloads-title">{gettext("Download Android")}</h2>
@@ -118,7 +145,7 @@
 
   <footer class="ntg-landing-foot">
     <div class="ntg-landing-foot-row">
-      <p class="ntg-landing-foot-slogan">NOTINGEN matters</p>
+      <.chip id="landing-foot-slogan" name="matters" compact class="ntg-landing-foot-slogan" />
       <a
         class="ntg-landing-icon"
         href="https://github.com/ortakuye"

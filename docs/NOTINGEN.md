@@ -2,6 +2,7 @@
 
 - URL: https://notingen.com/admin/notingen
 - Motto: “Nothing matters? NOTINGEN matters.”
+- Slogan bank (Metallica / Nottingham wordplay + UI rule: always icon + plain gloss): `docs/NOTINGEN-SLOGAN-BANK.md`, component `EAnyPanelWeb.SloganChip`.
 - Product line: “Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.” — SSOT + AI + operasyon merkezi (`docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, masraf `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`, ADR 006).
 - Access: `/login` and self-serve `/register`. Every hub query and mutation uses the signed-in user's ID.
 - OAuth sign-in (Assent): Google / GitHub / Microsoft when `GOOGLE_*` / `GITHUB_*` / `MICROSOFT_*` client id+secret are set; callback `/auth/:provider/callback`. ChatGPT / Claude / Grok shown as coming soon (no public consumer IdP). Identities live in `user_identities`; local password remains optional for OAuth-only users. Separate from OneNote Graph device-code.
