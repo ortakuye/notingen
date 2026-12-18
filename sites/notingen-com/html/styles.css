@@ -161,7 +161,7 @@ main,
   flex-direction: column;
   justify-content: center;
   padding: 2rem clamp(1.25rem, 5vw, 4rem) 4rem;
-  max-width: 58rem;
+  max-width: min(72rem, 100%);
 }
 
 .eyebrow {
@@ -194,16 +194,26 @@ main,
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(2.35rem, 9.5vw, 6.75rem);
+  font-size: clamp(2.2rem, 8.2vw, 5.25rem);
   line-height: 0.92;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.06em;
   max-width: 100%;
-  overflow-wrap: normal;
-  background: linear-gradient(115deg, #e8ff8a 0%, #c8f542 48%, #d4a27f 100%);
+  width: max-content;
+  background: linear-gradient(115deg, #e8ff8a 0%, #c8f542 55%, #d4a27f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .brand,
+  .wordmark-text,
+  .pair-word {
+    color: var(--signal);
+    background: none;
+    -webkit-text-fill-color: unset;
+  }
 }
 
 .slogan {
