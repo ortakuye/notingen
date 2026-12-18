@@ -20,6 +20,7 @@ defmodule EAnyPanelWeb.SunucularLive do
          current_scope: %{user: user},
          page_title: "Sunucular",
          host: nil,
+         host_domains: [],
          hosts: [],
          groups: [],
          metrics: nil,
@@ -43,6 +44,7 @@ defmodule EAnyPanelWeb.SunucularLive do
       |> assign(
         host: host,
         groups: Infra.services_by_group(host),
+        host_domains: EAnyPanel.Domains.domains_for_host(socket.assigns.current_user.id, host.id),
         page_title: host.name,
         ssh_copied?: false
       )
@@ -54,7 +56,14 @@ defmodule EAnyPanelWeb.SunucularLive do
   def handle_params(_params, _uri, socket) do
     {:noreply,
      socket
-     |> assign(host: nil, groups: [], page_title: "Sunucular", metrics: nil, metrics_error: nil)
+     |> assign(
+       host: nil,
+       host_domains: [],
+       groups: [],
+       page_title: "Sunucular",
+       metrics: nil,
+       metrics_error: nil
+     )
      |> load_hosts()}
   end
 
@@ -156,6 +165,7 @@ defmodule EAnyPanelWeb.SunucularLive do
           metrics={@metrics}
           metrics_error={@metrics_error}
           ssh_command={Infra.ssh_command(@host)}
+          domains={@host_domains}
         />
       <% else %>
         <.host_list hosts={@hosts} />
@@ -220,6 +230,7 @@ defmodule EAnyPanelWeb.SunucularLive do
   attr :metrics, :any, default: nil
   attr :metrics_error, :any, default: nil
   attr :ssh_command, :any, default: nil
+  attr :domains, :list, default: []
 
   defp host_detail(assigns) do
     ~H"""
@@ -229,6 +240,19 @@ defmodule EAnyPanelWeb.SunucularLive do
         <h2 class="ntg-page-title is-compact truncate">{@host.name}</h2>
         <p :if={@host.notes} class="mt-1 text-sm opacity-70">{@host.notes}</p>
       </header>
+
+      <section id="server-domains" class="grid gap-1">
+        <h3 class="text-sm font-semibold">Bu sunucudaki domainler</h3>
+        <.link
+          :for={domain <- @domains}
+          id={"server-domain-#{domain.id}"}
+          navigate={~p"/admin/notingen/domainler/#{domain.id}"}
+          class="text-sm underline"
+        >
+          {domain.name}
+        </.link>
+        <p :if={@domains == []} class="text-sm opacity-60">Bağlı domain yok.</p>
+      </section>
 
       <%!-- 1. Kaynak tüketimi --%>
       <section id="server-resources" class="grid gap-3">

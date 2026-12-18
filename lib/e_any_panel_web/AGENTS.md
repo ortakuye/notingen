@@ -12,8 +12,9 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
 - Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler = Notlar içi filtre veya Ben
 - **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
-- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
+- **Ben** sheet: Şifreler, Sunucular, Domainler, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
 - **Sunucular** (`/admin/notingen/sunucular`): pick host → resources (Netdata/Status/Portainer/Logs) → services by group → Aç/bağlan + SSH copy. Secrets stay in Şifreler/Vaultwarden
+- **Domainler** (`/admin/notingen/domainler`): one card per domain. Vault link only. Public DNS/SSL/RDAP checks do not overwrite manual expiry. Import preview at `/ice-aktar`
 - Note send sheet (`#share-sheet`): Mesaja gönder (peer + `hub_entry` card), Şifre gönder (`VaultRequests.create`), Yayınla + Onayla. Password blocks never publish / never go in message body
 - Capture: FAB new note; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`
 - In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler + Takvim link. Legacy `?view=todos|due` → reminders

@@ -36,6 +36,10 @@ defmodule EAnyPanelWeb.MCPController do
     overdue_list completed_list today_summary weekly_summary monthly_summary
     bookmark_save task_create task_complete reminder_create
     memory_save memory_recall vault_request vault_status provider_list capability_list
+    domain_list domain_search domain_get domain_create domain_update domain_expiring
+    domain_dns_check domain_ssl_check server_list server_get server_create server_update
+    provider_account_list provider_account_link domain_server_link
+    infrastructure_cost_summary infrastructure_inventory
   )
 
   def handle(conn, params) do
@@ -645,7 +649,190 @@ defmodule EAnyPanelWeb.MCPController do
   defp dispatch(_user_id, "provider_list", _args, _meta), do: {:ok, Providers.list()}
   defp dispatch(_user_id, "capability_list", _args, _meta), do: {:ok, Capability.list()}
 
+  defp dispatch(user_id, "domain_list", _args, _meta) do
+    {:ok, Enum.map(EAnyPanel.Domains.list(user_id), &EAnyPanel.Domains.public_map/1)}
+  end
+
+  defp dispatch(user_id, "domain_search", args, _meta) do
+    {:ok,
+     user_id
+     |> EAnyPanel.Domains.list(q: args["q"] || args["query"] || "")
+     |> Enum.map(&EAnyPanel.Domains.public_map/1)}
+  end
+
+  defp dispatch(user_id, "domain_get", args, _meta) do
+    case EAnyPanel.Domains.get(user_id, args["id"] || args["name"]) do
+      nil ->
+        case Enum.find(EAnyPanel.Domains.list(user_id), &(&1.name == args["name"])) do
+          nil -> {:error, :not_found}
+          domain -> {:ok, EAnyPanel.Domains.public_map(EAnyPanel.Domains.get(user_id, domain.id))}
+        end
+
+      domain ->
+        {:ok, EAnyPanel.Domains.public_map(domain)}
+    end
+  end
+
+  defp dispatch(user_id, "domain_create", args, meta) do
+    case EAnyPanel.Domains.create(user_id, args) do
+      {:ok, domain} ->
+        EAnyPanel.Audit.log(user_id, "mcp_domain_create", "domain", domain.id, meta, %{
+          name: domain.name
+        })
+
+        {:ok, EAnyPanel.Domains.public_map(EAnyPanel.Domains.get(user_id, domain.id))}
+
+      other ->
+        other
+    end
+  end
+
+  defp dispatch(user_id, "domain_update", args, _meta) do
+    case EAnyPanel.Domains.update(user_id, args["id"], Map.drop(args, ["id"])) do
+      {:ok, domain} -> {:ok, EAnyPanel.Domains.public_map(domain)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "domain_expiring", args, _meta) do
+    days = parse_days(args["days"])
+    {:ok, Enum.map(EAnyPanel.Domains.expiring(user_id, days), &EAnyPanel.Domains.public_map/1)}
+  end
+
+  defp dispatch(user_id, "domain_dns_check", args, _meta) do
+    with {:ok, domain} <- EAnyPanel.Domains.check(user_id, args["id"]) do
+      {:ok, %{domain: EAnyPanel.Domains.public_map(domain), dns: dns_public(domain)}}
+    end
+  end
+
+  defp dispatch(user_id, "domain_ssl_check", args, _meta) do
+    with {:ok, domain} <- EAnyPanel.Domains.check(user_id, args["id"]) do
+      {:ok,
+       %{
+         name: domain.name,
+         ssl_issuer: domain.ssl_issuer,
+         ssl_expires_on: domain.ssl_expires_on && Date.to_iso8601(domain.ssl_expires_on),
+         https_ok: domain.https_ok
+       }}
+    end
+  end
+
+  defp dispatch(user_id, "server_list", _args, _meta) do
+    {:ok, Enum.map(EAnyPanel.Infra.list_hosts(user_id), &server_public/1)}
+  end
+
+  defp dispatch(user_id, "server_get", args, _meta) do
+    case EAnyPanel.Infra.get_host(user_id, args["id"]) do
+      nil ->
+        {:error, :not_found}
+
+      host ->
+        {:ok,
+         Map.put(
+           server_public(host),
+           :domains,
+           Enum.map(EAnyPanel.Domains.domains_for_host(user_id, host.id), & &1.name)
+         )}
+    end
+  end
+
+  defp dispatch(user_id, "server_create", args, _meta) do
+    case EAnyPanel.Infra.create_host(user_id, args) do
+      {:ok, host} -> {:ok, server_public(host)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "server_update", args, _meta) do
+    case EAnyPanel.Infra.update_host(user_id, args["id"], Map.drop(args, ["id"])) do
+      {:ok, host} -> {:ok, server_public(host)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "provider_account_list", _args, _meta) do
+    {:ok,
+     Enum.map(EAnyPanel.Domains.list_accounts(user_id), fn account ->
+       %{
+         id: account.id,
+         company: account.company,
+         login_email: account.login_email,
+         notify_email: account.notify_email,
+         username: account.username,
+         password_linked: not is_nil(account.personal_password_id)
+       }
+     end)}
+  end
+
+  defp dispatch(user_id, "provider_account_link", args, _meta) do
+    case EAnyPanel.Domains.update(user_id, args["domain_id"], %{
+           "provider_account_id" => args["account_id"]
+         }) do
+      {:ok, domain} -> {:ok, EAnyPanel.Domains.public_map(domain)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "domain_server_link", args, _meta) do
+    case EAnyPanel.Domains.link_host(user_id, args["domain_id"], args["server_id"]) do
+      {:ok, _} -> {:ok, %{linked: true}}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "infrastructure_cost_summary", _args, _meta) do
+    summary = EAnyPanel.Domains.cost_summary(user_id)
+
+    {:ok,
+     %{
+       domains: stringify_money(summary.domains),
+       hosts: stringify_money(summary.hosts),
+       unknown_domains: summary.unknown_domains,
+       unknown_hosts: summary.unknown_hosts
+     }}
+  end
+
+  defp dispatch(user_id, "infrastructure_inventory", _args, _meta) do
+    {:ok,
+     %{
+       domains: Enum.map(EAnyPanel.Domains.list(user_id), &EAnyPanel.Domains.public_map/1),
+       servers: Enum.map(EAnyPanel.Infra.list_hosts(user_id), &server_public/1)
+     }}
+  end
+
   defp dispatch(_user_id, _, _, _), do: {:error, :not_found}
+
+  defp parse_days(nil), do: 30
+  defp parse_days(days) when is_integer(days), do: days
+
+  defp parse_days(days) do
+    case Integer.parse(to_string(days)) do
+      {n, ""} -> n
+      _ -> 30
+    end
+  end
+
+  defp dns_public(domain) do
+    Enum.map(domain.dns_records || [], fn rec ->
+      %{name: rec.name, type: rec.rtype, value: rec.value}
+    end)
+  end
+
+  defp server_public(host) do
+    %{
+      id: host.id,
+      name: host.name,
+      provider: host.provider,
+      hostname: host.hostname,
+      expires_on: host.expires_on && Date.to_iso8601(host.expires_on),
+      currency: host.currency,
+      yearly_cost: host.yearly_cost && Decimal.to_string(host.yearly_cost)
+    }
+  end
+
+  defp stringify_money(map) do
+    Map.new(map, fn {cur, amount} -> {cur, Decimal.to_string(amount)} end)
+  end
 
   defp scope_allows?(nil, _method), do: true
 
@@ -687,6 +874,16 @@ defmodule EAnyPanelWeb.MCPController do
         true
 
       method in ~w(provider_list capability_list) ->
+        true
+
+      String.starts_with?(method, "domain_") and "write" in scopes ->
+        true
+
+      String.starts_with?(method, "server_") and "write" in scopes ->
+        true
+
+      method in ~w(provider_account_list provider_account_link domain_server_link infrastructure_cost_summary infrastructure_inventory) and
+          "write" in scopes ->
         true
 
       true ->

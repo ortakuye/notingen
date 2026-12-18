@@ -2,11 +2,14 @@ defmodule EAnyPanel.Infra.Host do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @providers ~w(kimsufi hetzner ovh aws local other)
+  @providers ~w(kimsufi hetzner ovh aws local other racknerd contabo digitalocean vercel oracle)
+  @server_types ~w(vps vds dedicated shared cloud serverless)
 
   schema "infra_hosts" do
     belongs_to :user, EAnyPanel.Accounts.User
     belongs_to :personal_password, EAnyPanel.PersonalPassword
+    belongs_to :panel_password, EAnyPanel.PersonalPassword
+    belongs_to :provider_account, EAnyPanel.Infra.ProviderAccount
 
     field :name, :string
     field :provider, :string, default: "other"
@@ -21,8 +24,31 @@ defmodule EAnyPanel.Infra.Host do
     # Inventory hints only — not secrets (passwords stay in personal_passwords / Vaultwarden).
     field :notes, :string
     field :sort_order, :integer, default: 0
+    field :server_type, :string, default: "vps"
+    field :ipv4, :string
+    field :ipv6, :string
+    field :location, :string
+    field :os, :string
+    field :cpu, :string
+    field :ram, :string
+    field :disk, :string
+    field :traffic_limit, :string
+    field :panel_url, :string
+    field :panel_kind, :string
+    field :starts_on, :date
+    field :expires_on, :date
+    field :next_payment_on, :date
+    field :monthly_cost, :decimal
+    field :yearly_cost, :decimal
+    field :currency, :string, default: "USD"
+    field :auto_pay, :boolean, default: false
+    field :backup_status, :string
 
     has_many :services, EAnyPanel.Infra.Service, preload_order: [asc: :sort_order, asc: :id]
+
+    many_to_many :domains, EAnyPanel.Infra.Domain,
+      join_through: "infra_domain_hosts",
+      join_keys: [host_id: :id, domain_id: :id]
 
     timestamps(type: :utc_datetime)
   end
@@ -44,7 +70,28 @@ defmodule EAnyPanel.Infra.Host do
       :portainer_url,
       :logs_url,
       :notes,
-      :sort_order
+      :sort_order,
+      :provider_account_id,
+      :panel_password_id,
+      :server_type,
+      :ipv4,
+      :ipv6,
+      :location,
+      :os,
+      :cpu,
+      :ram,
+      :disk,
+      :traffic_limit,
+      :panel_url,
+      :panel_kind,
+      :starts_on,
+      :expires_on,
+      :next_payment_on,
+      :monthly_cost,
+      :yearly_cost,
+      :currency,
+      :auto_pay,
+      :backup_status
     ])
     |> update_change(:name, &trim/1)
     |> update_change(:hostname, &blank_to_nil/1)
@@ -57,6 +104,7 @@ defmodule EAnyPanel.Infra.Host do
     |> update_change(:logs_url, &blank_to_nil/1)
     |> validate_required([:name, :provider])
     |> validate_inclusion(:provider, @providers)
+    |> validate_inclusion(:server_type, @server_types)
     |> validate_number(:ssh_port, greater_than: 0, less_than: 65_536)
     |> validate_length(:name, max: 120)
     |> validate_http_urls([:metrics_url, :status_url, :portainer_url, :logs_url])
