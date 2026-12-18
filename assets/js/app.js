@@ -31,6 +31,7 @@ import DeviceVault from "./hooks/device_vault"
 import ChatThread from "./hooks/chat_thread"
 import QuickSwitcher from "./hooks/quick_switcher"
 import PasteCapture from "./hooks/paste_capture"
+import LongPress from "./hooks/long_press"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
@@ -73,6 +74,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     ChatThread,
     QuickSwitcher,
     PasteCapture,
+    LongPress,
   },
 })
 
