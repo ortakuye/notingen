@@ -13,6 +13,8 @@ defmodule EAnyPanel.Accounts.User do
 
     field :password, :string, virtual: true
 
+    has_many :identities, EAnyPanel.Accounts.UserIdentity
+
     timestamps()
   end
 
@@ -40,6 +42,21 @@ defmodule EAnyPanel.Accounts.User do
     |> put_change(:guest, true)
     |> put_change(:role, "admin")
     |> unique_constraint(:email)
+  end
+
+  @doc "OAuth-only account (no local password required)."
+  def oauth_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:email, :username, :role, :allowed_tabs, :guest])
+    |> update_change(:email, &normalize_email/1)
+    |> update_change(:username, &normalize_username/1)
+    |> validate_required([:email])
+    |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "enter a valid email")
+    |> validate_username_optional()
+    |> validate_inclusion(:role, ~w(admin manager viewer))
+    |> put_change(:guest, false)
+    |> unique_constraint(:email)
+    |> unique_constraint(:username)
   end
 
   @doc "Convert a guest into a durable account (username + email + password)."
@@ -72,6 +89,14 @@ defmodule EAnyPanel.Accounts.User do
     |> validate_format(:username, ~r/^[a-z0-9][a-z0-9_-]*$/,
       message: "küçük harf, rakam, _ veya - (3–32)"
     )
+  end
+
+  defp validate_username_optional(changeset) do
+    case get_field(changeset, :username) do
+      nil -> changeset
+      "" -> put_change(changeset, :username, nil)
+      _ -> validate_username(changeset)
+    end
   end
 
   defp normalize_username(nil), do: nil

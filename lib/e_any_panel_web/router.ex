@@ -14,6 +14,18 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.Plugs.Locale
   end
 
+  # OAuth callbacks (esp. Azure form_post) cannot carry Phoenix CSRF tokens.
+  # Assent still validates `state` from the authorize session.
+  pipeline :oauth do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {EAnyPanelWeb.Layouts, :root}
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -55,6 +67,14 @@ defmodule EAnyPanelWeb.Router do
     get "/session/create", SessionController, :create
     get "/session/guest", SessionController, :start_guest
     delete "/logout", SessionController, :delete
+  end
+
+  scope "/auth", EAnyPanelWeb do
+    pipe_through :oauth
+
+    get "/:provider", AuthController, :request
+    get "/:provider/callback", AuthController, :callback
+    post "/:provider/callback", AuthController, :callback
   end
 
   # Public, redirect-if-authenticated routes (login / register).
