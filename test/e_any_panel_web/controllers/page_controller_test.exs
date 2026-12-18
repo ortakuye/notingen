@@ -13,6 +13,7 @@ defmodule EAnyPanelWeb.PageControllerTest do
     assert html =~ "Shared notes"
     assert html =~ ~s(id="home-enter-panel")
     assert html =~ "Enter panel"
+    assert html =~ "Not Elon Musk"
     assert html =~ ~s(id="landing-locale")
     refute html =~ "Şifresiz"
     assert html =~ "github.com/ortakuye"
@@ -33,6 +34,7 @@ defmodule EAnyPanelWeb.PageControllerTest do
     html = html_response(conn, 200)
     assert html =~ "Panele gir"
     assert html =~ "Android indir"
+    assert html =~ "Elin Musk"
     assert html =~ ~s(lang="tr")
   end
 

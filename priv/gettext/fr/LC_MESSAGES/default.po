@@ -37,11 +37,13 @@ msgid "Back to panel"
 msgstr "Retour au panneau"
 
 #: lib/e_any_panel_web/components/mobile_shell.ex:310
+#: lib/e_any_panel_web/live/calendar_live.ex:194
+#: lib/e_any_panel_web/live/home_live.ex:1167
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr "Calendrier"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:94
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:123
 #, elixir-autogen, elixir-format
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr "APK shell Capacitor — se connecte au panneau notingen.com. Connexion requise pour télécharger. iPhone : Safari → Sur l'écran d'accueil."
@@ -76,7 +78,7 @@ msgstr "Connectez-vous à votre panneau."
 msgid "Connect · Apps"
 msgstr "Connecter · Apps"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:60
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:62
 #, elixir-autogen, elixir-format
 msgid "Core areas that already work in the panel."
 msgstr "Domaines centraux déjà opérationnels dans le panneau."
@@ -86,12 +88,12 @@ msgstr "Domaines centraux déjà opérationnels dans le panneau."
 msgid "Could not finish registration."
 msgstr "Impossible de terminer l'inscription."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:81
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:83
 #, elixir-autogen, elixir-format
 msgid "Daily work / ticket rows and vault approval flow."
 msgstr "Travail quotidien / tickets et flux d'approbation vault."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:92
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:121
 #, elixir-autogen, elixir-format
 msgid "Download Android"
 msgstr "Télécharger Android"
@@ -108,8 +110,8 @@ msgstr "Télécharger l'app"
 msgid "Email"
 msgstr "E-mail"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:51
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:114
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:53
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:143
 #: lib/e_any_panel_web/live/session_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Enter panel"
@@ -128,7 +130,7 @@ msgstr "Entrez le code de votre application d'authentification."
 msgid "Files"
 msgstr "Fichiers"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:76
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:78
 #, elixir-autogen, elixir-format
 msgid "Files & Calendar"
 msgstr "Fichiers & Calendrier"
@@ -138,7 +140,7 @@ msgstr "Fichiers & Calendrier"
 msgid "First setup: create an admin."
 msgstr "Première config : créer un admin."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:73
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:75
 #, elixir-autogen, elixir-format
 msgid "In-panel chat with an unread badge in the Me menu."
 msgstr "Chat dans le panneau avec badge non lu dans le menu Moi."
@@ -196,12 +198,12 @@ msgstr "Liens"
 msgid "Log out"
 msgstr "Déconnexion"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:84
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:86
 #, elixir-autogen, elixir-format
 msgid "MCP / AI"
 msgstr "MCP / AI"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:85
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:87
 #, elixir-autogen, elixir-format
 msgid "MCP endpoint and Connect for ChatGPT and similar clients."
 msgstr "Point de terminaison MCP et Connect pour ChatGPT et clients similaires."
@@ -211,7 +213,7 @@ msgstr "Point de terminaison MCP et Connect pour ChatGPT et clients similaires."
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:77
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:79
 #, elixir-autogen, elixir-format
 msgid "Markdown/TSV file mirror and calendar view."
 msgstr "Miroir de fichiers Markdown/TSV et vue calendrier."
@@ -223,7 +225,7 @@ msgstr "Miroir de fichiers Markdown/TSV et vue calendrier."
 msgid "Me"
 msgstr "Moi"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:53
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:55
 #, elixir-autogen, elixir-format
 msgid "Member sign-in"
 msgstr "Connexion membre"
@@ -231,7 +233,7 @@ msgstr "Connexion membre"
 #: lib/e_any_panel_web/components/mobile_shell.ex:317
 #: lib/e_any_panel_web/components/mobile_shell.ex:346
 #: lib/e_any_panel_web/components/mobile_shell.ex:378
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:72
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "Messages"
 msgstr "Messages"
@@ -254,15 +256,10 @@ msgstr "Pas de compte ?"
 #: lib/e_any_panel_web/components/mobile_shell.ex:303
 #: lib/e_any_panel_web/components/mobile_shell.ex:333
 #: lib/e_any_panel_web/components/mobile_shell.ex:369
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:64
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:66
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Notes"
-
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
-#, elixir-autogen, elixir-format
-msgid "Notes, passwords, messages, and daily work in one panel — under your control."
-msgstr "Notes, mots de passe, messages et travail quotidien dans un seul panneau — sous votre contrôle."
 
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:43
 #, elixir-autogen, elixir-format
@@ -283,7 +280,7 @@ msgstr "Mot de passe accepté. Entrez votre code 2FA."
 #: lib/e_any_panel_web/components/mobile_shell.ex:312
 #: lib/e_any_panel_web/components/mobile_shell.ex:342
 #: lib/e_any_panel_web/components/mobile_shell.ex:374
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:68
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:70
 #, elixir-autogen, elixir-format
 msgid "Passwords"
 msgstr "Mots de passe"
@@ -315,7 +312,7 @@ msgstr "S'inscrire"
 msgid "Reminders"
 msgstr "Rappels"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:110
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:139
 #, elixir-autogen, elixir-format
 msgid "SHA-256 and steps"
 msgstr "SHA-256 et étapes"
@@ -347,7 +344,7 @@ msgstr "Serveurs"
 msgid "Session expired, please sign in again."
 msgstr "Session expirée, veuillez vous reconnecter."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:109
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:138
 #, elixir-autogen, elixir-format
 msgid "Setup notes"
 msgstr "Notes d'installation"
@@ -364,7 +361,7 @@ msgstr "Menu latéral"
 msgid "Sign in"
 msgstr "Connexion"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:65
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:67
 #, elixir-autogen, elixir-format
 msgid "TipTap editor, search, templates, and a mobile shell."
 msgstr "Éditeur TipTap, recherche, modèles et coque mobile."
@@ -376,7 +373,7 @@ msgstr "Éditeur TipTap, recherche, modèles et coque mobile."
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:80
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "Today & Approvals"
 msgstr "Aujourd'hui & Approbations"
@@ -391,7 +388,7 @@ msgstr "Menu supérieur"
 msgid "Username"
 msgstr "Nom d'utilisateur"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:69
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "Vaultwarden link; secrets stay out of AI context."
 msgstr "Lien Vaultwarden ; les secrets restent hors contexte IA."
@@ -418,7 +415,7 @@ msgstr "Bon retour"
 msgid "Welcome, %{name}."
 msgstr "Bienvenue, %{name}."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:59
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:61
 #, elixir-autogen, elixir-format
 msgid "What's inside"
 msgstr "Contenu"
@@ -479,3 +476,23 @@ msgstr "Votre fournisseur n'a pas partagé d'adresse e-mail."
 #, elixir-autogen, elixir-format
 msgid "or email"
 msgstr "ou e-mail"
+
+#: lib/e_any_panel_web/live/home_live.ex:1148
+#, elixir-autogen, elixir-format
+msgid "Note views"
+msgstr ""
+
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Notes, passwords, messages, and daily work in one panel. Not Elon Musk's — under your control."
+msgstr "Notes, mots de passe, messages et travail quotidien dans un seul panneau. Pas celui d'Elon Musk — sous votre contrôle."
+
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:94
+#, elixir-autogen, elixir-format
+msgid "What the lines mean"
+msgstr ""
+
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:95
+#, elixir-autogen, elixir-format
+msgid "Wordplay always ships with an icon and a plain gloss."
+msgstr ""
