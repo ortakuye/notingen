@@ -9,13 +9,16 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 
 ## Local Contracts
 - Authenticated LiveViews: pass `current_scope`; wrap with `MobileShell.shell` / `Layouts.app`
-- Product core = **note variants**: Notlar · Anımsatıcılar · Takvim · Bağlantılar · Şifreler (+ header search)
-- Default chrome: bottom tabs **Notlar · Anımsatıcı · Takvim · Bağlantı**. **Daha** groups Çekirdek (Şifreler, Mesajlar, Onaylar, Bugün) / Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
-- Note loop surfaces: capture/edit on Notlar; inbound via Mesajlar; approve+send on note sheet (Mesaja gönder · Şifre gönder · Yayınla + Onayla)
-- In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler. Legacy `?view=todos|due` → reminders
-- Desktop sidebar lists the same core destinations first
-- Header search (`#header-search`) opens the quick switcher. Logout stays in Daha / desktop sidebar
-- Unread message count shows on the Daha button and the Mesajlar row
+- Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
+- Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler = Notlar içi filtre veya Ben
+- **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
+- **Ben** sheet: Şifreler, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
+- Note send sheet (`#share-sheet`): Mesaja gönder (peer + `hub_entry` card), Şifre gönder (`VaultRequests.create`), Yayınla + Onayla. Password blocks never publish / never go in message body
+- Capture: FAB new note; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`
+- In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler + Takvim link. Legacy `?view=todos|due` → reminders
+- Desktop sidebar: Notlar + Gelen, then Ben group
+- Header search (`#header-search`) opens the quick switcher. Logout stays in Ben / desktop sidebar
+- Unread message count on Ben; inbox badge (messages + approvals) on Gelen
 - Unique DOM ids on interactive elements for LiveViewTest
 - No embedded `<script>` in HEEx; hooks in `assets/js`
 
@@ -26,7 +29,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 
 ## Verification
 - `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs`
-- Live smoke: `/admin/notingen`, `/admin/notingen?view=reminders`, `/admin/notingen/takvim`, `/admin/passwords`
+- Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`
 
 ## Child DOX Index
 - (none — LiveViews share this contract)

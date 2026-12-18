@@ -647,7 +647,13 @@ defmodule EAnyPanelWeb.DashboardLive do
               <div class="hero min-h-[60vh]">
                 <div class="hero-content text-center max-w-3xl">
                   <div class="flex flex-col items-center">
-                    <img src={~p"/images/logo.svg"} width="56" height="56" alt="" class="mb-4 text-primary" />
+                    <img
+                      src={~p"/images/logo.svg"}
+                      width="56"
+                      height="56"
+                      alt=""
+                      class="mb-4 text-primary"
+                    />
                     <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">NOTINGEN</h1>
                     <p class="mt-2 text-base-content/70">e-any.online yönetim paneli</p>
                     <p class="py-6 text-base-content/70 leading-relaxed max-w-xl">

@@ -190,7 +190,7 @@ defmodule EAnyPanelWeb.CalendarLive do
     <MobileShell.shell
       flash={@flash}
       scope={@current_scope}
-      current="calendar"
+      current="notingen"
       title="Takvim"
       show_fab={false}
       compact_header={true}

@@ -7,7 +7,7 @@ defmodule EAnyPanelWeb.PwaTest do
     manifest = Jason.decode!(response.resp_body)
     assert manifest["start_url"] == "/admin/notingen"
     assert manifest["display"] == "standalone"
-    assert manifest["share_target"]["action"] == "/admin/links/save"
+    assert manifest["share_target"]["action"] == "/admin/notingen"
     assert manifest["share_target"]["params"]["url"] == "url"
 
     for icon <- manifest["icons"] do

@@ -38,7 +38,7 @@ Every meaningful change needs a DOX pass before done. Update the closest owning 
 
 ## User Preferences (durable)
 
-- **Product shape:** SAP danışmanı mobil çalışma alanı. Default core = **Bugün · Notlar · Şifreler · Onaylar**. Mesajlar Daha’da (freeze). IA: `docs/briefs/NOTINGEN-MANTIK-GORUNUM-v1.0.md`
+- **Product shape:** SAP danışmanı mobil çalışma alanı. Default chrome = **Notlar · Gelen · Ben**; döngü al → gelsin → düzenle → onayla → gönder. Anımsatıcı/Takvim/Bağlantı = Notlar filtresi. IA: sezgisel not makinesi + `docs/briefs/NOTINGEN-MANTIK-GORUNUM-v1.0.md`
 - **North star docs:** `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (v1.0 silinmez), değerlendirme `...-DEGERLENDIRME-v1.1.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md` (sürümlü; üzerine yazma). Editör: TipTap Yazı/Kaynak; `y_ex`/Yjs sonra ve yalnızca kabul ölçütleri yeşilse. Paket adı `y_ex` (`yex` değil).
 - **Bağla later:** ChatGPT, Grok, Claude/Cursor, agentandbot, ERP/CRM deep, Bitwarden-deep, feed, match — opt-in; do not dump on home
 - **Freeze:** mesajlaşma / sosyal / eşleşme yeni özellik yok; mevcut kod kalsın

@@ -17,6 +17,7 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :fab_event, :string, default: "new"
   attr :fab_label, :string, default: "Ekle"
   attr :unread, :integer, default: nil
+  attr :inbox_badge, :integer, default: nil
   attr :compact_header, :boolean, default: false
   attr :force_dark, :boolean, default: true
   slot :inner_block, required: true
@@ -24,7 +25,10 @@ defmodule EAnyPanelWeb.MobileShell do
   slot :fab
 
   def shell(assigns) do
-    assigns = assign(assigns, :unread, resolve_unread(assigns))
+    assigns =
+      assigns
+      |> assign(:unread, resolve_unread(assigns))
+      |> assign(:inbox_badge, resolve_inbox_badge(assigns))
 
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
@@ -76,7 +80,7 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
         </div>
 
-        <.bottom_tabs current={@current} unread={@unread} />
+        <.bottom_tabs current={@current} unread={@unread} inbox_badge={@inbox_badge} />
 
         <button
           :if={@show_fab and @fab == []}
@@ -178,6 +182,7 @@ defmodule EAnyPanelWeb.MobileShell do
 
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
+  attr :inbox_badge, :integer, default: 0
 
   def bottom_tabs(assigns) do
     ~H"""
@@ -188,18 +193,27 @@ defmodule EAnyPanelWeb.MobileShell do
         navigate={href}
         class={["mobile-tab", @current == id && "is-active"]}
       >
-        <.icon name={icon} class="size-6" />
+        <span class="relative">
+          <.icon name={icon} class="size-6" />
+          <span
+            :if={id == "inbox" and @inbox_badge > 0}
+            id="tab-inbox-badge"
+            class="tab-badge"
+          >
+            {min(@inbox_badge, 99)}
+          </span>
+        </span>
         <span>{label}</span>
       </.link>
       <details id="tab-more" class="mobile-tab more-tab">
         <summary id="tab-more-summary" class={[@current in more_ids() && "is-active"]}>
           <span class="relative">
-            <.icon name="hero-ellipsis-horizontal" class="size-6" />
+            <.icon name="hero-user-circle" class="size-6" />
             <span :if={@unread > 0} id="tab-more-badge" class="tab-badge">
               {min(@unread, 99)}
             </span>
           </span>
-          <span>Daha</span>
+          <span>Ben</span>
         </summary>
         <button
           type="button"
@@ -264,6 +278,7 @@ defmodule EAnyPanelWeb.MobileShell do
   def switcher_entries do
     [
       entry("Notlar", ~p"/admin/notingen", "not ara"),
+      entry("Gelen", ~p"/admin/notingen/gelen", "inbox gelen mesaj onay"),
       entry("Anımsatıcılar", ~p"/admin/notingen?view=reminders", "hatirlatici reminder todo"),
       entry("Takvim", ~p"/admin/notingen/takvim", "calendar"),
       entry("Bağlantılar", ~p"/admin/notingen?view=links", "yer imi bookmark"),
@@ -284,24 +299,22 @@ defmodule EAnyPanelWeb.MobileShell do
     %{label: label, href: href, keywords: keywords}
   end
 
-  # Core note variants on the tab bar; vault + extras under Daha.
+  # Primary chrome: Notlar · Gelen · Ben. Filters live inside Notlar.
   defp tabs do
     [
       {"notingen", ~p"/admin/notingen", "Notlar", "hero-document-text"},
-      {"reminders", ~p"/admin/notingen?view=reminders", "Anımsatıcı", "hero-bell"},
-      {"calendar", ~p"/admin/notingen/takvim", "Takvim", "hero-calendar-days"},
-      {"links", ~p"/admin/notingen?view=links", "Bağlantı", "hero-bookmark"}
+      {"inbox", ~p"/admin/notingen/gelen", "Gelen", "hero-inbox"}
     ]
   end
 
   defp more_sections(_include_files?) do
     [
-      {"cekirdek", "Çekirdek",
+      {"ben", "Ben",
        [
          {"passwords", ~p"/admin/passwords", "Şifreler"},
-         {"messages", ~p"/admin/messages", "Mesajlar"},
          {"approvals", ~p"/admin/approvals", "Onaylar"},
-         {"work", ~p"/admin/notingen/isler", "Bugün"}
+         {"work", ~p"/admin/notingen/isler", "Bugün"},
+         {"messages", ~p"/admin/messages", "Mesajlar"}
        ]},
       {"diger", "Diğer",
        [
@@ -325,16 +338,14 @@ defmodule EAnyPanelWeb.MobileShell do
       {"NOTINGEN",
        [
          {"notingen", ~p"/admin/notingen", "Notlar"},
-         {"reminders", ~p"/admin/notingen?view=reminders", "Anımsatıcılar"},
-         {"calendar", ~p"/admin/notingen/takvim", "Takvim"},
-         {"links", ~p"/admin/notingen?view=links", "Bağlantılar"},
-         {"passwords", ~p"/admin/passwords", "Şifreler"}
+         {"inbox", ~p"/admin/notingen/gelen", "Gelen"}
        ]},
-      {"Daha",
+      {"Ben",
        [
-         {"messages", ~p"/admin/messages", "Mesajlar"},
+         {"passwords", ~p"/admin/passwords", "Şifreler"},
          {"approvals", ~p"/admin/approvals", "Onaylar"},
          {"work", ~p"/admin/notingen/isler", "Bugün"},
+         {"messages", ~p"/admin/messages", "Mesajlar"},
          {"files", ~p"/admin/notingen/dosyalar", "Dosyalar"},
          {"profile", ~p"/admin/profile", "Profil"},
          {"admin", ~p"/admin/dashboard", "Yönetim paneli"}
@@ -351,6 +362,15 @@ defmodule EAnyPanelWeb.MobileShell do
     end
   end
 
+  defp resolve_inbox_badge(%{inbox_badge: n}) when is_integer(n) and n >= 0, do: n
+
+  defp resolve_inbox_badge(assigns) do
+    case scope_user(assigns[:scope]) do
+      %{id: id} when is_integer(id) -> cached_inbox_badge(id)
+      _ -> 0
+    end
+  end
+
   defp scope_user(%{user: user}), do: user
   defp scope_user(_), do: nil
 
@@ -363,6 +383,20 @@ defmodule EAnyPanelWeb.MobileShell do
 
       _ ->
         n = EAnyPanel.Messaging.unread_total(user_id)
+        Process.put(key, n)
+        n
+    end
+  end
+
+  defp cached_inbox_badge(user_id) do
+    key = {:notingen_nav_inbox_badge, user_id}
+
+    case Process.get(key) do
+      n when is_integer(n) ->
+        n
+
+      _ ->
+        n = EAnyPanel.Inbox.summary(user_id).badge
         Process.put(key, n)
         n
     end

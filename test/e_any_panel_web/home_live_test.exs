@@ -1,6 +1,7 @@
 defmodule EAnyPanelWeb.HomeLiveTest do
   use EAnyPanelWeb.ConnCase, async: false
   import Phoenix.LiveViewTest
+  import Ecto.Query
   alias EAnyPanel.{Accounts, Hub, PersonalPasswords, Repo}
 
   defp user(role) do
@@ -18,21 +19,25 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     assert has_element?(view, "#mobile-tabbar")
     assert has_element?(view, "#tab-notingen")
-    assert has_element?(view, "#tab-reminders")
-    assert has_element?(view, "#tab-calendar")
-    assert has_element?(view, "#tab-links")
+    assert has_element?(view, "#tab-inbox")
+    assert has_element?(view, "#tab-more-summary", "Ben")
+    refute has_element?(view, "#tab-reminders")
+    refute has_element?(view, "#tab-calendar")
+    refute has_element?(view, "#tab-links")
     assert has_element?(view, "#desktop-nav-notingen")
-    assert has_element?(view, "#desktop-nav-reminders")
+    assert has_element?(view, "#desktop-nav-inbox")
     assert has_element?(view, "#desktop-nav-passwords")
     assert has_element?(view, "#more-passwords")
     assert has_element?(view, "#more-messages")
     assert has_element?(view, "#view-reminders")
     assert has_element?(view, "#view-links")
+    assert has_element?(view, "#view-calendar")
     refute has_element?(view, "#more-shopping")
     refute has_element?(view, "#more-feed")
     assert has_element?(view, "#quick-switcher")
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
+    assert has_element?(view, "#notes-home")
 
     assert has_element?(view, "#simple-notes.ntg-masonry") ||
              has_element?(view, "#simple-notes")
@@ -66,6 +71,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     view |> element("#open-share-sheet") |> render_click()
     assert has_element?(view, "#share-sheet")
     assert has_element?(view, "#send-note-message")
+    assert has_element?(view, "#peer-search-input")
     assert has_element?(view, "#send-password-approval")
     assert has_element?(view, "#share-segments")
     view |> element("#share-public") |> render_click()
@@ -75,6 +81,64 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     view |> element("#open-share-sheet") |> render_click()
     view |> element("#unshare-note") |> render_click()
     assert has_element?(view, "#note-visibility", "private")
+  end
+
+  test "share url query captures into links view", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             live(conn, "/admin/notingen?url=https://example.com/captured&title=Ornek")
+
+    assert to == "/admin/notingen?view=links"
+    {:ok, view, html} = live(conn, to)
+    assert has_element?(view, "#view-links")
+    assert html =~ "example.com" or html =~ "Ornek" or html =~ "Bağlantı"
+  end
+
+  test "paste capture hook saves a link", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+
+    render_hook(view, "capture_paste", %{"text" => "https://paste.example/item"})
+    assert_patch(view, "/admin/notingen?view=links")
+  end
+
+  test "send note message posts hub_entry card to peer", %{conn: conn} do
+    admin = user("admin")
+
+    peer =
+      Accounts.create_user!(%{
+        email: "peer#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "viewer"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+    view |> element("#mobile-fab") |> render_click()
+    note = hd(Hub.list(admin.id, "note", "", ""))
+
+    view |> element("#open-share-sheet") |> render_click()
+    assert has_element?(view, "#send-peer-#{peer.id}")
+
+    {:ok, msg_view, html} =
+      view
+      |> element("#send-peer-#{peer.id}")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert html =~ "Not:" or has_element?(msg_view, "#msg-note-#{note.id}") or
+             Repo.exists?(
+               from m in EAnyPanel.Messaging.Message,
+                 where: m.attachment_type == "hub_entry" and m.attachment_id == ^note.id
+             )
+
+    assert Repo.exists?(
+             from m in EAnyPanel.Messaging.Message,
+               where: m.attachment_type == "hub_entry" and m.attachment_id == ^note.id
+           )
   end
 
   test "mobile layout containers guard horizontal overflow", %{conn: conn} do

@@ -30,6 +30,7 @@ import LocalMarkdown from "./hooks/local_markdown"
 import DeviceVault from "./hooks/device_vault"
 import ChatThread from "./hooks/chat_thread"
 import QuickSwitcher from "./hooks/quick_switcher"
+import PasteCapture from "./hooks/paste_capture"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
@@ -54,6 +55,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     DeviceVault,
     ChatThread,
     QuickSwitcher,
+    PasteCapture,
   },
 })
 

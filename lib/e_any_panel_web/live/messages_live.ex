@@ -654,6 +654,17 @@ defmodule EAnyPanelWeb.MessagesLive do
                 <p class="whitespace-pre-wrap break-words text-sm">{msg.body}</p>
                 <.link
                   :if={
+                    Map.get(msg, :attachment_type) in ["hub_entry", "card"] and
+                      Map.get(msg, :attachment_id)
+                  }
+                  id={"msg-note-#{msg.id}"}
+                  navigate={~p"/admin/notingen/n/#{Map.get(msg, :attachment_id)}"}
+                  class="btn btn-primary btn-sm mt-2 min-h-11 w-full"
+                >
+                  Notu aç
+                </.link>
+                <.link
+                  :if={
                     Map.get(msg, :attachment_type) == "vault_request" and Map.get(msg, :attachment_id)
                   }
                   id={"msg-approval-#{msg.id}"}
