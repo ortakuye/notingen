@@ -14,16 +14,25 @@ defmodule EAnyPanelWeb.GuestSessionTest do
 
     conn = recycle(conn) |> Plug.Test.init_test_session(%{user_id: user.id})
     {:ok, view, _html} = live(conn, ~p"/admin/notingen")
-    assert has_element?(view, "#guest-claim-banner")
-    assert has_element?(view, "#guest-claim-cta", "Hesabı kaydet")
+    refute has_element?(view, "#guest-claim-banner")
+    assert has_element?(view, "#desktop-logout")
+  end
+
+  test "guest logout redirects to membership before leaving", %{conn: conn} do
+    {:ok, guest} = Accounts.create_guest_user()
+    conn = Plug.Test.init_test_session(conn, %{user_id: guest.id})
+    conn = delete(conn, ~p"/logout")
+    assert redirected_to(conn) == "/admin/notingen/hesap?cikis=1"
+    assert get_session(conn, :user_id) == guest.id
   end
 
   test "claim form converts guest and keeps access", %{conn: conn} do
     {:ok, guest} = Accounts.create_guest_user()
 
     conn = Plug.Test.init_test_session(conn, %{user_id: guest.id})
-    {:ok, view, _} = live(conn, ~p"/admin/notingen/hesap")
+    {:ok, view, _} = live(conn, ~p"/admin/notingen/hesap?cikis=1")
     assert has_element?(view, "#claim-form")
+    assert has_element?(view, "#claim-skip-logout")
 
     view
     |> form("#claim-form",

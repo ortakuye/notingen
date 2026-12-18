@@ -76,7 +76,6 @@ defmodule EAnyPanelWeb.MobileShell do
                 {render_slot(@actions)}
               </div>
             </header>
-            <.guest_claim_banner :if={guest_user?(@scope)} />
             {render_slot(@inner_block)}
           </div>
         </div>
@@ -256,29 +255,6 @@ defmodule EAnyPanelWeb.MobileShell do
         </div>
       </details>
     </nav>
-    """
-  end
-
-  defp guest_user?(%{user: %{guest: true}}), do: true
-  defp guest_user?(_), do: false
-
-  def guest_claim_banner(assigns) do
-    ~H"""
-    <div
-      id="guest-claim-banner"
-      class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm"
-    >
-      <p class="min-w-0 flex-1 opacity-90">
-        Deneme oturumu — kaydetmek için kullanıcı adı oluştur.
-      </p>
-      <.link
-        id="guest-claim-cta"
-        navigate={~p"/admin/notingen/hesap"}
-        class="btn btn-primary btn-sm min-h-10 shrink-0"
-      >
-        Hesabı kaydet
-      </.link>
-    </div>
     """
   end
 

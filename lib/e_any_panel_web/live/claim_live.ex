@@ -3,8 +3,9 @@ defmodule EAnyPanelWeb.ClaimLive do
 
   alias EAnyPanel.Accounts
 
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     user = socket.assigns.current_user
+    exit_flow? = params["cikis"] == "1"
 
     cond do
       is_nil(user) ->
@@ -26,7 +27,8 @@ defmodule EAnyPanelWeb.ClaimLive do
         {:ok,
          assign(socket,
            current_scope: %{user: user},
-           page_title: "Hesabı kaydet",
+           page_title: if(exit_flow?, do: "Üye ol", else: "Üye ol"),
+           exit_flow?: exit_flow?,
            form: form
          )}
     end
@@ -38,13 +40,16 @@ defmodule EAnyPanelWeb.ClaimLive do
       flash={@flash}
       scope={@current_scope}
       current="claim"
-      title="Hesabı kaydet"
+      title={@page_title}
       show_fab={false}
     >
       <section id="claim-account" class="mx-auto max-w-md grid gap-4">
         <p class="text-sm opacity-80">
-          Notların ve bağlantıların bu cihazda deneme hesabında. Kalıcı olsun diye kullanıcı adı,
-          e-posta ve şifre oluştur — mevcut verilerin aynı kalır.
+          <%= if @exit_flow? do %>
+            Çıkmadan önce üye ol — notların ve bağlantıların sende kalsın.
+          <% else %>
+            Üye ol; notların ve bağlantıların kalıcı olsun.
+          <% end %>
         </p>
 
         <.form
@@ -77,13 +82,23 @@ defmodule EAnyPanelWeb.ClaimLive do
             required
           />
           <button id="claim-submit" type="submit" class="btn btn-primary min-h-11 w-full">
-            Kaydet ve devam et
+            Üye ol
           </button>
         </.form>
 
-        <.link navigate={~p"/admin/notingen"} class="btn btn-ghost min-h-11">
-          Sonra — denemeye devam
-        </.link>
+        <%= if @exit_flow? do %>
+          <form id="claim-skip-logout" action={~p"/logout?force=1"} method="post" class="block">
+            <input type="hidden" name="_method" value="delete" />
+            <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+            <button type="submit" class="btn btn-ghost min-h-11 w-full">
+              Üye olmadan çık
+            </button>
+          </form>
+        <% else %>
+          <.link navigate={~p"/admin/notingen"} class="btn btn-ghost min-h-11">
+            Panele dön
+          </.link>
+        <% end %>
       </section>
     </EAnyPanelWeb.MobileShell.shell>
     """
@@ -98,7 +113,7 @@ defmodule EAnyPanelWeb.ClaimLive do
 
         {:noreply,
          socket
-         |> put_flash(:info, "Hesap kaydedildi. Hoş geldin, #{claimed.username}.")
+         |> put_flash(:info, "Hoş geldin, #{claimed.username}.")
          |> redirect(to: ~p"/session/create?token=#{token}")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
