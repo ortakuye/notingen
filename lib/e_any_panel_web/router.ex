@@ -51,6 +51,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/session/create", SessionController, :create
+    get "/session/guest", SessionController, :start_guest
     delete "/logout", SessionController, :delete
   end
 
@@ -92,6 +93,7 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/hesap", ClaimLive, :new
       live "/admin/notingen/gelen", InboxLive, :index
       live "/admin/notingen/sunucular", SunucularLive, :index
       live "/admin/notingen/sunucular/:id", SunucularLive, :show

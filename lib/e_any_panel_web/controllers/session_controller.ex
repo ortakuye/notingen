@@ -62,4 +62,42 @@ defmodule EAnyPanelWeb.SessionController do
     |> delete_resp_cookie("remember_me", path: "/")
     |> redirect(to: ~p"/login")
   end
+
+  @doc """
+  Starts a passwordless guest session and opens NOTINGEN.
+  """
+  def start_guest(conn, _params) do
+    case get_session(conn, :user_id) do
+      user_id when is_integer(user_id) ->
+        case Accounts.get_user(user_id) do
+          %{guest: true} ->
+            redirect(conn, to: ~p"/admin/notingen")
+
+          %{} ->
+            redirect(conn, to: ~p"/admin/notingen")
+
+          nil ->
+            create_and_enter_guest(conn)
+        end
+
+      _ ->
+        create_and_enter_guest(conn)
+    end
+  end
+
+  defp create_and_enter_guest(conn) do
+    case Accounts.create_guest_user() do
+      {:ok, user} ->
+        conn
+        |> put_session(:user_id, user.id)
+        |> put_flash(:info, "Şifresiz deneme. Kaydetmek istediğinde kullanıcı adını oluştur.")
+        |> redirect(to: ~p"/admin/notingen")
+
+      {:error, _} ->
+        conn
+        |> put_flash(:error, "Deneme oturumu açılamadı. Tekrar dene.")
+        |> redirect(to: ~p"/")
+    end
+  end
 end
+

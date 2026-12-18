@@ -207,12 +207,75 @@ defmodule EAnyPanel.Accounts do
     if Tenants.slug_available?(base), do: base, else: "#{base}-#{id}"
   end
 
+  def guest?(%User{guest: true}), do: true
+  def guest?(_), do: false
+
+  @doc "Create an ephemeral guest user for try-before-register."
+  def create_guest_user do
+    uuid = Ecto.UUID.generate()
+
+    attrs = %{
+      email: "guest-#{uuid}@guest.notingen.local",
+      hashed_password: Argon2.hash_pwd_salt(Ecto.UUID.generate()),
+      role: "admin",
+      guest: true,
+      allowed_tabs: "[]"
+    }
+
+    case %User{} |> User.guest_changeset(attrs) |> Repo.insert() do
+      {:ok, user} ->
+        _ = Tenants.ensure_primary_tenant!(user)
+        {:ok, user}
+
+      other ->
+        other
+    end
+  end
+
+  @doc "Claim a guest account with username, email, and password."
+  def claim_guest_user(%User{guest: true} = user, attrs) when is_map(attrs) do
+    attrs = stringify_keys(attrs)
+
+    case user |> User.claim_changeset(attrs) |> Repo.update() do
+      {:ok, claimed} = ok ->
+        _ = maybe_rename_tenant(claimed)
+        ok
+
+      other ->
+        other
+    end
+  end
+
+  def claim_guest_user(_, _), do: {:error, :not_guest}
+
+  defp maybe_rename_tenant(%User{} = user) do
+    case Tenants.list_for_user(user) do
+      [tenant | _] ->
+        slug =
+          if is_binary(user.username) and user.username != "" and
+               Tenants.slug_available?(user.username, tenant.id) do
+            user.username
+          else
+            tenant.slug
+          end
+
+        Tenants.update_tenant_domains(tenant, %{
+          name: user.username || tenant.name,
+          slug: slug
+        })
+
+      _ ->
+        Tenants.ensure_primary_tenant!(user)
+    end
+  end
+
   @doc "Authenticate by email + password. Returns `{:ok, user}` or `:error`."
   def authenticate_by_email_and_password(email, password)
       when is_binary(email) and is_binary(password) do
     password = normalize_password(password)
 
     with user when not is_nil(user) <- get_user_by_email(email),
+         false <- guest?(user),
          true <- Argon2.verify_pass(password, user.hashed_password) do
       {:ok, user}
     else

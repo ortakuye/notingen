@@ -6,7 +6,8 @@ defmodule EAnyPanelWeb.PageControllerTest do
     html = html_response(conn, 200)
 
     assert html =~ "NOTINGEN matters"
-    assert html =~ "Panele gir"
+    assert html =~ ~s(id="home-try-guest")
+    assert html =~ "Şifresiz dene"
     assert html =~ "github.com/ortakuye"
     refute html =~ ~s(id="home-download-windows")
     assert html =~ ~s(id="home-download-android")
