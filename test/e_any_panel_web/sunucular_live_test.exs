@@ -53,10 +53,10 @@ defmodule EAnyPanelWeb.SunucularLiveTest do
     assert has_element?(view, "#copy-ssh")
   end
 
-  test "Ben menu exposes Sunucular", %{conn: conn} do
+  test "Me menu exposes Servers", %{conn: conn} do
     conn = Plug.Test.init_test_session(conn, %{user_id: admin!().id})
     {:ok, view, _} = live(conn, ~p"/admin/notingen")
-    assert has_element?(view, "#more-servers", "Sunucular")
-    assert has_element?(view, "#desktop-nav-servers", "Sunucular")
+    assert has_element?(view, "#more-servers", "Servers")
+    assert has_element?(view, "#desktop-nav-servers", "Servers")
   end
 end

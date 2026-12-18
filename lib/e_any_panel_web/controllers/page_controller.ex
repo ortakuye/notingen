@@ -3,8 +3,6 @@ defmodule EAnyPanelWeb.PageController do
 
   alias EAnyPanel.Accounts
 
-  @page_description "NOTINGEN matters. Kişisel ve profesyonel operasyon merkezi: notlar, şifreler, mesajlar, dosyalar, takvim ve MCP/AI bağlantıları — senin kontrolünde."
-
   def home(conn, _params) do
     case get_session(conn, :user_id) do
       nil ->
@@ -22,10 +20,15 @@ defmodule EAnyPanelWeb.PageController do
   end
 
   defp render_landing(conn) do
+    description =
+      gettext(
+        "NOTINGEN matters. Personal and professional operations hub: notes, passwords, messages, files, calendar, and MCP/AI connectors — under your control."
+      )
+
     conn
     |> put_layout(false)
     |> assign(:page_title, "NOTINGEN matters")
-    |> assign(:page_description, @page_description)
+    |> assign(:page_description, description)
     |> render(:home)
   end
 end

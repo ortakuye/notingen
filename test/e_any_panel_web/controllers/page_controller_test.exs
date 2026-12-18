@@ -7,14 +7,28 @@ defmodule EAnyPanelWeb.PageControllerTest do
 
     assert html =~ "NOTINGEN matters"
     assert html =~ ~s(id="home-enter-panel")
-    assert html =~ "Panele gir"
+    assert html =~ "Enter panel"
+    assert html =~ ~s(id="landing-locale")
     refute html =~ "Şifresiz"
     assert html =~ "github.com/ortakuye"
     refute html =~ ~s(id="home-download-windows")
     assert html =~ ~s(id="home-download-android")
-    assert html =~ "Android indir"
+    assert html =~ "Download Android"
     assert html =~ ~s(name="description")
-    assert html =~ "NOTINGEN matters. Kişisel ve profesyonel"
+    assert html =~ "NOTINGEN matters. Personal and professional"
+    assert html =~ ~s(lang="en")
+  end
+
+  test "GET /locale/tr switches session language", %{conn: conn} do
+    conn = get(conn, ~p"/locale/tr?to=/")
+    assert redirected_to(conn) == "/"
+    assert get_session(conn, :locale) == "tr"
+
+    conn = get(recycle(conn), ~p"/")
+    html = html_response(conn, 200)
+    assert html =~ "Panele gir"
+    assert html =~ "Android indir"
+    assert html =~ ~s(lang="tr")
   end
 
   test "GET / with logged-in user redirects to NOTINGEN hub", %{conn: conn} do

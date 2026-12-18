@@ -39,7 +39,10 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
       show_fab={false}
     >
       <section id="apk-download-page" class="grid gap-4">
-        <p id="windows-paused" class="rounded-lg border border-base-300 bg-base-200/40 p-3 text-sm opacity-80">
+        <p
+          id="windows-paused"
+          class="rounded-lg border border-base-300 bg-base-200/40 p-3 text-sm opacity-80"
+        >
           Windows kurulumu geçici olarak yayından alındı; sonra yeniden eklenecek.
         </p>
 

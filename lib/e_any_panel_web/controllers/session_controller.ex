@@ -111,5 +111,3 @@ defmodule EAnyPanelWeb.SessionController do
     end
   end
 end
-
-

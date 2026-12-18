@@ -1,0 +1,352 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/e_any_panel_web/components/mobile_shell.ex:313
+#: lib/e_any_panel_web/components/mobile_shell.ex:346
+#, elixir-autogen, elixir-format
+msgid "API keys"
+msgstr "Claves API"
+#: lib/e_any_panel_web/components/mobile_shell.ex:314
+#: lib/e_any_panel_web/components/mobile_shell.ex:347
+#: lib/e_any_panel_web/components/mobile_shell.ex:373
+#, elixir-autogen, elixir-format
+msgid "Admin"
+msgstr "Admin"
+#: lib/e_any_panel_web/components/mobile_shell.ex:308
+#: lib/e_any_panel_web/components/mobile_shell.ex:336
+#: lib/e_any_panel_web/components/mobile_shell.ex:368
+#, elixir-autogen, elixir-format
+msgid "Approvals"
+msgstr "Aprobaciones"
+#: lib/e_any_panel_web/live/claim_live.ex:100
+#, elixir-autogen, elixir-format
+msgid "Back to panel"
+msgstr "Volver al panel"
+#: lib/e_any_panel_web/components/mobile_shell.ex:302
+#, elixir-autogen, elixir-format
+msgid "Calendar"
+msgstr "Calendario"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:94
+#, elixir-autogen, elixir-format
+msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
+msgstr "APK shell Capacitor — se conecta al panel notingen.com. Se requiere inicio de sesión para descargar. iPhone: Safari → Añadir a pantalla de inicio."
+#: lib/e_any_panel_web/components/mobile_shell.ex:249
+#, elixir-autogen, elixir-format
+msgid "Close"
+msgstr "Cerrar"
+#: lib/e_any_panel_web/components/mobile_shell.ex:242
+#, elixir-autogen, elixir-format
+msgid "Close menu"
+msgstr "Cerrar menú"
+#: lib/e_any_panel_web/live/session_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "Code"
+msgstr "Código"
+#: lib/e_any_panel_web/components/mobile_shell.ex:343
+#, elixir-autogen, elixir-format
+msgid "Connect"
+msgstr "Conectar"
+#: lib/e_any_panel_web/live/session_live.ex:40
+#, elixir-autogen, elixir-format
+msgid "Connect to your panel."
+msgstr "Conéctate a tu panel."
+#: lib/e_any_panel_web/components/mobile_shell.ex:310
+#, elixir-autogen, elixir-format
+msgid "Connect · Apps"
+msgstr "Conectar · Apps"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:60
+#, elixir-autogen, elixir-format
+msgid "Core areas that already work in the panel."
+msgstr "Áreas centrales que ya funcionan en el panel."
+#: lib/e_any_panel_web/live/claim_live.ex:124
+#, elixir-autogen, elixir-format
+msgid "Could not finish registration."
+msgstr "No se pudo completar el registro."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:81
+#, elixir-autogen, elixir-format
+msgid "Daily work / ticket rows and vault approval flow."
+msgstr "Trabajo diario / tickets y flujo de aprobación del vault."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:92
+#, elixir-autogen, elixir-format
+msgid "Download Android"
+msgstr "Descargar Android"
+#: lib/e_any_panel_web/components/mobile_shell.ex:311
+#: lib/e_any_panel_web/components/mobile_shell.ex:344
+#, elixir-autogen, elixir-format
+msgid "Download app"
+msgstr "Descargar app"
+#: lib/e_any_panel_web/live/claim_live.ex:73
+#: lib/e_any_panel_web/live/session_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "Email"
+msgstr "Correo"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:51
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:114
+#: lib/e_any_panel_web/live/session_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Enter panel"
+msgstr "Entrar al panel"
+#: lib/e_any_panel_web/live/session_live.ex:100
+#, elixir-autogen, elixir-format
+msgid "Enter the code from your authenticator app."
+msgstr "Introduce el código de tu app autenticadora."
+#: lib/e_any_panel_web/components/mobile_shell.ex:307
+#: lib/e_any_panel_web/components/mobile_shell.ex:342
+#: lib/e_any_panel_web/components/mobile_shell.ex:371
+#, elixir-autogen, elixir-format
+msgid "Files"
+msgstr "Archivos"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:76
+#, elixir-autogen, elixir-format
+msgid "Files & Calendar"
+msgstr "Archivos y calendario"
+#: lib/e_any_panel_web/live/session_live.ex:44
+#, elixir-autogen, elixir-format
+msgid "First setup: create an admin."
+msgstr "Primera config: crea un admin."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:73
+#, elixir-autogen, elixir-format
+msgid "In-panel chat with an unread badge in the Me menu."
+msgstr "Chat en el panel con insignia de no leídos en el menú Yo."
+#: lib/e_any_panel_web/components/mobile_shell.ex:300
+#: lib/e_any_panel_web/components/mobile_shell.ex:326
+#: lib/e_any_panel_web/components/mobile_shell.ex:362
+#, elixir-autogen, elixir-format
+msgid "Inbox"
+msgstr "Entrada"
+#: lib/e_any_panel_web/live/session_live.ex:164
+#, elixir-autogen, elixir-format
+msgid "Invalid email or password."
+msgstr "Correo o contraseña no válidos."
+#: lib/e_any_panel_web/live/session_live.ex:181
+#, elixir-autogen, elixir-format
+msgid "Invalid verification code."
+msgstr "Código de verificación no válido."
+#: lib/e_any_panel_web/live/claim_live.ex:30
+#: lib/e_any_panel_web/live/claim_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Join"
+msgstr "Unirse"
+#: lib/e_any_panel_web/live/claim_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "Join before you leave — keep your notes and links."
+msgstr "Únete antes de salir — conserva tus notas y enlaces."
+#: lib/e_any_panel_web/live/claim_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "Join to keep your notes and links permanently."
+msgstr "Únete para conservar tus notas y enlaces de forma permanente."
+#: lib/e_any_panel_web/components/locale_switcher.ex:18
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Idioma"
+#: lib/e_any_panel_web/live/claim_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Leave without joining"
+msgstr "Salir sin unirse"
+#: lib/e_any_panel_web/components/mobile_shell.ex:303
+#, elixir-autogen, elixir-format
+msgid "Links"
+msgstr "Enlaces"
+#: lib/e_any_panel_web/components/mobile_shell.ex:290
+#, elixir-autogen, elixir-format
+msgid "Log out"
+msgstr "Cerrar sesión"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:84
+#, elixir-autogen, elixir-format
+msgid "MCP / AI"
+msgstr "MCP / AI"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:85
+#, elixir-autogen, elixir-format
+msgid "MCP endpoint and Connect for ChatGPT and similar clients."
+msgstr "Endpoint MCP y Conectar para ChatGPT y clientes similares."
+#: lib/e_any_panel_web/components/mobile_shell.ex:208
+#, elixir-autogen, elixir-format
+msgid "Main menu"
+msgstr "Menú principal"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:77
+#, elixir-autogen, elixir-format
+msgid "Markdown/TSV file mirror and calendar view."
+msgstr "Espejo de archivos Markdown/TSV y vista de calendario."
+#: lib/e_any_panel_web/components/mobile_shell.ex:235
+#: lib/e_any_panel_web/components/mobile_shell.ex:332
+#: lib/e_any_panel_web/components/mobile_shell.ex:364
+#, elixir-autogen, elixir-format
+msgid "Me"
+msgstr "Yo"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:53
+#, elixir-autogen, elixir-format
+msgid "Member sign-in"
+msgstr "Acceso de miembro"
+#: lib/e_any_panel_web/components/mobile_shell.ex:309
+#: lib/e_any_panel_web/components/mobile_shell.ex:338
+#: lib/e_any_panel_web/components/mobile_shell.ex:370
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:72
+#, elixir-autogen, elixir-format
+msgid "Messages"
+msgstr "Mensajes"
+#: lib/e_any_panel_web/components/mobile_shell.ex:340
+#, elixir-autogen, elixir-format
+msgid "More"
+msgstr "Más"
+#: lib/e_any_panel_web/controllers/page_controller.ex:24
+#, elixir-autogen, elixir-format
+msgid "NOTINGEN matters. Personal and professional operations hub: notes, passwords, messages, files, calendar, and MCP/AI connectors — under your control."
+msgstr "NOTINGEN matters. Hub de operaciones personal y profesional: notas, contraseñas, mensajes, archivos, calendario y MCP/AI — bajo tu control."
+#: lib/e_any_panel_web/live/session_live.ex:79
+#, elixir-autogen, elixir-format
+msgid "No account?"
+msgstr "¿Sin cuenta?"
+#: lib/e_any_panel_web/components/mobile_shell.ex:299
+#: lib/e_any_panel_web/components/mobile_shell.ex:325
+#: lib/e_any_panel_web/components/mobile_shell.ex:361
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:64
+#, elixir-autogen, elixir-format
+msgid "Notes"
+msgstr "Notas"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Notes, passwords, messages, and daily work in one panel — under your control."
+msgstr "Notas, contraseñas, mensajes y trabajo diario en un panel — bajo tu control."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:43
+#, elixir-autogen, elixir-format
+msgid "Operations hub"
+msgstr "Centro de operaciones"
+#: lib/e_any_panel_web/live/claim_live.ex:81
+#: lib/e_any_panel_web/live/session_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "Password"
+msgstr "Contraseña"
+#: lib/e_any_panel_web/live/session_live.ex:145
+#, elixir-autogen, elixir-format
+msgid "Password accepted. Enter your 2FA code."
+msgstr "Contraseña aceptada. Introduce tu código 2FA."
+#: lib/e_any_panel_web/components/mobile_shell.ex:304
+#: lib/e_any_panel_web/components/mobile_shell.ex:334
+#: lib/e_any_panel_web/components/mobile_shell.ex:366
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:68
+#, elixir-autogen, elixir-format
+msgid "Passwords"
+msgstr "Contraseñas"
+#: lib/e_any_panel_web/components/mobile_shell.ex:312
+#: lib/e_any_panel_web/components/mobile_shell.ex:345
+#: lib/e_any_panel_web/components/mobile_shell.ex:372
+#, elixir-autogen, elixir-format
+msgid "Profile"
+msgstr "Perfil"
+#: lib/e_any_panel_web/components/mobile_shell.ex:114
+#, elixir-autogen, elixir-format
+msgid "Quick switcher"
+msgstr "Cambio rápido"
+#: lib/e_any_panel_web/components/mobile_shell.ex:122
+#, elixir-autogen, elixir-format
+msgid "Quick switcher search"
+msgstr "Buscar cambio rápido"
+#: lib/e_any_panel_web/live/session_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "Register"
+msgstr "Registrarse"
+#: lib/e_any_panel_web/components/mobile_shell.ex:301
+#, elixir-autogen, elixir-format
+msgid "Reminders"
+msgstr "Recordatorios"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:110
+#, elixir-autogen, elixir-format
+msgid "SHA-256 and steps"
+msgstr "SHA-256 y pasos"
+#: lib/e_any_panel_web/components/mobile_shell.ex:135
+#, elixir-autogen, elixir-format
+msgid "Search icon above or Ctrl/Cmd+K · Esc closes"
+msgstr "Icono de búsqueda arriba o Ctrl/Cmd+K · Esc cierra"
+#: lib/e_any_panel_web/components/mobile_shell.ex:83
+#, elixir-autogen, elixir-format
+msgid "Search pages"
+msgstr "Buscar páginas"
+#: lib/e_any_panel_web/components/mobile_shell.ex:121
+#, elixir-autogen, elixir-format
+msgid "Search pages…"
+msgstr "Buscar páginas…"
+#: lib/e_any_panel_web/components/mobile_shell.ex:305
+#: lib/e_any_panel_web/components/mobile_shell.ex:335
+#: lib/e_any_panel_web/components/mobile_shell.ex:367
+#, elixir-autogen, elixir-format
+msgid "Servers"
+msgstr "Servidores"
+#: lib/e_any_panel_web/live/session_live.ex:187
+#, elixir-autogen, elixir-format
+msgid "Session expired, please sign in again."
+msgstr "Sesión caducada, vuelve a iniciar sesión."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:109
+#, elixir-autogen, elixir-format
+msgid "Setup notes"
+msgstr "Notas de instalación"
+#: lib/e_any_panel_web/components/mobile_shell.ex:153
+#, elixir-autogen, elixir-format
+msgid "Side menu"
+msgstr "Menú lateral"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:37
+#: lib/e_any_panel_web/live/session_live.ex:39
+#: lib/e_any_panel_web/live/session_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "Sign in"
+msgstr "Entrar"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:65
+#, elixir-autogen, elixir-format
+msgid "TipTap editor, search, templates, and a mobile shell."
+msgstr "Editor TipTap, búsqueda, plantillas y shell móvil."
+#: lib/e_any_panel_web/components/mobile_shell.ex:306
+#: lib/e_any_panel_web/components/mobile_shell.ex:337
+#: lib/e_any_panel_web/components/mobile_shell.ex:369
+#, elixir-autogen, elixir-format
+msgid "Today"
+msgstr "Hoy"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:80
+#, elixir-autogen, elixir-format
+msgid "Today & Approvals"
+msgstr "Hoy y aprobaciones"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:15
+#, elixir-autogen, elixir-format
+msgid "Top menu"
+msgstr "Menú superior"
+#: lib/e_any_panel_web/live/claim_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "Username"
+msgstr "Usuario"
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:69
+#, elixir-autogen, elixir-format
+msgid "Vaultwarden link; secrets stay out of AI context."
+msgstr "Enlace Vaultwarden; los secretos no entran al contexto de IA."
+#: lib/e_any_panel_web/live/session_live.ex:98
+#, elixir-autogen, elixir-format
+msgid "Verification"
+msgstr "Verificación"
+#: lib/e_any_panel_web/live/session_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Verify"
+msgstr "Verificar"
+#: lib/e_any_panel_web/live/session_live.ex:150
+#: lib/e_any_panel_web/live/session_live.ex:178
+#, elixir-autogen, elixir-format
+msgid "Welcome back"
+msgstr "Bienvenido de nuevo"
+#: lib/e_any_panel_web/live/claim_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "Welcome, %{name}."
+msgstr "Bienvenido, %{name}."
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:59
+#, elixir-autogen, elixir-format
+msgid "What's inside"
+msgstr "Qué incluye"
+#: lib/e_any_panel_web/live/claim_live.ex:17
+#, elixir-autogen, elixir-format
+msgid "Your account is already saved."
+msgstr "Tu cuenta ya está guardada."

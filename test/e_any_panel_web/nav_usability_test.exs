@@ -12,13 +12,13 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     })
   end
 
-  test "intuitive chrome: Notlar · Gelen · Ben", %{conn: conn} do
+  test "intuitive chrome: Notes · Inbox · Me", %{conn: conn} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user!("nav").id})
     {:ok, view, html} = live(conn, ~p"/admin/notingen")
 
     assert has_element?(view, "#more-sheet")
-    assert has_element?(view, "#more-section-ben", "Ben")
-    assert has_element?(view, "#more-section-diger", "Diğer")
+    assert has_element?(view, "#more-section-ben", "Me")
+    assert has_element?(view, "#more-section-diger", "More")
     refute has_element?(view, "#more-section-cekirdek")
     refute has_element?(view, "#more-section-paylasim")
     refute has_element?(view, "#more-shopping")
@@ -27,36 +27,38 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     refute has_element?(view, "#more-match")
 
     for {id, label} <- [
-          {"passwords", "Şifreler"},
-          {"servers", "Sunucular"},
-          {"messages", "Mesajlar"},
-          {"approvals", "Onaylar"},
-          {"work", "Bugün"},
-          {"files", "Dosyalar"},
-          {"profile", "Profil"},
-          {"admin", "Yönetim paneli"}
+          {"passwords", "Passwords"},
+          {"servers", "Servers"},
+          {"messages", "Messages"},
+          {"approvals", "Approvals"},
+          {"work", "Today"},
+          {"files", "Files"},
+          {"profile", "Profile"},
+          {"admin", "Admin"}
         ] do
       assert has_element?(view, "#more-#{id}", label)
     end
 
-    assert has_element?(view, "#tab-notingen", "Notlar")
-    assert has_element?(view, "#tab-inbox", "Gelen")
-    assert has_element?(view, "#tab-more-summary", "Ben")
+    assert has_element?(view, "#tab-notingen", "Notes")
+    assert has_element?(view, "#tab-inbox", "Inbox")
+    assert has_element?(view, "#tab-more-summary", "Me")
     refute has_element?(view, "#tab-reminders")
     refute has_element?(view, "#tab-calendar")
     refute has_element?(view, "#tab-links")
     refute has_element?(view, "#tab-work")
     refute has_element?(view, "#tab-approvals")
 
-    assert has_element?(view, "#desktop-nav-notingen", "Notlar")
-    assert has_element?(view, "#desktop-nav-inbox", "Gelen")
-    assert has_element?(view, "#desktop-nav-passwords", "Şifreler")
+    assert has_element?(view, "#desktop-nav-notingen", "Notes")
+    assert has_element?(view, "#desktop-nav-inbox", "Inbox")
+    assert has_element?(view, "#desktop-nav-passwords", "Passwords")
     refute has_element?(view, "#desktop-nav-reminders")
     refute has_element?(view, "#desktop-nav-links")
 
     assert has_element?(view, "#header-search")
-    assert has_element?(view, "#more-logout", "Çıkış yap")
-    assert has_element?(view, "#desktop-logout", "Çıkış yap")
+    assert has_element?(view, "#shell-locale")
+    assert has_element?(view, "#desktop-locale")
+    assert has_element?(view, "#more-logout", "Log out")
+    assert has_element?(view, "#desktop-logout", "Log out")
     refute has_element?(view, "#header-logout")
     refute html =~ "Ops panel"
 
@@ -67,7 +69,7 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#view-calendar", "Takvim")
   end
 
-  test "unread count sits on Ben and Mesajlar; inbox badge on Gelen", %{conn: conn} do
+  test "unread count sits on Me and Messages; inbox badge on Inbox", %{conn: conn} do
     a = user!("nav-a")
     b = user!("nav-b")
     {:ok, conv} = Messaging.ensure_direct(a.id, b.id)

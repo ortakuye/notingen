@@ -11,6 +11,7 @@ defmodule EAnyPanelWeb.Router do
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
   end
 
   pipeline :api do
@@ -43,6 +44,7 @@ defmodule EAnyPanelWeb.Router do
 
     get "/", PageController, :home
     get "/p/:slug", PublicNoteController, :show
+    get "/locale/:locale", LocaleController, :update
   end
 
   # Session mutation happens in a controller (websockets cannot write the Plug
@@ -60,7 +62,10 @@ defmodule EAnyPanelWeb.Router do
     pipe_through [:browser, :auth_redirect]
 
     live_session :redirect_if_user_is_authenticated,
-      on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
+      on_mount: [
+        {EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated},
+        {EAnyPanelWeb.LocaleHook, :default}
+      ] do
       live "/login", SessionLive, :new
       live "/login/totp", SessionLive, :totp
       live "/register", RegisterLive, :new
@@ -89,6 +94,7 @@ defmodule EAnyPanelWeb.Router do
     live_session :require_authenticated_user,
       on_mount: [
         {EAnyPanelWeb.UserAuth, :require_authenticated_user},
+        {EAnyPanelWeb.LocaleHook, :default},
         {EAnyPanelWeb.QuickSwitcherHook, :default}
       ] do
       live "/admin/notingen", HomeLive, :index

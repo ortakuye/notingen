@@ -51,7 +51,7 @@ defmodule EAnyPanelWeb.SessionControllerTest do
       user = Accounts.get_user_by_email!("test-auth@e-any.online")
       conn = session_conn() |> put_session(:user_id, user.id) |> delete(~p"/logout")
       assert get_session(conn, :user_id) == nil
-      assert redirected_to(conn) == ~p"/login"
+      assert redirected_to(conn) == ~p"/"
     end
   end
 end

@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NOTINGEN matters</title>
     <meta
       name="description"
-      content="NOTINGEN matters. Kişisel ve profesyonel operasyon merkezi: notlar, şifreler, mesajlar, dosyalar, takvim ve MCP/AI bağlantıları — senin kontrolünde."
+      content="NOTINGEN matters. Personal and professional operations hub: notes, passwords, messages, files, calendar, and MCP/AI connectors — under your control."
     />
     <meta property="og:title" content="NOTINGEN matters" />
     <meta
       property="og:description"
-      content="NOTINGEN matters. Notlar, şifreler, mesajlar, dosyalar/takvim ve MCP/AI — tek panelde."
+      content="NOTINGEN matters. Notes, passwords, messages, files/calendar, and MCP/AI — one panel."
     />
     <meta property="og:url" content="https://notingen.com/" />
     <link rel="canonical" href="https://notingen.com/" />
@@ -39,10 +39,18 @@
     </div>
 
     <header class="top">
-      <a class="mark" href="/" aria-label="NOTINGEN ana sayfa">
+      <a class="mark" href="/" aria-label="NOTINGEN home">
         <img class="mark-n" src="/logo.svg" width="28" height="28" alt="NOTINGEN" />
       </a>
-      <nav class="top-actions" aria-label="Üst menü">
+      <nav class="top-actions" aria-label="Top menu">
+        <label class="sr-only" for="site-locale">Language</label>
+        <select id="site-locale" class="locale-select" aria-label="Language">
+          <option value="en" selected>English</option>
+          <option value="tr">Türkçe</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+        </select>
         <a
           class="icon-link"
           href="https://github.com/ortakuye/notingen"
@@ -58,7 +66,7 @@
             />
           </svg>
         </a>
-        <a class="ghost" href="https://notingen.com/login">Üye girişi</a>
+        <a class="ghost" href="https://notingen.com/login" data-i18n="sign_in">Sign in</a>
       </nav>
     </header>
 
@@ -66,56 +74,65 @@
       <section class="hero" aria-labelledby="brand-title">
         <h1 id="brand-title" class="brand animate delay-1">NOTINGEN</h1>
         <p class="slogan animate delay-2" aria-label="Slogan">NOTINGEN matters</p>
-        <p class="lede animate delay-3">
-          Notlar, şifreler, mesajlar ve günlük işlerin tek panelde — senin kontrolünde.
+        <p class="lede animate delay-3" data-i18n="lede">
+          Notes, passwords, messages, and daily work in one panel — under your control.
         </p>
         <div class="cta animate delay-4">
-          <a id="home-enter-panel" class="primary" href="https://notingen.com/session/guest">
-            Panele gir
+          <a
+            id="home-enter-panel"
+            class="primary"
+            href="https://notingen.com/session/guest"
+            data-i18n="enter_panel"
+          >
+            Enter panel
           </a>
-          <a class="secondary" href="https://notingen.com/login">Üye girişi</a>
+          <a
+            class="secondary"
+            href="https://notingen.com/login"
+            data-i18n="member_sign_in"
+          >Member sign-in</a>
         </div>
       </section>
 
       <section id="features" class="section features" aria-labelledby="features-title">
         <div class="section-head">
-          <h2 id="features-title">Ne var?</h2>
-          <p>Panelde gerçekten çalışan çekirdek alanlar.</p>
+          <h2 id="features-title" data-i18n="features_title">What's inside</h2>
+          <p data-i18n="features_lede">Core areas that already work in the panel.</p>
         </div>
         <ul class="feature-grid">
           <li>
-            <h3>Notlar</h3>
-            <p>TipTap editör, arama, şablonlar ve mobil kabuk.</p>
+            <h3 data-i18n="feat_notes">Notes</h3>
+            <p data-i18n="feat_notes_body">TipTap editor, search, templates, and a mobile shell.</p>
           </li>
           <li>
-            <h3>Şifreler</h3>
-            <p>Vaultwarden bağlantısı; sırlar AI bağlamına girmez.</p>
+            <h3 data-i18n="feat_passwords">Passwords</h3>
+            <p data-i18n="feat_passwords_body">Vaultwarden link; secrets stay out of AI context.</p>
           </li>
           <li>
-            <h3>Mesajlar</h3>
-            <p>Panel içi sohbet ve okunmamış rozeti (Daha menüsünde).</p>
+            <h3 data-i18n="feat_messages">Messages</h3>
+            <p data-i18n="feat_messages_body">In-panel chat with an unread badge in the Me menu.</p>
           </li>
           <li>
-            <h3>Dosyalar &amp; Takvim</h3>
-            <p>Markdown/TSV dosya aynası ve takvim görünümü.</p>
+            <h3 data-i18n="feat_files">Files &amp; Calendar</h3>
+            <p data-i18n="feat_files_body">Markdown/TSV file mirror and calendar view.</p>
           </li>
           <li>
-            <h3>Bugün &amp; Onaylar</h3>
-            <p>Günlük iş / ticket satırları ve vault onay akışı.</p>
+            <h3 data-i18n="feat_today">Today &amp; Approvals</h3>
+            <p data-i18n="feat_today_body">Daily work / ticket rows and vault approval flow.</p>
           </li>
           <li>
-            <h3>MCP / AI</h3>
-            <p>ChatGPT ve benzeri istemciler için MCP uç noktası ve Bağla.</p>
+            <h3 data-i18n="feat_mcp">MCP / AI</h3>
+            <p data-i18n="feat_mcp_body">MCP endpoint and Connect for ChatGPT and similar clients.</p>
           </li>
         </ul>
       </section>
 
       <section id="downloads" class="section downloads" aria-labelledby="downloads-title">
         <div class="section-head">
-          <h2 id="downloads-title">Android indir</h2>
-          <p>
-            Capacitor kabuk APK (v0.1.0) — notingen.com paneline bağlanır. İndirme için giriş gerekir.
-            iPhone için şimdilik Safari’den Ana Ekrana Ekle; native iOS sonra.
+          <h2 id="downloads-title" data-i18n="downloads_title">Download Android</h2>
+          <p data-i18n="downloads_lede">
+            Capacitor shell APK (v0.1.0) — connects to the notingen.com panel. Sign-in required to
+            download. iPhone: Safari → Add to Home Screen for now; native iOS later.
           </p>
         </div>
         <div class="download-row">
@@ -132,12 +149,16 @@
             class="download download-quiet"
             href="https://notingen.com/admin/notingen/indir"
           >
-            <span class="download-os">Kurulum notları</span>
-            <span class="download-meta">SHA-256 ve adımlar (giriş gerekir)</span>
+            <span class="download-os" data-i18n="setup_notes">Setup notes</span>
+            <span class="download-meta" data-i18n="setup_meta">SHA-256 and steps (sign-in required)</span>
           </a>
         </div>
         <div class="cta cta-inline">
-          <a class="primary" href="https://notingen.com/session/guest">Panele gir</a>
+          <a
+            class="primary"
+            href="https://notingen.com/session/guest"
+            data-i18n="enter_panel"
+          >Enter panel</a>
         </div>
       </section>
     </main>
@@ -166,6 +187,7 @@
       <p class="foot-meta">Nothing matters? NOTINGEN matters.</p>
     </footer>
 
+    <script src="/i18n.js" defer></script>
     <script src="/motion.js" defer></script>
   </body>
 </html>

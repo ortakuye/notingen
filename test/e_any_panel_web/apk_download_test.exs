@@ -34,11 +34,11 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
   test "download page reachable from Daha", %{conn: conn, user: user} do
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
-    assert has_element?(home, "#more-apk", "Uygulama indir")
+    assert has_element?(home, "#more-apk", "Download app")
     assert has_element?(home, "#header-search")
     refute has_element?(home, "#header-logout")
-    assert has_element?(home, "#more-logout", "Çıkış yap")
-    assert has_element?(home, "#desktop-logout", "Çıkış yap")
+    assert has_element?(home, "#more-logout", "Log out")
+    assert has_element?(home, "#desktop-logout", "Log out")
     refute has_element?(home, "#apk-download-card")
 
     {:ok, view, _} = live(conn, ~p"/admin/notingen/indir")
@@ -83,13 +83,13 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
     assert get_resp_header(conn, "x-notingen-windows-version") == [windows.version]
   end
 
-  test "logout clears session and redirects to login", %{conn: conn, user: user} do
+  test "logout clears session and redirects to home", %{conn: conn, user: user} do
     conn =
       conn
       |> Plug.Test.init_test_session(%{user_id: user.id})
       |> delete(~p"/logout")
 
-    assert redirected_to(conn) == "/login"
+    assert redirected_to(conn) == "/"
     refute get_session(conn, :user_id)
   end
 end
