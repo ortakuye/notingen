@@ -6,7 +6,7 @@
 - `vault_request`: human approves in `/admin/approvals` (PIN; passkey later).
 - Cloak AES-GCM for field encryption at rest in Postgres.
 - PWA service worker must not cache authenticated HTML or note bodies.
-- Capacitor WebView loads **only** `https://panel.e-any.online` (no cleartext).
+- Capacitor WebView loads **only** `https://notingen.com` (no cleartext).
 - Do not grant remote web content arbitrary native privileges; Capacitor plugins allow-list only.
 - Android release keystore **never** committed; store in GH Actions secrets / Infisical.
 - Signing passwords are operational secrets — rotate only with a deliberate Play App Signing plan.

@@ -9,7 +9,7 @@ Desktop (Tauri, later) and CLI clients that talk to the Elixir NOTINGEN API/MCP.
 - `native/notingen-desktop/` — Tauri 2 shell (LiveView URL + tray + Ctrl+Y)
 
 ## Local Contracts
-- Auth: `NOTINGEN_TOKEN` + optional `NOTINGEN_URL` (default `https://panel.e-any.online`)
+- Auth: `NOTINGEN_TOKEN` + optional `NOTINGEN_URL` (default `https://notingen.com`)
 - Prefer `rustls-tls`; never log tokens
 - Elixir First for domain rules; Rust for OS/CLI/desktop shell
 - Workspace: `native/Cargo.toml` members include cli + desktop src-tauri

@@ -12,7 +12,7 @@
 | DB | PostgreSQL | Owner-scoped; Cloak AES-GCM field encryption |
 | Secrets product | Vaultwarden link + local Cloak passwords + vault_request | AI never gets plaintext in tool responses |
 | PWA | Service worker network-only + offline shell page | No caching of auth HTML / note bodies |
-| Mobile distribution (new) | **Capacitor** Android shell → `online.eany.notingen` | Loads `https://panel.e-any.online` |
+| Mobile distribution (new) | **Capacitor** Android shell → `online.eany.notingen` | Loads `https://notingen.com` |
 
 ## Decision table vs proposed “Elixir + Rust Core + Tauri” stack
 

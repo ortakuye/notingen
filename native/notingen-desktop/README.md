@@ -7,7 +7,7 @@ Thin Rust shell: WebView loads LiveView at `NOTINGEN_URL/admin/notingen`.
 - Rust stable, Node 20+
 - Linux: `libwebkit2gtk-4.1-dev` (+ tray/appindicator deps)
 - `NOTINGEN_TOKEN` for Ctrl+Y / tray clipboard capture (same as CLI)
-- Optional `NOTINGEN_URL` (default `https://panel.e-any.online`)
+- Optional `NOTINGEN_URL` (default `https://notingen.com`)
 
 ## Dev
 

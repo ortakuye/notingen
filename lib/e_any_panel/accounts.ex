@@ -1,7 +1,9 @@
 defmodule EAnyPanel.Accounts do
   @moduledoc """
-  Account / authentication context. Closed registration: only an admin can be
-  created (via `mix e_any_panel.create_admin`). No public sign-up.
+  Account / authentication context.
+
+  Public self-serve registration creates a viewer + primary tenant.
+  First admin can still be created via `mix e_any_panel.create_admin`.
   """
   import Ecto.Query, warn: false
   alias EAnyPanel.Repo
@@ -123,6 +125,88 @@ defmodule EAnyPanel.Accounts do
     end
   end
 
+  @doc """
+  Self-serve registration: creates a viewer user and primary tenant with
+  chosen slug / url_mode / optional custom_domain.
+  """
+  def register_user(user_attrs, tenant_attrs \\ %{}) when is_map(user_attrs) do
+    user_attrs =
+      user_attrs
+      |> stringify_keys()
+      |> Map.put("role", Map.get(user_attrs, :role) || Map.get(user_attrs, "role") || "viewer")
+
+    tenant_attrs = stringify_keys(tenant_attrs)
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.insert(:user, User.changeset(%User{}, user_attrs))
+    |> Ecto.Multi.run(:tenant, fn _repo, %{user: user} ->
+      slug =
+        case Map.get(tenant_attrs, "slug") do
+          s when is_binary(s) ->
+            trimmed = String.trim(s)
+            if trimmed != "", do: trimmed, else: nil
+
+          _ ->
+            nil
+        end
+
+      Tenants.create_tenant(%{
+        name: Map.get(tenant_attrs, "name") || default_tenant_name(user),
+        slug: slug || default_tenant_slug(user),
+        url_mode: Map.get(tenant_attrs, "url_mode", "subdomain"),
+        custom_domain: Map.get(tenant_attrs, "custom_domain"),
+        primary: true,
+        owner_user_id: user.id
+      })
+    end)
+    |> Repo.transaction()
+    |> case do
+      {:ok, %{user: user, tenant: tenant}} -> {:ok, %{user: user, tenant: tenant}}
+      {:error, :user, changeset, _} -> {:error, :user, changeset}
+      {:error, :tenant, changeset, _} -> {:error, :tenant, changeset}
+    end
+  end
+
+  defp stringify_keys(map) when is_map(map) do
+    Map.new(map, fn
+      {k, v} when is_atom(k) -> {Atom.to_string(k), v}
+      {k, v} -> {k, v}
+    end)
+  end
+
+  defp default_tenant_name(%User{email: email}) when is_binary(email) do
+    email
+    |> String.split("@")
+    |> List.first()
+    |> to_string()
+    |> String.replace(~r/[^a-zA-Z0-9]+/, " ")
+    |> String.trim()
+    |> case do
+      "" -> "NOTINGEN"
+      name -> String.slice(name, 0, 80)
+    end
+  end
+
+  defp default_tenant_name(_), do: "NOTINGEN"
+
+  defp default_tenant_slug(%User{email: email, id: id}) do
+    base =
+      email
+      |> to_string()
+      |> String.split("@")
+      |> List.first()
+      |> to_string()
+      |> String.downcase()
+      |> String.replace(~r/[^a-z0-9]+/, "-")
+      |> String.trim("-")
+      |> case do
+        "" -> "user-#{id}"
+        slug -> String.slice(slug, 0, 40)
+      end
+
+    if Tenants.slug_available?(base), do: base, else: "#{base}-#{id}"
+  end
+
   @doc "Authenticate by email + password. Returns `{:ok, user}` or `:error`."
   def authenticate_by_email_and_password(email, password)
       when is_binary(email) and is_binary(password) do
@@ -151,7 +235,7 @@ defmodule EAnyPanel.Accounts do
     NimbleTOTP.valid?(secret, code, interval: 30, grace: 1)
   end
 
-  def totp_provisioning_uri(user, label \\ "e-any-panel") do
+  def totp_provisioning_uri(user, label \\ "NOTINGEN") do
     if user.totp_secret do
       NimbleTOTP.otpauth_uri("#{label}:#{user.email}", user.totp_secret)
     else

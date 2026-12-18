@@ -80,7 +80,7 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
       Panel.create_secret(%{title: "Veritabanı", username: "app", password: "super-secret-value"})
 
     {:ok, _view, html} = live(log_in(conn), "/admin/passwords")
-    assert html =~ "vault.e-any.online"
+    assert html =~ "vault.notingen.com"
     assert html =~ "password-choice"
     assert html =~ "Veritabanı"
     refute html =~ "super-secret-value"

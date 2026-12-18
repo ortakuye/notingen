@@ -26,7 +26,7 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
 
     assert has_element?(view, "#ops-go-passwords")
     assert has_element?(view, "#bitwarden-vault-link")
-    assert html =~ "vault.e-any.online"
+    assert html =~ "vault.notingen.com"
     refute html =~ ~s(href="/admin/dashboard?tab=notes")
     refute html =~ ~s(href="/admin/dashboard?tab=tools")
     refute html =~ ~s(href="/admin/dashboard?tab=secrets")

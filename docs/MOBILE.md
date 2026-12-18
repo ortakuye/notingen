@@ -6,7 +6,7 @@
 | --- | --- |
 | Android applicationId / package | **`online.eany.notingen`** |
 | App name | NOTINGEN |
-| First shell | Capacitor (WebView → `https://panel.e-any.online`) |
+| First shell | Capacitor (WebView → `https://notingen.com`) |
 | Signing alias | `notingen` |
 
 Do **not** change `online.eany.notingen` after Play Console registration.
@@ -32,7 +32,7 @@ Do **not** change `online.eany.notingen` after Play Console registration.
 
 ## Install on phone (preferred)
 
-1. Login at https://panel.e-any.online
+1. Login at https://notingen.com
 2. Open **Uygulama indir** (`/admin/notingen/indir`) or the home **İndir** link.
 3. Download APK from `/admin/notingen/apk` (authenticated; not public).
 4. Chrome → allow unknown apps → open the file → install.

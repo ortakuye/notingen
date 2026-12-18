@@ -57,7 +57,7 @@ Paylaşılan kütüphane (hedef): `native/notingen-client` (URL, token, note/lin
 
 | Değişken | Anlam |
 | --- | --- |
-| `NOTINGEN_URL` | Varsayılan `https://panel.e-any.online` |
+| `NOTINGEN_URL` | Varsayılan `https://notingen.com` |
 | `NOTINGEN_TOKEN` | `/admin/api-tokens` Bearer `eany_…` |
 
 Tauri: aynı değerler ayar dosyasında (`~/.config/notingen/config.toml`) veya ilk açılışta yapıştırma; asla git’e yazılmaz.

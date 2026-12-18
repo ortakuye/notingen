@@ -148,7 +148,7 @@ config :e_any_panel, :reminder_webhook_url, System.get_env("REMINDER_WEBHOOK_URL
 
 config :e_any_panel,
        :vaultwarden_url,
-       System.get_env("VAULTWARDEN_URL") || "https://vault.e-any.online"
+       System.get_env("VAULTWARDEN_URL") || "https://vault.notingen.com"
 
 config :e_any_panel, :http_guard_resolve_dns, config_env() != :test
 

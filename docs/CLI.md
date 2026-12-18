@@ -11,7 +11,7 @@ cd native
 cargo build -p notingen --release
 # binary: native/target/release/notingen
 export NOTINGEN_TOKEN='eany_…'   # /admin/api-tokens
-# optional: export NOTINGEN_URL=https://panel.e-any.online
+# optional: export NOTINGEN_URL=https://notingen.com
 ```
 
 Desktop (Tauri): `native/notingen-desktop/README.md` — `npm run tauri build -- --bundles nsis` → Windows installer under `native/target/release/bundle/nsis/`. Panel download: `/admin/notingen/indir` (admin). CI: `.github/workflows/windows-tauri.yml`.
