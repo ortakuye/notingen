@@ -37,6 +37,8 @@ msgid "Back to panel"
 msgstr "Retour au panneau"
 
 #: lib/e_any_panel_web/components/mobile_shell.ex:310
+#: lib/e_any_panel_web/live/calendar_live.ex:194
+#: lib/e_any_panel_web/live/home_live.ex:1167
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr "Calendrier"
@@ -259,11 +261,6 @@ msgstr "Pas de compte ?"
 msgid "Notes"
 msgstr "Notes"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
-#, elixir-autogen, elixir-format
-msgid "Notes, passwords, messages, and daily work in one panel — under your control."
-msgstr "Notes, mots de passe, messages et travail quotidien dans un seul panneau — sous votre contrôle."
-
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:43
 #, elixir-autogen, elixir-format
 msgid "Operations hub"
@@ -479,3 +476,108 @@ msgstr "Votre fournisseur n'a pas partagé d'adresse e-mail."
 #, elixir-autogen, elixir-format
 msgid "or email"
 msgstr "ou e-mail"
+
+#: lib/e_any_panel_web/live/home_live.ex:1148
+#, elixir-autogen, elixir-format
+msgid "Note views"
+msgstr ""
+
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Notes, passwords, messages, and daily work in one panel — under your control."
+msgstr "Notes, mots de passe, messages et travail quotidien dans un seul panneau — sous votre contrôle."
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:122
+#, elixir-autogen, elixir-format
+msgid "Auto-save"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:128
+#, elixir-autogen, elixir-format
+msgid "Capture fast"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:136
+#, elixir-autogen, elixir-format
+msgid "Empty note"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:130
+#, elixir-autogen, elixir-format
+msgid "Locked / private"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:135
+#, elixir-autogen, elixir-format
+msgid "No search results"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:137
+#, elixir-autogen, elixir-format
+msgid "No todos yet"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:132
+#, elixir-autogen, elixir-format
+msgid "Note tomorrow today"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:126
+#, elixir-autogen, elixir-format
+msgid "Notes that stay"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:120
+#, elixir-autogen, elixir-format
+msgid "Our motto"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:127
+#, elixir-autogen, elixir-format
+msgid "Power editor"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:124
+#, elixir-autogen, elixir-format
+msgid "Recover deleted notes"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:129
+#, elixir-autogen, elixir-format
+msgid "Shared notes"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:121
+#, elixir-autogen, elixir-format
+msgid "Spaces under one canopy"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:133
+#, elixir-autogen, elixir-format
+msgid "Spread notes here — not on toast"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:123
+#, elixir-autogen, elixir-format
+msgid "Sync across devices"
+msgstr ""
+
+#: lib/e_any_panel_web/components/slogan_chip.ex:125
+#, elixir-autogen, elixir-format
+msgid "Upcoming due reminders"
+msgstr ""
+
+#: lib/e_any_panel_web/live/inbox_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "Inbox empty. Use + on Notes for a new note."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1424
+#, elixir-autogen, elixir-format
+msgid "No notes yet. Tap + to start writing."
+msgstr ""
+
+#: lib/e_any_panel_web/live/feed_live.ex:103
+#, elixir-autogen, elixir-format
+msgid "No shares yet. Make a note public to see it here."
+msgstr ""
