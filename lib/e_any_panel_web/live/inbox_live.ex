@@ -49,9 +49,14 @@ defmodule EAnyPanelWeb.InboxLive do
         <div
           :if={@inbox.badge == 0}
           id="inbox-empty"
-          class="rounded-2xl border border-dashed border-base-300 px-4 py-10 text-center text-sm opacity-60"
+          class="rounded-2xl border border-dashed border-base-300 px-4 py-10 text-center text-sm opacity-80"
         >
-          Gelen kutusu boş. Yeni not için Notlar’daki ＋.
+          <div class="flex flex-col items-center gap-2">
+            <.chip id="inbox-empty-slogan" name="notella" />
+            <p class="opacity-70">
+              {gettext("Inbox empty. Use + on Notes for a new note.")}
+            </p>
+          </div>
         </div>
 
         <section :if={@inbox.approvals != []} id="inbox-approvals" class="grid gap-2">

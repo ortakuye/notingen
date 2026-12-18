@@ -1,15 +1,18 @@
 # NOTINGEN slogan bank
 
-Wordplay is fine; **never leave it unexplained**. In UI, every slogan chip is:
+Wordplay is fine; **explain it inside the product**, not on the public marketing landing.
 
-**icon + slogan + plain gloss** (visible subtitle or `title` / `aria-label`).
+In-app UI (empty states, feature labels, share flows): every slogan chip is
+**icon + slogan + plain gloss**. Do not show “Merry Notes” alone — pair with
+`hero-share` and gloss “Shared notes”.
 
-Do not show “Merry Notes” alone — pair it with a share/post icon (`hero-share`) and the gloss “Shared notes”.
+Public landing may keep English-native lockups (`NOTINGEN matters`) without a
+meta “what this means” section.
 
 ### Locale rule
 - **EN chrome** keeps English-native lines only (`NOTINGEN matters`, Metallica / Nottingham wordplay that reads as English).
 - Do **not** force Turkish-only jokes into EN (e.g. “Elin Musk'ının değil…” stays in `tr` msgstr).
-- Other locales may keep their own idioms; gloss icons still apply.
+- Other locales may keep their own idioms; gloss icons still apply in-app.
 
 Heroicons: use `<.icon name="hero-…">` only.
 

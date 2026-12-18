@@ -1415,13 +1415,14 @@ defmodule EAnyPanelWeb.HomeLive do
           </div>
 
           <div :if={@view == "all"} id="simple-notes" class="ntg-masonry">
-            <p
+            <div
               :if={@notes == []}
               id="simple-notes-empty"
-              class="col-span-2 py-10 text-center text-sm opacity-60"
+              class="col-span-2 flex flex-col items-center gap-2 py-10 text-center text-sm opacity-80"
             >
-              Henüz not yok. + ile yazmaya başlayın.
-            </p>
+              <.chip id="notes-empty-slogan" name="empty-note" />
+              <p class="opacity-70">{gettext("No notes yet. Tap + to start writing.")}</p>
+            </div>
             <article
               :for={note <- @notes}
               id={"simple-note-#{note.id}"}

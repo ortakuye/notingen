@@ -43,7 +43,7 @@ msgstr "Panele dön"
 msgid "Calendar"
 msgstr "Takvim"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:127
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr "Capacitor kabuk APK — notingen.com paneline bağlanır. İndirme için giriş gerekir. iPhone: şimdilik Safari → Ana Ekrana Ekle."
@@ -93,7 +93,7 @@ msgstr "Kayıt tamamlanamadı."
 msgid "Daily work / ticket rows and vault approval flow."
 msgstr "Günlük iş / ticket satırları ve vault onay akışı."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:125
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:92
 #, elixir-autogen, elixir-format
 msgid "Download Android"
 msgstr "Android indir"
@@ -111,7 +111,7 @@ msgid "Email"
 msgstr "E-posta"
 
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:51
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:147
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:114
 #: lib/e_any_panel_web/live/session_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Enter panel"
@@ -312,7 +312,7 @@ msgstr "Kayıt ol"
 msgid "Reminders"
 msgstr "Anımsatıcılar"
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:143
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:110
 #, elixir-autogen, elixir-format
 msgid "SHA-256 and steps"
 msgstr "SHA-256 ve adımlar"
@@ -344,7 +344,7 @@ msgstr "Sunucular"
 msgid "Session expired, please sign in again."
 msgstr "Oturum sona erdi, lütfen yeniden giriş yapın."
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:142
+#: lib/e_any_panel_web/controllers/page_html/home.html.heex:109
 #, elixir-autogen, elixir-format
 msgid "Setup notes"
 msgstr "Kurulum notları"
@@ -482,16 +482,6 @@ msgstr "veya e-posta"
 msgid "Note views"
 msgstr ""
 
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:92
-#, elixir-autogen, elixir-format
-msgid "What the lines mean"
-msgstr "Bu satırlar ne demek"
-
-#: lib/e_any_panel_web/controllers/page_html/home.html.heex:93
-#, elixir-autogen, elixir-format
-msgid "Wordplay always ships with an icon and a plain gloss."
-msgstr "Kelime oyunu her zaman ikon ve sade açıklamayla gelir."
-
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Notes, passwords, messages, and daily work in one panel — under your control."
@@ -576,3 +566,18 @@ msgstr "Her cihazda senkron"
 #, elixir-autogen, elixir-format
 msgid "Upcoming due reminders"
 msgstr "Yaklaşan son tarih"
+
+#: lib/e_any_panel_web/live/inbox_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "Inbox empty. Use + on Notes for a new note."
+msgstr "Gelen kutusu boş. Yeni not için Notlar’daki +."
+
+#: lib/e_any_panel_web/live/home_live.ex:1424
+#, elixir-autogen, elixir-format
+msgid "No notes yet. Tap + to start writing."
+msgstr "Henüz not yok. + ile yazmaya başlayın."
+
+#: lib/e_any_panel_web/live/feed_live.ex:103
+#, elixir-autogen, elixir-format
+msgid "No shares yet. Make a note public to see it here."
+msgstr "Henüz paylaşım yok. Bir notu herkese açık yapınca burada görünür."
