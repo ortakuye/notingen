@@ -20,7 +20,12 @@ defmodule EAnyPanel.Connectors do
       core?: true,
       blurb: "Mesaj içinde; Onaylar yedek ekran"
     },
-    %{kind: "chatgpt", label: "ChatGPT", core?: false, blurb: "İleride bağlanacak"},
+    %{
+      kind: "chatgpt",
+      label: "ChatGPT",
+      core?: false,
+      blurb: "Masaüstü Eklentiler → MCP’ler → Streamable HTTP"
+    },
     %{kind: "grok", label: "Grok", core?: false, blurb: "İleride bağlanacak"},
     %{kind: "claude", label: "Claude / Cursor", core?: false, blurb: "MCP skill — ileride"},
     %{

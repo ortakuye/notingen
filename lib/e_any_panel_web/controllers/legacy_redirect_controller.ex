@@ -16,12 +16,28 @@ defmodule EAnyPanelWeb.LegacyRedirectController do
     end
   end
 
-  def shopping(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=shopping")
-  def reminders(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=todos")
-  def lists(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=todos")
+  def shopping(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
+  def reminders(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=reminders")
+  def lists(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=reminders")
   def bookmarks(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=links")
   def documents(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
   def alan(conn, _params), do: redirect(conn, to: ~p"/admin/notingen")
+  def domains(conn, _params), do: redirect(conn, to: ~p"/admin/notingen?view=domains")
+
+  def domain_import(conn, _params),
+    do: redirect(conn, to: ~p"/admin/notingen?#{%{view: "domains", ice: "1"}}")
+
+  def domain(conn, %{"id" => id}) do
+    user = conn.assigns.current_user
+
+    case EAnyPanel.Domains.get(user.id, id) do
+      %{note_id: note_id} when is_integer(note_id) ->
+        redirect(conn, to: ~p"/admin/notingen/n/#{note_id}")
+
+      _ ->
+        redirect(conn, to: ~p"/admin/notingen?view=domains")
+    end
+  end
 
   def prices(conn, params) do
     q =

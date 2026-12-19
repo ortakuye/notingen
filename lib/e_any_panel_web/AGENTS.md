@@ -1,7 +1,7 @@
 # Web — `EAnyPanelWeb`
 
 ## Purpose
-Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes, messages, approvals, connectors, MCP HTTP, APK download.
+Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, messages, approvals, connectors, MCP HTTP, APK download.
 
 ## Ownership
 - `live/`, `controllers/`, `components/`, `router.ex`, plugs, endpoint
@@ -9,19 +9,29 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes, messages, appro
 
 ## Local Contracts
 - Authenticated LiveViews: pass `current_scope`; wrap with `MobileShell.shell` / `Layouts.app`
-- Default chrome: Notlar, Mesajlar, Onaylar, Şifreler; **Bağla** for expansion
-- Approval primary CTA in chat: link/card → `/admin/approvals` (PIN there until inline PIN ships)
+- Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
+- Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler / Domainler = Notlar içi filtre veya Ben
+- **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
+- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
+- **Sunucular** (`/admin/notingen/sunucular`): pick host → resources (Netdata/Status/Portainer/Logs) → services by group → Aç/bağlan + SSH copy. Secrets stay in Şifreler/Vaultwarden. Linked domains open as notes
+- **Domainler**: note variant. Chip `?view=domains` on `/admin/notingen`. Each domain is a `hub_entries` note (`infra_domains.note_id`) with a `domain` block. Vault link only. Public DNS/SSL/RDAP checks do not overwrite manual expiry. Import: `?view=domains&ice=1`. Legacy `/admin/notingen/domainler` redirects here
+- Note send sheet (`#share-sheet`): Mesaja gönder (peer + `hub_entry` card), Şifre gönder (`VaultRequests.create`), Yayınla + Onayla. Password blocks never publish / never go in message body
+- Capture: FAB new note; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`
+- In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler · Domainler + Takvim link. Legacy `?view=todos|due` → reminders; `?view=domainler` → domains
+- Desktop sidebar: Notlar + Gelen, then Ben group
+- Header search (`#header-search`) opens the quick switcher. Logout stays in Ben / desktop sidebar
+- Unread message count on Ben; inbox badge (messages + approvals) on Gelen
 - Unique DOM ids on interactive elements for LiveViewTest
 - No embedded `<script>` in HEEx; hooks in `assets/js`
 
 ## Work Guidance
 - Prefer streams for message lists
-- Keep home lean — heavy optional cards belong under Bağla or dedicated routes
-- Every user-visible change: wizard step in `priv/test_wizards/`
+- Keep home lean — shopping/prices/feed/match are not primary chrome
+- Every user-visible change: wizard step in `priv/test_wizards/` when applicable
 
 ## Verification
-- `mix test test/e_any_panel_web/`
-- Live smoke paths: `/admin/notingen`, `/admin/messages`, `/admin/approvals`, `/admin/notingen/baglantilar`
+- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs`
+- Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`
 
 ## Child DOX Index
 - (none — LiveViews share this contract)

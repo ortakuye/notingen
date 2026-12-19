@@ -10,6 +10,20 @@ defmodule EAnyPanelWeb.Router do
     plug :put_root_layout, html: {EAnyPanelWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
+  end
+
+  # OAuth callbacks (esp. Azure form_post) cannot carry Phoenix CSRF tokens.
+  # Assent still validates `state` from the authorize session.
+  pipeline :oauth do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {EAnyPanelWeb.Layouts, :root}
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
   end
 
   pipeline :api do
@@ -18,6 +32,12 @@ defmodule EAnyPanelWeb.Router do
 
   pipeline :api_authenticated do
     plug :accepts, ["json"]
+    plug EAnyPanelWeb.ApiTokenAuth
+  end
+
+  # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
+  # (and GET uses text/event-stream only). Do not force accepts: ["json"] alone.
+  pipeline :mcp do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
@@ -36,6 +56,7 @@ defmodule EAnyPanelWeb.Router do
 
     get "/", PageController, :home
     get "/p/:slug", PublicNoteController, :show
+    get "/locale/:locale", LocaleController, :update
   end
 
   # Session mutation happens in a controller (websockets cannot write the Plug
@@ -44,17 +65,30 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/session/create", SessionController, :create
+    get "/session/guest", SessionController, :start_guest
     delete "/logout", SessionController, :delete
   end
 
-  # Public, redirect-if-authenticated routes (login screen).
+  scope "/auth", EAnyPanelWeb do
+    pipe_through :oauth
+
+    get "/:provider", AuthController, :request
+    get "/:provider/callback", AuthController, :callback
+    post "/:provider/callback", AuthController, :callback
+  end
+
+  # Public, redirect-if-authenticated routes (login / register).
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_redirect]
 
     live_session :redirect_if_user_is_authenticated,
-      on_mount: [{EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated}] do
+      on_mount: [
+        {EAnyPanelWeb.UserAuth, :redirect_if_user_is_authenticated},
+        {EAnyPanelWeb.LocaleHook, :default}
+      ] do
       live "/login", SessionLive, :new
       live "/login/totp", SessionLive, :totp
+      live "/register", RegisterLive, :new
     end
   end
 
@@ -65,6 +99,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/windows", DesktopController, :download_windows
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -75,14 +110,25 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents", LegacyRedirectController, :documents
     get "/admin/prices", LegacyRedirectController, :prices
     get "/admin/notingen/alan", LegacyRedirectController, :alan
+    get "/admin/notingen/domainler", LegacyRedirectController, :domains
+    get "/admin/notingen/domainler/ice-aktar", LegacyRedirectController, :domain_import
+    get "/admin/notingen/domainler/:id", LegacyRedirectController, :domain
 
     live_session :require_authenticated_user,
       on_mount: [
         {EAnyPanelWeb.UserAuth, :require_authenticated_user},
+        {EAnyPanelWeb.LocaleHook, :default},
         {EAnyPanelWeb.QuickSwitcherHook, :default}
       ] do
       live "/admin/notingen", HomeLive, :index
       live "/admin/notingen/n/:id", HomeLive, :edit
+      live "/admin/notingen/hesap", ClaimLive, :new
+      live "/admin/notingen/gelen", InboxLive, :index
+      live "/admin/notingen/sunucular", SunucularLive, :index
+      live "/admin/notingen/sunucular/:id", SunucularLive, :show
+      live "/admin/notingen/dosyalar", NotesFilesLive, :index
+      live "/admin/notingen/takvim", CalendarLive, :index
+      live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
@@ -125,11 +171,26 @@ defmodule EAnyPanelWeb.Router do
     post "/broker/http", BrokerController, :http
   end
 
+  # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.
+  # (Authenticated GET that returned 401 made official SDK treat the transport as closed.)
+  scope "/", EAnyPanelWeb do
+    get "/mcp", MCPController, :sse_not_offered
+    delete "/mcp", MCPController, :delete_session
+  end
+
   # NOTINGEN MCP JSON-RPC for humans and AI clients (scoped Bearer token).
   scope "/", EAnyPanelWeb do
-    pipe_through :api_authenticated
+    pipe_through :mcp
 
     post "/mcp", MCPController, :handle
     get "/mcp/tools", MCPController, :tools
+  end
+
+  # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
+  scope "/", EAnyPanelWeb do
+    pipe_through :browser
+
+    get "/:tenant_slug", TenantPathController, :show,
+      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
   end
 end

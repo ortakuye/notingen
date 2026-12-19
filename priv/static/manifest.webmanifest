@@ -7,10 +7,10 @@
   "start_url": "/admin/notingen",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#202428",
-  "theme_color": "#202428",
+  "background_color": "#07110f",
+  "theme_color": "#07110f",
   "share_target": {
-    "action": "/admin/links/save",
+    "action": "/admin/notingen",
     "method": "GET",
     "enctype": "application/x-www-form-urlencoded",
     "params": {

@@ -18,9 +18,8 @@ defmodule EAnyPanelWeb.PersonalNav do
     current =
       case assigns.current do
         "bookmarks" -> "links"
-        "link-save" -> "links"
-        "shopping" -> "lists"
-        "reminders" -> "lists"
+        "shopping" -> "shopping"
+        "reminders" -> "todos"
         other -> other
       end
 

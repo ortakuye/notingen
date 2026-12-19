@@ -2,6 +2,7 @@ defmodule EAnyPanelWeb.SessionLive do
   use EAnyPanelWeb, :live_view
 
   alias EAnyPanel.Accounts
+  alias EAnyPanel.Auth.OAuth
 
   @impl true
   def mount(_params, session, socket) do
@@ -13,6 +14,8 @@ defmodule EAnyPanelWeb.SessionLive do
       |> assign(:setup_needed?, Accounts.setup_needed?())
       |> assign(:form, to_form(%{"email" => "", "password" => ""}))
       |> assign(:token, nil)
+      |> assign(:oauth_enabled, OAuth.enabled_providers())
+      |> assign(:oauth_coming_soon, OAuth.coming_soon_providers())
 
     # The TOTP step arrives via /login/totp?token=X — keep the token so the
     # verify handler can finalize the session.
@@ -27,21 +30,52 @@ defmodule EAnyPanelWeb.SessionLive do
     ~H"""
     <Layouts.app flash={@flash} hub={true}>
       <div class="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-8">
-        <p class="text-sm font-semibold text-primary">NOTINGEN</p>
-        <h1 class="mt-1 text-2xl font-bold">Giriş</h1>
-        <p class="mt-1 text-sm opacity-70">e-any paneline bağlanın.</p>
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <p class="text-sm font-semibold tracking-[0.08em] text-primary">NOTINGEN</p>
+          <EAnyPanelWeb.LocaleSwitcher.switcher
+            locale={@locale || "en"}
+            to={~p"/login"}
+            id="login-locale"
+          />
+        </div>
+        <.chip id="login-slogan-matters" name="matters" compact class="mt-1 text-base" />
+        <h1 class="mt-2 text-2xl font-bold">{gettext("Sign in")}</h1>
+        <p class="mt-1 text-sm opacity-70">{gettext("Connect to your panel.")}</p>
 
         <%= if @setup_needed? do %>
           <div class="alert alert-warning mt-4">
-            <span>İlk kurulum: yönetici oluşturun.</span>
+            <span>{gettext("First setup: create an admin.")}</span>
           </div>
         <% end %>
 
-        <.form for={@form} id="login-form" phx-submit="login" class="mt-6 grid gap-3">
+        <div id="oauth-providers" class="mt-6 grid gap-2">
+          <a
+            :for={provider <- @oauth_enabled}
+            id={"oauth-" <> provider}
+            href={~p"/auth/#{provider}"}
+            class="btn btn-outline min-h-11 w-full justify-center"
+          >
+            {gettext("Continue with %{provider}", provider: OAuth.label(provider))}
+          </a>
+          <button
+            :for={provider <- @oauth_coming_soon}
+            id={"oauth-soon-" <> provider}
+            type="button"
+            class="btn btn-ghost min-h-11 w-full justify-center opacity-60"
+            disabled
+            title={gettext("Coming soon")}
+          >
+            {gettext("%{provider} — coming soon", provider: OAuth.label(provider))}
+          </button>
+        </div>
+
+        <div class="divider text-xs opacity-60">{gettext("or email")}</div>
+
+        <.form for={@form} id="login-form" phx-submit="login" class="grid gap-3">
           <.input
             field={@form[:email]}
             type="email"
-            label="E-posta"
+            label={gettext("Email")}
             required
             autocomplete="username"
             autocapitalize="off"
@@ -53,19 +87,29 @@ defmodule EAnyPanelWeb.SessionLive do
           <.input
             field={@form[:password]}
             type="password"
-            label="Şifre"
+            label={gettext("Password")}
             required
             autocomplete="current-password"
             class="input input-bordered w-full min-h-11"
           />
           <button type="submit" id="login-submit" class="btn btn-primary min-h-11 w-full">
-            Giriş yap
+            {gettext("Sign in")}
           </button>
         </.form>
 
         <%= if @error do %>
           <p id="login-error" class="mt-3 text-error">{@error}</p>
         <% end %>
+
+        <p class="mt-6 text-center text-sm opacity-70">
+          {gettext("No account?")}
+          <.link navigate={~p"/register"} id="login-to-register" class="link link-primary">
+            {gettext("Register")}
+          </.link>
+        </p>
+        <p class="mt-3 text-center text-sm">
+          <.link navigate={~p"/session/guest"} class="link">{gettext("Enter panel")}</.link>
+        </p>
       </div>
     </Layouts.app>
     """
@@ -77,20 +121,22 @@ defmodule EAnyPanelWeb.SessionLive do
     ~H"""
     <Layouts.app flash={@flash} hub={true}>
       <div class="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-8">
-        <h1 class="text-2xl font-bold">Doğrulama</h1>
-        <p class="mt-1 text-sm opacity-70">Authenticator uygulamasındaki kodu girin.</p>
+        <h1 class="text-2xl font-bold">{gettext("Verification")}</h1>
+        <p class="mt-1 text-sm opacity-70">
+          {gettext("Enter the code from your authenticator app.")}
+        </p>
 
         <.form for={@totp_form} id="totp-form" phx-submit="verify_totp" class="mt-6 grid gap-3">
           <.input
             field={@totp_form[:code]}
             type="text"
-            label="Kod"
+            label={gettext("Code")}
             required
             inputmode="numeric"
             class="input input-bordered w-full min-h-11"
           />
           <input type="hidden" name="token" value={@token} />
-          <button type="submit" class="btn btn-primary min-h-11 w-full">Doğrula</button>
+          <button type="submit" class="btn btn-primary min-h-11 w-full">{gettext("Verify")}</button>
         </.form>
 
         <%= if @error do %>
@@ -122,12 +168,12 @@ defmodule EAnyPanelWeb.SessionLive do
          if user.totp_secret do
            # Hand off to the TOTP LiveView (controller keeps session unwritten).
            socket
-           |> put_flash(:info, "Password accepted. Enter your 2FA code.")
+           |> put_flash(:info, gettext("Password accepted. Enter your 2FA code."))
            |> push_navigate(to: ~p"/session/create?token=#{token}&step=totp")
          else
            # No 2FA configured: finalize directly.
            socket
-           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> put_flash(:info, gettext("Welcome back"))
            |> push_navigate(to: ~p"/session/create?token=#{token}")
          end}
 
@@ -141,7 +187,7 @@ defmodule EAnyPanelWeb.SessionLive do
 
         form = to_form(%{"email" => email, "password" => ""})
 
-        {:noreply, assign(socket, form: form, error: "E-posta veya şifre hatalı")}
+        {:noreply, assign(socket, form: form, error: gettext("Invalid email or password."))}
     end
   end
 
@@ -155,16 +201,16 @@ defmodule EAnyPanelWeb.SessionLive do
           # 2FA verified: finalize the session.
           {:noreply,
            socket
-           |> put_flash(:info, "Welcome back, #{user.email}")
+           |> put_flash(:info, gettext("Welcome back"))
            |> push_navigate(to: ~p"/session/create?token=#{token}")}
         else
-          {:noreply, assign(socket, error: "Invalid TOTP code")}
+          {:noreply, assign(socket, error: gettext("Invalid verification code."))}
         end
 
       {:error, _} ->
         {:noreply,
          socket
-         |> put_flash(:error, "Session expired, please log in again.")
+         |> put_flash(:error, gettext("Session expired, please sign in again."))
          |> push_navigate(to: ~p"/login")}
     end
   end

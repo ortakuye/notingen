@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 40" role="img" aria-label="NOTINGEN">
+  <defs>
+    <linearGradient id="wm" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8ff8a"/>
+      <stop offset="55%" stop-color="#c8f542"/>
+      <stop offset="100%" stop-color="#d4a27f"/>
+    </linearGradient>
+  </defs>
+  <text
+    x="0"
+    y="30"
+    fill="url(#wm)"
+    font-family="Syne, Avenir Next, Segoe UI, sans-serif"
+    font-size="30"
+    font-weight="800"
+    letter-spacing="-0.045em"
+  >NOTINGEN</text>
+</svg>

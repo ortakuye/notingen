@@ -1,9 +1,8 @@
 # Deneme sihirbazı (test wizards)
 
-Her sürüm için bir JSON dosyası ekleyin: `priv/test_wizards/<version>.json`.
+Güncel demo: `2026.12.16-notingen-demo.json` — tek anlaşılır tur (Bugün → not → dosya → takvim → onay → Bağla).
 
-**Her PR** kendi değişikliğine ait adımları eklemeli veya mevcut sürüm dosyasına yeni `steps` append etmeli.
-Yeni büyük sürümde yeni dosya açın (`released_at` ISO tarih). Uygulama en yeni `released_at` dosyasını «güncel» sayar.
+Eski parçalı sürüm dosyaları temizlendi. Yeni özellik için ya bu demoya adım ekleyin ya da yeni `released_at` ile yeni dosya açın; uygulama en yeni `released_at` dosyasını «güncel» sayar.
 
 ## Şema
 

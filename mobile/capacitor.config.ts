@@ -6,9 +6,9 @@ const config: CapacitorConfig = {
   webDir: "www",
   server: {
     // LiveView backend — do not use cleartext.
-    url: "https://panel.e-any.online",
+    url: "https://notingen.com",
     cleartext: false,
-    allowNavigation: ["panel.e-any.online", "*.e-any.online"],
+    allowNavigation: ["notingen.com", "www.notingen.com", "*.notingen.com"],
   },
   android: {
     allowMixedContent: false,

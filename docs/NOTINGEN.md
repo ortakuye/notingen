@@ -1,17 +1,22 @@
 # NOTINGEN
 
-- URL: https://panel.e-any.online/admin/notingen
+- URL: https://notingen.com/admin/notingen
 - Motto: “Nothing matters? NOTINGEN matters.”
-- Access: existing panel sign-in; admin only. Every hub query and mutation uses the signed-in user's ID.
+- Slogan bank (Metallica / Nottingham wordplay + UI rule: always icon + plain gloss): `docs/NOTINGEN-SLOGAN-BANK.md`, component `EAnyPanelWeb.SloganChip`.
+- Product line: “Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.” — SSOT + AI + operasyon merkezi (`docs/briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, masraf `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`, ADR 006).
+- Access: `/login` and self-serve `/register`. Every hub query and mutation uses the signed-in user's ID.
+- OAuth sign-in (Assent): Google / GitHub / Microsoft when `GOOGLE_*` / `GITHUB_*` / `MICROSOFT_*` client id+secret are set; callback `/auth/:provider/callback`. ChatGPT / Claude / Grok shown as coming soon (no public consumer IdP). Identities live in `user_identities`; local password remains optional for OAuth-only users. Separate from OneNote Graph device-code.
+- Tenant address (register + Profil): `xxxx.notingen.com` (subdomain), `notingen.com/xxxx` (path), or a custom domain. Mode is stored on `tenants.url_mode`.
 - Notes: title, customer/category, status, source URL and Markdown text; manual UTF-8 .md/.markdown/.txt import (200 KB maximum), filtered Markdown export.
 - Daily work: customer/category, date, minutes and status. Month/search filters determine displayed records and hour totals. Zero minutes is allowed for an unestimated record; no hours are invented.
+- Bugün UI: `/admin/notingen/isler` — quick ticket line, ticket/transport/module/billable fields, today totals by customer, open tickets, month report. Mobile first tab is Bugün.
 - Links: HTTP/HTTPS bookmarks and document references.
 - OneDrive, Google Drive and Bitwarden open their existing services. Google Drive customer uploads remain blocked until explicit user approval.
 - OneNote bridge (on-demand): customer cards for Köksan/Gratis/Mata, Graph read via `MICROSOFT_GRAPH_ACCESS_TOKEN` (or optional free public client device-code), and `NOTINGEN-DURUM.md` paste import. Activity rows use `external_id` (e.g. GRA-20261203-001). Conflicts are listed; hub rows are never silently overwritten. No OneNote writes, no background sync, no Drive upload.
 - Laptop mapping: `C:\Users\ilker\OneDrive\Documents\SAP\NOTINGEN-ESLEME.json` and per-customer `NOTINGEN-DURUM.md`. OneNote daily pages remain the notebook originals.
 - Existing panel notes and bookmarks remain in their own tables and are accessible through Yönetim paneli. No customer note migration was performed.
 - Hub note bodies render as Markdown when a note is opened, and the editor shows the same preview. Raw HTML in the source is escaped.
-- Password vault is self-hosted Vaultwarden at `https://vault.e-any.online`. Panel/NOTINGEN only link there (no MCP, no password import into hub). Bitwarden mobile/desktop apps use that server URL. Laptop AI MCP stays local-only if used.
+- Password vault is self-hosted Vaultwarden at `https://vault.notingen.com`. Panel/NOTINGEN only link there (no MCP, no password import into hub). Bitwarden mobile/desktop apps use that server URL. Laptop AI MCP stays local-only if used.
 - Hub bodies are encrypted with the existing Cloak runtime key. Existing key/credential values must never enter source control.
 
 ## Verification
@@ -47,10 +52,13 @@ Birden fazla liste, adet (metin) ve işaret. “İşaretlileri sil” seçili li
 
 Okuyucu sırası: JSON-LD, Open Graph `product:price:*`, `itemprop=price`. İşaret yoksa “Grok üyeliğiyle oku” istemi hazırlar ve `https://grok.com/?q=` adresini kullanıcının kendi Grok oturumunda açar. API anahtarı gerekmez. Üyelik çerezi sunucuya alınmaz. Grok yanıtı yapıştırılınca fiyat `grok` kaynağıyla geçmişe yazılır. İsteğe bağlı `XAI_API_KEY` veya `OPENAI_API_KEY` varsa sunucu da sayfa metninden fiyat okuyabilir. `PRICE_AI_PROVIDER` değeri `grok`, `openai` veya `auto` olabilir. Para birimi ürünle aynıysa hedefe eşit/altı veya son fiyatın altı `price_drop` olur. Farklı para biriminde düşüş işaretlenmez (`drop_reason=currency`). `EAnyPanel.Prices.Scheduler` en fazla 10 eski ürünü aralıkta bir kontrol eder. Özel ve loopback adresler reddedilir. Ajanlar `POST /api/prices` ile ürün ekler, `watch=true` ilk fiyatı okur, `GET /api/prices/:id` geçmişi döner.
 
-### Parolalar
-`/admin/notingen` not yazma ve şifre ekleme ekranıdır. Sol menü grupları Notlar, Şifreler, Dosyalar, Yer imleri, Bağlantı kaydet, Çalışma alanı, Anımsatıcılar, Alışveriş ve Fiyat takibi sayfalarına gider. Önceki hub `/admin/notingen/alan` adresindedir.
+### Gezinme
+Telefonda alt şerit: **Notlar · Gelen · Ben**. Anımsatıcı, Takvim, Bağlantı ve Şifreler Notlar içi filtre (veya Ben). Gelen: okunmamış mesaj + bekleyen onay (`/admin/notingen/gelen`). Ben: Şifreler, Onaylar, Bugün, Mesajlar ve Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim). Not gönder sheet: mesaja kart, şifre onayı, yayınla. Paylaşım hedefi ve URL yapıştırma Notlar yakalama hattına düşer. Masaüstünde Notlar + Gelen, sonra Ben grubu. Üstteki ara simgesi her sayfayı açar. Çıkış üst çubukta yok. Eski adresler durur.
 
-Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.e-any.online`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
+### Şifreler
+`/admin/passwords` kişisel şifre kasasıdır. `/admin/notingen` not ekranıdır. Önceki hub `/admin/notingen/alan` adresindedir.
+
+Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.notingen.com`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
 
 ### JSON API
 `Authorization: Bearer eany_…`. Belirteç SHA-256 ile saklanır, düz metin bir kez admin arayüzünde (`/admin/api-tokens`) gösterilir.
@@ -94,7 +102,7 @@ Mevcut `DATABASE_URL`, `SECRET_KEY_BASE`, `CLOAK_KEY` zorunluluğu değişmedi. 
 
 ## Operations
 - Source: /mnt/data/stacks/e-any-panel; feature branch codex/notingen-hub.
-- Image: e-any-panel:notingen-vault-20261203. Container: e-any-panel. Vault: https://vault.e-any.online (Vaultwarden stack /mnt/data/stacks/vaultwarden).
+- Image: e-any-panel:notingen-vault-20261203. Container: e-any-panel. Vault: https://vault.notingen.com (Vaultwarden stack /mnt/data/stacks/vaultwarden).
 - Additive migrations: ensure existing user role columns if absent; create hub_entries. Role migration down deliberately preserves existing columns.
 - Pre-deploy PostgreSQL custom-format dump: /mnt/data/stacks/e-any-panel-notingen/tmp/deploy-backup/ (restricted to owner).
 - Rollback image: e-any-panel:before-notingen-20261203. Roll back the service image only; keep additive tables/data. Database restoration requires a separate deliberate recovery decision.

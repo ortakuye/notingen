@@ -11,9 +11,30 @@ defmodule EAnyPanelWeb.ConnectorsLive do
      socket
      |> assign(
        current_scope: %{user: user},
-       page_title: "Bağla · NOTINGEN",
-       items: Connectors.list_for(user.id)
+       page_title: "Bağla · Uygulamalar",
+       items: Connectors.list_for(user.id),
+       mcp_url: mcp_url()
      )}
+  end
+
+  defp mcp_url do
+    base =
+      Application.get_env(:e_any_panel, EAnyPanelWeb.Endpoint)
+      |> Keyword.get(:url, [])
+      |> then(fn url ->
+        host = Keyword.get(url, :host, "notingen.com")
+        scheme = Keyword.get(url, :scheme, "https")
+        port = Keyword.get(url, :port)
+
+        cond do
+          scheme == "https" and port in [nil, 443] -> "#{scheme}://#{host}"
+          scheme == "http" and port in [nil, 80] -> "#{scheme}://#{host}"
+          is_integer(port) -> "#{scheme}://#{host}:#{port}"
+          true -> "#{scheme}://#{host}"
+        end
+      end)
+
+    base <> "/mcp"
   end
 
   def handle_event("toggle", %{"kind" => kind}, socket) do
@@ -26,11 +47,11 @@ defmodule EAnyPanelWeb.ConnectorsLive do
       next = if current && current.status in ~w(on linked), do: "off", else: "on"
 
       case Connectors.set_status(user_id, kind, next) do
-        {:ok, _} ->
-          {:noreply, assign(socket, items: Connectors.list_for(user_id))}
-
         {:ok, :core_always_on} ->
           {:noreply, put_flash(socket, :info, "Çekirdek bağlantı her zaman açık")}
+
+        {:ok, _} ->
+          {:noreply, assign(socket, items: Connectors.list_for(user_id))}
 
         _ ->
           {:noreply, put_flash(socket, :error, "Güncellenemedi")}
@@ -45,7 +66,6 @@ defmodule EAnyPanelWeb.ConnectorsLive do
       scope={@current_scope}
       current="connectors"
       title={@page_title}
-      unread={0}
       show_fab={false}
     >
       <section id="connectors-page" class="grid gap-4">
@@ -56,6 +76,50 @@ defmodule EAnyPanelWeb.ConnectorsLive do
             Varsayılan: Notlar, Mesajlaşma, Şifre kasası, Onay (mesaj içinde). Diğerleri sonra.
           </p>
         </div>
+
+        <section id="chatgpt-mcp-connect" class="ntg-composer grid gap-3">
+          <div>
+            <p class="ntg-kicker">ChatGPT</p>
+            <h2 class="text-lg font-semibold">MCP olarak ekle</h2>
+            <p class="mt-1 text-sm opacity-70">
+              ChatGPT masaüstü → Ayarlar → Eklentiler → MCP’ler → Ekle → Streamable HTTP.
+              Dizindeki Gmail gibi uygulama değil; senin özel MCP sunucun.
+            </p>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold opacity-60">1. URL</p>
+            <input
+              id="mcp-server-url"
+              class="input input-bordered mt-1 w-full font-mono text-xs"
+              readonly
+              value={@mcp_url}
+            />
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold opacity-60">2. Bearer token</p>
+            <p class="mt-1 text-sm opacity-80">
+              <.link class="link" navigate={~p"/admin/api-tokens"}>API anahtarları</.link>
+              sayfasında ad: <code>chatgpt</code>, kapsam: <code>vault,cards,write</code>.
+              Çıkan <code>eany_…</code>
+              değerini bir kez kopyala.
+            </p>
+          </div>
+
+          <ol class="list-decimal space-y-1 pl-5 text-sm opacity-80">
+            <li>ChatGPT masaüstü → Eklentiler → <strong>MCP’ler</strong> → <strong>Ekle</strong></li>
+            <li>Tür: <strong>Streamable HTTP</strong></li>
+            <li>URL: yukarıdaki adres</li>
+            <li>Kimlik doğrulama: Bearer / Authorization header → <code>Bearer eany_…</code></li>
+            <li>Kaydet → Restart → sohbette <code>/mcp</code> ile kontrol</li>
+            <li>Test: “NOTINGEN’de ‘ChatGPT deneme’ notu kaydet”</li>
+          </ol>
+
+          <p class="text-xs opacity-60">
+            Şifre araçları yalnızca onay ister; modele düz şifre dönmez. Canlı panel açık olmalı.
+          </p>
+        </section>
 
         <div id="connectors-core" class="grid gap-2">
           <p class="text-xs font-semibold uppercase tracking-wide opacity-60">Çekirdek</p>

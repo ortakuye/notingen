@@ -1,13 +1,32 @@
 defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.{Content, Hub, LinkPreview, Prices, Sharing, Social, TestWizards}
+  alias EAnyPanel.{
+    Cards,
+    Content,
+    Domains,
+    Hub,
+    Inbox,
+    Infra,
+    LinkPreview,
+    LocalTime,
+    Messaging,
+    PersonalPasswords,
+    Prices,
+    Sharing,
+    Social,
+    TestWizards,
+    VaultRequests
+  }
+
+  alias EAnyPanel.Domains.Import
+
   alias EAnyPanel.Content.{Migrate, Templates}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if user.role == "admin" do
+    if personal_toolkit_allowed?(user) do
       if connected?(socket) do
         Content.ensure_builtins!()
         Migrate.run_for_user(user.id)
@@ -17,7 +36,7 @@ defmodule EAnyPanelWeb.HomeLive do
        socket
        |> assign(
          current_scope: %{user: user},
-         page_title: "Notlar",
+         page_title: "Notes",
          query: "",
          note: nil,
          view: "all",
@@ -29,12 +48,25 @@ defmodule EAnyPanelWeb.HomeLive do
          share_sheet_open?: false,
          note_menu_open?: false,
          note_menu_id: nil,
+         action_note: nil,
          link_cards: [],
          note_has_password?: false,
          device_count: 0,
          draft_url: "",
          draft_title: "",
-         wizard_banner: wizard_banner(user.id)
+         share_captured?: false,
+         send_peers: [],
+         peer_query: "",
+         inbox: Inbox.summary(user.id),
+         wizard_banner: wizard_banner(user.id),
+         domain: nil,
+         domains: [],
+         domain_filter: "all",
+         domain_import?: false,
+         domain_preview: nil,
+         domain_accounts: [],
+         domain_hosts: [],
+         domain_passwords: []
        )
        |> load_notes()}
     else
@@ -44,6 +76,10 @@ defmodule EAnyPanelWeb.HomeLive do
        |> redirect(to: "/admin/dashboard")}
     end
   end
+
+  defp personal_toolkit_allowed?(%{role: "admin"}), do: true
+  defp personal_toolkit_allowed?(%{guest: true}), do: true
+  defp personal_toolkit_allowed?(_), do: false
 
   defp wizard_banner(user_id) do
     case TestWizards.current_wizard() do
@@ -68,9 +104,11 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_params(%{"id" => id}, _uri, socket) do
-    note = Hub.get!(socket.assigns.current_user.id, id)
-    has_password? = note_has_password?(socket.assigns.current_user.id, note.id)
+    user_id = socket.assigns.current_user.id
+    note = Hub.get!(user_id, id)
+    has_password? = note_has_password?(user_id, note.id)
     link_cards = LinkPreview.cards_from_text(note.body || "")
+    domain = Domains.get_by_note(user_id, note.id)
 
     {:noreply,
      socket
@@ -79,29 +117,47 @@ defmodule EAnyPanelWeb.HomeLive do
        note_has_password?: has_password?,
        page_title: note.title,
        editor_status: "",
-       view: "all",
+       view: if(domain, do: "domains", else: "all"),
        share_confirm: nil,
        share_sheet_open?: false,
        note_menu_open?: false,
-       link_cards: link_cards
+       action_note: nil,
+       link_cards: link_cards,
+       domain: domain
      )
+     |> maybe_load_domain_refs()
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
   end
 
   def handle_params(params, _uri, socket) do
-    view = Map.get(params, "view", "all")
-    view = if Map.has_key?(Content.views(), view), do: view, else: "all"
+    view = Content.normalize_view(Map.get(params, "view", "all"))
+
+    # Ctrl+K `#tag` navigates here with ?tag= — set search query from it.
+    query =
+      case Map.fetch(params, "tag") do
+        {:ok, tag} -> tag |> to_string() |> String.trim()
+        :error -> socket.assigns[:query] || ""
+      end
 
     {:noreply,
      socket
      |> assign(
        note: nil,
+       action_note: nil,
        view: view,
+       query: query,
        page_title: Content.view_label(view),
        draft_url: params["url"] || "",
-       draft_title: params["title"] || ""
+       draft_title: params["title"] || "",
+       domain: nil,
+       domain_filter: params["filtre"] || "all",
+       domain_import?: params["ice"] in ["1", "true"],
+       domain_preview: socket.assigns[:domain_preview]
      )
-     |> load_view()}
+     |> load_notes()
+     |> load_view()
+     |> load_inbox()
+     |> maybe_capture_share(params)}
   end
 
   def handle_event("search", %{"q" => query}, socket) do
@@ -134,7 +190,14 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("back", _, socket) do
-    {:noreply, push_patch(socket, to: ~p"/admin/notingen")}
+    to =
+      if socket.assigns[:domain] do
+        ~p"/admin/notingen?view=domains"
+      else
+        ~p"/admin/notingen"
+      end
+
+    {:noreply, push_patch(socket, to: to)}
   end
 
   def handle_event("autosave_note", %{"body" => body} = params, socket) do
@@ -155,6 +218,7 @@ defmodule EAnyPanelWeb.HomeLive do
              "tags" => note.tags || ""
            }) do
         {:ok, updated} ->
+          # Don't reload the whole list while editing — keeps autosave fast on mobile.
           {:noreply,
            socket
            |> assign(
@@ -163,8 +227,7 @@ defmodule EAnyPanelWeb.HomeLive do
              page_title: updated.title,
              link_cards: LinkPreview.cards_from_text(updated.body || "")
            )
-           |> push_event("note-editor:saved", %{})
-           |> load_notes()}
+           |> push_event("note-editor:saved", %{})}
 
         {:error, _} ->
           {:noreply, assign(socket, editor_status: "error")}
@@ -186,7 +249,8 @@ defmodule EAnyPanelWeb.HomeLive do
            "tags" => attrs["tags"] || ""
          }) do
       {:ok, updated} ->
-        {:noreply, socket |> assign(note: updated, page_title: updated.title) |> load_notes()}
+        {:noreply,
+         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
@@ -200,13 +264,108 @@ defmodule EAnyPanelWeb.HomeLive do
       if socket.assigns.note && to_string(socket.assigns.note.id) == to_string(id) do
         assign(socket,
           note: Hub.get!(socket.assigns.current_user.id, id),
-          note_menu_open?: false
+          note_menu_open?: false,
+          action_note: nil
         )
       else
-        assign(socket, note_menu_open?: false, note_menu_id: nil)
+        assign(socket, note_menu_open?: false, note_menu_id: nil, action_note: nil)
       end
 
     {:noreply, load_notes(socket)}
+  end
+
+  def handle_event("open_note_actions", %{"id" => id}, socket) do
+    note =
+      Enum.find(socket.assigns[:notes] || [], fn n -> to_string(n.id) == to_string(id) end) ||
+        Hub.get!(socket.assigns.current_user.id, id)
+
+    {:noreply, assign(socket, action_note: note, note_menu_open?: false, note_menu_id: nil)}
+  end
+
+  def handle_event("close_note_actions", _, socket) do
+    {:noreply, assign(socket, action_note: nil)}
+  end
+
+  def handle_event("create_domain", %{"domain" => attrs}, socket) do
+    case Domains.create(socket.assigns.current_user.id, attrs) do
+      {:ok, domain} ->
+        {:noreply, push_navigate(socket, to: ~p"/admin/notingen/n/#{domain.note_id}")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Domain notu eklenemedi.")}
+    end
+  end
+
+  def handle_event("domain_save", %{"domain" => attrs}, socket) do
+    case Domains.update(socket.assigns.current_user.id, socket.assigns.domain.id, attrs) do
+      {:ok, domain} ->
+        {:noreply, socket |> assign(:domain, domain) |> put_flash(:info, "Kaydedildi.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("domain_check", _, socket) do
+    case Domains.check(socket.assigns.current_user.id, socket.assigns.domain.id) do
+      {:ok, domain} ->
+        {:noreply,
+         socket
+         |> assign(:domain, domain)
+         |> put_flash(:info, "Kontrol bitti. Elle girilen bitiş tarihi değişmedi.")}
+
+      {:error, :rate_limited} ->
+        {:noreply, put_flash(socket, :error, "Biraz bekle, kontrol çok sık.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kontrol yapılamadı.")}
+    end
+  end
+
+  def handle_event("domain_dns_fetch", _, socket) do
+    case Domains.apply_public_dns(socket.assigns.current_user.id, socket.assigns.domain.id) do
+      {:ok, _diff} ->
+        {:noreply,
+         socket
+         |> reload_domain()
+         |> put_flash(:info, "Public DNS eklendi. Eski kayıtlar silinmedi.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "DNS alınamadı.")}
+    end
+  end
+
+  def handle_event("domain_link_host", %{"host_id" => host_id}, socket) do
+    _ = Domains.link_host(socket.assigns.current_user.id, socket.assigns.domain.id, host_id)
+    {:noreply, reload_domain(socket)}
+  end
+
+  def handle_event("create_account", %{"account" => attrs}, socket) do
+    case Domains.create_account(socket.assigns.current_user.id, attrs) do
+      {:ok, _} ->
+        {:noreply, socket |> load_view() |> put_flash(:info, "Üyelik kaydedildi.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Üyelik eklenemedi.")}
+    end
+  end
+
+  def handle_event("preview_import", %{"inventory" => %{"text" => text}}, socket) do
+    case Import.preview(socket.assigns.current_user.id, "envanter.csv", text) do
+      {:ok, preview} -> {:noreply, assign(socket, :domain_preview, preview)}
+      {:error, _} -> {:noreply, put_flash(socket, :error, "Dosya okunamadı.")}
+    end
+  end
+
+  def handle_event("confirm_import", _, socket) do
+    rows = Enum.filter(socket.assigns.domain_preview || [], &(&1.valid? and not &1.duplicate?))
+    result = Domains.import_rows(socket.assigns.current_user.id, rows)
+
+    {:noreply,
+     socket
+     |> assign(:domain_preview, nil)
+     |> put_flash(:info, "#{result.created} kayıt eklendi, #{result.skipped} atlandı.")
+     |> push_patch(to: ~p"/admin/notingen?view=domains")}
   end
 
   def handle_event("delete_note", %{"id" => id}, socket) do
@@ -223,11 +382,134 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("open_share_sheet", _, socket) do
-    {:noreply, assign(socket, share_sheet_open?: true, note_menu_open?: false)}
+    peers = Messaging.searchable_peers(socket.assigns.current_user.id, "")
+
+    {:noreply,
+     assign(socket,
+       share_sheet_open?: true,
+       note_menu_open?: false,
+       send_peers: peers,
+       peer_query: ""
+     )}
   end
 
   def handle_event("close_share_sheet", _, socket) do
-    {:noreply, assign(socket, share_sheet_open?: false, share_confirm: nil)}
+    {:noreply, assign(socket, share_sheet_open?: false, share_confirm: nil, peer_query: "")}
+  end
+
+  def handle_event("peer_search", %{"q" => query}, socket) do
+    peers = Messaging.searchable_peers(socket.assigns.current_user.id, query)
+    {:noreply, assign(socket, peer_query: query, send_peers: peers)}
+  end
+
+  def handle_event("send_note_message", %{"peer_id" => peer_id}, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    cond do
+      is_nil(note) ->
+        {:noreply, put_flash(socket, :error, "Not bulunamadı.")}
+
+      not Cards.shareable?(user_id, note.id) ->
+        {:noreply,
+         put_flash(socket, :error, "Şifre bloğu mesaja eklenemez. Şifre gönder kullanın.")}
+
+      true ->
+        peer_id = String.to_integer(to_string(peer_id))
+
+        with {:ok, conv} <- Messaging.ensure_direct(user_id, peer_id),
+             {:ok, card} <- Cards.read(user_id, note.id),
+             {:ok, _msg, _} <-
+               Messaging.send_card_message(user_id, conv.id, %{
+                 body: "Not: #{card.title}",
+                 attachment_type: "hub_entry",
+                 attachment_id: note.id
+               }) do
+          {:noreply,
+           socket
+           |> assign(share_sheet_open?: false)
+           |> put_flash(:info, "Not mesaja kart olarak gönderildi.")
+           |> push_navigate(to: ~p"/admin/messages/#{conv.id}")}
+        else
+          {:error, :password_not_shareable} ->
+            {:noreply, put_flash(socket, :error, "Şifre içeren içerik mesaja gidemez.")}
+
+          _ ->
+            {:noreply, put_flash(socket, :error, "Mesaja gönderilemedi.")}
+        end
+    end
+  end
+
+  def handle_event("send_password_approval", _, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    case password_block_attrs(user_id, note && note.id) do
+      nil ->
+        {:noreply,
+         put_flash(socket, :error, "Bu notta şifre bloğu yok. Önce şifre bloğu ekleyin.")}
+
+      attrs ->
+        item_id = attrs["personal_password_id"]
+        title = blank_str(attrs["title"]) || note.title || "Şifre"
+
+        case VaultRequests.create(
+               user_id,
+               %{
+                 "item_kind" => "password",
+                 "item_id" => item_id && to_string(item_id),
+                 "item" => title,
+                 "purpose" => "Notingen notundan şifre gönderimi",
+                 "scope" => "reveal",
+                 "source_system" => "manual",
+                 "source_ref" => to_string(note.id),
+                 "device_only" => attrs["device_only"] == true
+               },
+               %{"agent_name" => "notingen-ui", "tool" => "home_live"}
+             ) do
+          {:ok, _req} ->
+            {:noreply,
+             socket
+             |> assign(share_sheet_open?: false)
+             |> put_flash(:info, "Şifre onayı oluşturuldu.")
+             |> push_navigate(to: ~p"/admin/approvals")}
+
+          {:error, :missing_item} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               "Şifre bloğunu bir kasa kaydına bağlayın, sonra tekrar deneyin."
+             )}
+
+          {:error, _} ->
+            {:noreply, put_flash(socket, :error, "Onay isteği oluşturulamadı.")}
+        end
+    end
+  end
+
+  def handle_event("capture_paste", %{"text" => text}, socket) do
+    url = String.trim(to_string(text || ""))
+
+    if String.match?(url, ~r/^https?:\/\/\S+$/i) do
+      case Content.add_link_block(socket.assigns.current_user.id, %{
+             "url" => url,
+             "title" => url
+           }) do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> load_view()
+           |> load_inbox()
+           |> put_flash(:info, "Bağlantı yakalandı")
+           |> push_patch(to: ~p"/admin/notingen?view=links")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Bağlantı kaydedilemedi.")}
+      end
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("toggle_note_menu", params, socket) do
@@ -302,11 +584,7 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("add_due_todo", %{"text" => text}, socket) do
-    due =
-      DateTime.utc_now()
-      |> DateTime.add(3 * 3600, :second)
-      |> DateTime.truncate(:second)
-
+    due = LocalTime.end_of_today_utc()
     {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
     {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
   end
@@ -412,17 +690,121 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   defp load_view(socket) do
-    view = socket.assigns[:view] || "all"
+    view = Content.normalize_view(socket.assigns[:view] || "all")
 
     blocks =
-      if view == "all" do
+      if view in ["all", "domains"] do
         []
       else
         Content.list_view(socket.assigns.current_user.id, view)
         |> Enum.map(&enrich_block/1)
       end
 
-    assign(socket, view_blocks: blocks, page_title: Content.view_label(view))
+    socket
+    |> assign(view: view, view_blocks: blocks, page_title: Content.view_label(view))
+    |> maybe_load_domains()
+  end
+
+  defp maybe_load_domains(socket) do
+    if socket.assigns.view == "domains" do
+      user_id = socket.assigns.current_user.id
+      _ = Domains.sync_reminders(user_id)
+
+      assign(socket,
+        domains:
+          Domains.list(user_id,
+            q: socket.assigns.query,
+            filter: socket.assigns.domain_filter || "all"
+          ),
+        domain_accounts: Domains.list_accounts(user_id),
+        domain_passwords: PersonalPasswords.list(user_id),
+        domain_hosts: Infra.list_hosts(user_id)
+      )
+    else
+      socket
+    end
+  end
+
+  defp maybe_load_domain_refs(socket) do
+    if socket.assigns[:domain] do
+      user_id = socket.assigns.current_user.id
+
+      assign(socket,
+        domain_accounts: Domains.list_accounts(user_id),
+        domain_passwords: PersonalPasswords.list(user_id),
+        domain_hosts: Infra.list_hosts(user_id)
+      )
+    else
+      socket
+    end
+  end
+
+  defp reload_domain(socket) do
+    user_id = socket.assigns.current_user.id
+    domain = Domains.get!(user_id, socket.assigns.domain.id)
+    assign(socket, domain: domain)
+  end
+
+  defp home_nav_current(_view, _note), do: "notingen"
+
+  defp load_inbox(socket) do
+    assign(socket, inbox: Inbox.summary(socket.assigns.current_user.id))
+  end
+
+  defp maybe_capture_share(socket, params) do
+    url = share_url(params)
+
+    cond do
+      is_nil(url) ->
+        socket
+
+      socket.assigns[:share_captured?] ->
+        socket
+
+      true ->
+        title = blank_str(params["title"]) || url
+
+        case Content.add_link_block(socket.assigns.current_user.id, %{
+               "url" => url,
+               "title" => title
+             }) do
+          {:ok, _} ->
+            socket
+            |> assign(share_captured?: true, draft_url: "", draft_title: "")
+            |> put_flash(:info, "Bağlantı yakalandı")
+            |> push_patch(to: ~p"/admin/notingen?view=links")
+
+          {:error, _} ->
+            assign(socket, draft_url: url, draft_title: title)
+        end
+    end
+  end
+
+  defp share_url(params) do
+    blank_str(params["url"]) || url_from_text(params["text"])
+  end
+
+  defp url_from_text(text) when is_binary(text) do
+    trimmed = String.trim(text)
+    if String.match?(trimmed, ~r/^https?:\/\/\S+$/i), do: trimmed, else: nil
+  end
+
+  defp url_from_text(_), do: nil
+
+  defp blank_str(nil), do: nil
+  defp blank_str(""), do: nil
+  defp blank_str(value) when is_binary(value), do: String.trim(value)
+  defp blank_str(_), do: nil
+
+  defp password_block_attrs(_user_id, nil), do: nil
+
+  defp password_block_attrs(user_id, note_id) do
+    Content.list_blocks(user_id, note_id)
+    |> Enum.find(&(&1.type == "password"))
+    |> case do
+      nil -> nil
+      block -> block.attrs || %{}
+    end
   end
 
   defp enrich_block(%{type: "link"} = block) do
@@ -517,8 +899,8 @@ defmodule EAnyPanelWeb.HomeLive do
     <EAnyPanelWeb.MobileShell.shell
       flash={@flash}
       scope={@current_scope}
-      current="notingen"
-      title={if(@note, do: "Not", else: @page_title)}
+      current={home_nav_current(@view, @note)}
+      title={if(@note, do: @note.title || "Not", else: @page_title)}
       show_fab={is_nil(@note)}
       fab_event="new"
       fab_label="Yeni not"
@@ -541,8 +923,8 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-chip-btn"
             phx-click="open_share_sheet"
           >
-            <.icon name="hero-share" class="size-4" />
-            <span>Paylaş</span>
+            <.icon name="hero-paper-airplane" class="size-4" />
+            <span>Gönder</span>
           </button>
           <div class="relative">
             <button
@@ -631,10 +1013,21 @@ defmodule EAnyPanelWeb.HomeLive do
                 id="editor-status"
                 data-editor-status
                 data-state={@editor_status}
-                class="ntg-save-dot"
-                title={@editor_status}
+                class="ntg-status-bar"
                 aria-live="polite"
               >
+                <span class="ntg-save-dot" data-state={@editor_status}></span>
+                <span class="ntg-status-text">
+                  <%= case @editor_status do %>
+                    <% "saving" -> %>
+                      {gettext("Saving…")}
+                    <% "saved" -> %>
+                      {gettext("Saved")}
+                    <% "error" -> %>
+                      {gettext("Save failed")}
+                    <% _ -> %>
+                  <% end %>
+                </span>
               </span>
             </div>
           </.form>
@@ -643,7 +1036,37 @@ defmodule EAnyPanelWeb.HomeLive do
             <span id="note-visibility">{@note.visibility || "private"}</span>
           </section>
 
+          <EAnyPanelWeb.DomainNote.summary :if={@domain} domain={@domain} />
+
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
+            <div
+              id="note-editor-modes"
+              data-editor-modes
+              class="note-editor-modes"
+              role="tablist"
+              aria-label="Editör görünümü"
+            >
+              <button
+                id="editor-mode-visual"
+                type="button"
+                role="tab"
+                data-mode="visual"
+                class="mode-btn is-active"
+                aria-selected="true"
+              >
+                Yazı
+              </button>
+              <button
+                id="editor-mode-source"
+                type="button"
+                role="tab"
+                data-mode="source"
+                class="mode-btn"
+                aria-selected="false"
+              >
+                Kaynak
+              </button>
+            </div>
             <div
               id="note-editor-toolbar"
               data-editor-toolbar
@@ -683,8 +1106,27 @@ defmodule EAnyPanelWeb.HomeLive do
               class="note-editor-host"
             >
             </div>
+            <textarea
+              id={"note-editor-source-#{@note.id}"}
+              data-editor-source
+              class="note-editor-source"
+              hidden
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label="Markdown kaynağı"
+              placeholder="# Başlık\n\nMarkdown yazın…"
+            ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
+
+          <EAnyPanelWeb.DomainNote.card
+            :if={@domain}
+            domain={@domain}
+            hosts={@domain_hosts}
+            passwords={@domain_passwords}
+            accounts={@domain_accounts}
+          />
 
           <div
             :if={@link_cards != []}
@@ -739,18 +1181,59 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-sheet"
             id="share-sheet-panel"
             role="dialog"
-            aria-label="Paylaş"
+            aria-label="Gönder"
             phx-click-away="close_share_sheet"
           >
             <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
-            <p class="text-sm font-semibold">Paylaşım</p>
+            <p class="text-sm font-semibold">Gönder</p>
             <p class="mt-1 text-xs opacity-60">
-              Varsayılan özel. Şifre içeren notlar paylaşılamaz.
+              Mesaj, onaylı şifre veya yayın. Şifre not metninde gitmez.
             </p>
-            <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
-              Bu notta şifre bloğu var — paylaşım kapalı.
+            <div id="note-send-actions" class="mt-4 grid gap-3">
+              <div id="send-note-message" class="grid gap-2 rounded-2xl border border-base-300 p-3">
+                <p class="text-sm font-medium">Mesaja gönder</p>
+                <form id="peer-search-form" phx-change="peer_search" class="min-w-0">
+                  <input
+                    id="peer-search-input"
+                    type="search"
+                    name="q"
+                    value={@peer_query}
+                    phx-debounce="200"
+                    class="input input-bordered min-h-11 w-full"
+                    placeholder="Alıcı e-posta ara"
+                    aria-label="Alıcı ara"
+                  />
+                </form>
+                <div :if={@send_peers == []} id="send-peers-empty" class="text-xs opacity-60">
+                  Alıcı yok. Önce birine yazmış olmanız veya e-posta aramanız gerekir.
+                </div>
+                <div id="send-peers" class="grid max-h-40 gap-1 overflow-y-auto">
+                  <button
+                    :for={peer <- @send_peers}
+                    id={"send-peer-#{peer.id}"}
+                    type="button"
+                    class="btn btn-primary btn-sm min-h-11 justify-start"
+                    phx-click="send_note_message"
+                    phx-value-peer_id={peer.id}
+                  >
+                    {peer.email}
+                  </button>
+                </div>
+              </div>
+              <button
+                id="send-password-approval"
+                type="button"
+                class="btn btn-outline btn-block min-h-11 justify-start"
+                phx-click="send_password_approval"
+              >
+                Şifre gönder
+              </button>
             </div>
-            <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-4">
+            <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
+              Şifre bloğu var — yayın kapalı; şifre yalnızca onayla gider.
+            </div>
+            <p class="mt-4 text-xs font-semibold uppercase tracking-wide opacity-50">Yayınla</p>
+            <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-2">
               <button
                 type="button"
                 id="share-private"
@@ -775,7 +1258,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-click="ask_share"
                 phx-value-visibility="public"
               >
-                Herkese açık
+                Yayınla
               </button>
             </div>
             <p
@@ -826,44 +1309,42 @@ defmodule EAnyPanelWeb.HomeLive do
           </div>
         </div>
       <% else %>
-        <section id="notes-home" class="grid min-w-0 gap-4 overflow-x-hidden">
-          <div
-            :if={@wizard_banner}
-            id="wizard-banner"
-            class="ntg-banner"
+        <section
+          id="notes-home"
+          class="grid min-w-0 gap-3 overflow-x-hidden"
+          phx-hook="PasteCapture"
+        >
+          <.link
+            :if={@inbox.badge > 0}
+            id="inbox-strip"
+            navigate={~p"/admin/notingen/gelen"}
+            class="ntg-chip-btn w-full justify-between"
           >
-            <p class="text-sm font-semibold text-primary">Yenilikleri dene</p>
-            <p class="mt-1 text-sm opacity-80">
-              {@wizard_banner.title} · {@wizard_banner.remaining}/{@wizard_banner.total} kaldı
-            </p>
-            <a
-              id="wizard-banner-start"
-              href={@wizard_banner.href}
-              class="btn btn-primary btn-sm mt-3 min-h-11"
-            >
-              Başla
-            </a>
-          </div>
+            <span>
+              Gelen · {@inbox.unread_messages} mesaj · {@inbox.pending_approvals} onay
+            </span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
 
-          <div id="apk-download-card" class="ntg-list-card">
-            <p class="text-sm font-semibold text-primary">Android uygulaması</p>
-            <p class="mt-1 text-sm opacity-80">
-              Telefona kurmak için APK’yı panel üzerinden indirin (giriş gerekir).
-            </p>
-            <.link
-              id="apk-download-card-btn"
-              navigate={~p"/admin/notingen/indir"}
-              class="btn btn-outline mt-3 min-h-11 w-full sm:w-auto"
-            >
-              Android uygulamasını indir
-            </.link>
+          <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
+            <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
+              <input
+                type="search"
+                name="q"
+                value={@query}
+                phx-debounce="250"
+                class="ntg-search-input"
+                placeholder="Notlarda ara · URL yapıştır"
+                aria-label="Notlarda ara"
+              />
+            </form>
           </div>
 
           <div
             id="notes-views"
             class="ntg-view-tabs"
             role="tablist"
-            aria-label="Görünümler"
+            aria-label={gettext("Note views")}
           >
             <button
               :for={{key, meta} <- Content.views()}
@@ -877,9 +1358,20 @@ defmodule EAnyPanelWeb.HomeLive do
             >
               {meta.label}
             </button>
+            <.link
+              id="view-calendar"
+              navigate={~p"/admin/notingen/takvim"}
+              class="ntg-view-tab"
+            >
+              {gettext("Calendar")}
+            </.link>
           </div>
 
-          <div id="notes-templates" class="flex min-w-0 gap-2 overflow-x-auto pb-1">
+          <div
+            :if={@view == "all"}
+            id="notes-templates"
+            class="flex min-w-0 gap-2 overflow-x-auto pb-1"
+          >
             <button
               :for={tpl <- @templates}
               id={"tpl-" <> tpl.slug}
@@ -892,20 +1384,20 @@ defmodule EAnyPanelWeb.HomeLive do
             </button>
           </div>
 
-          <.form for={to_form(%{"q" => @query})} id="note-search" phx-change="search" class="min-w-0">
-            <input
-              name="q"
-              value={@query}
-              phx-debounce="250"
-              class="ntg-search"
-              placeholder="Notlarda ara"
-              aria-label="Notlarda ara"
-            />
-          </.form>
+          <EAnyPanelWeb.DomainNote.index
+            :if={@view == "domains"}
+            domains={@domains}
+            filter={@domain_filter}
+            query={@query}
+            import_open?={@domain_import?}
+            preview={@domain_preview}
+            accounts={@domain_accounts}
+            passwords={@domain_passwords}
+          />
 
-          <section :if={@view != "all"} id="view-blocks" class="min-w-0">
+          <section :if={@view not in ["all", "domains"]} id="view-blocks" class="min-w-0">
             <form
-              :if={@view in ["todos", "due"]}
+              :if={@view == "reminders"}
               id="add-due-todo"
               phx-submit="add_due_todo"
               class="mb-3 flex gap-2"
@@ -913,28 +1405,8 @@ defmodule EAnyPanelWeb.HomeLive do
               <input
                 name="text"
                 class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Yeni yapılacak (bugün vadeli)"
+                placeholder="Yeni anımsatıcı (bugün)"
                 required
-              />
-              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
-            </form>
-            <form
-              :if={@view == "shopping"}
-              id="add-shopping-item"
-              phx-submit="add_shopping_item"
-              class="mb-3 flex min-w-0 flex-wrap gap-2"
-            >
-              <input
-                name="text"
-                class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Ürün"
-                required
-              />
-              <input
-                name="quantity"
-                class="input input-bordered min-h-11 w-20"
-                placeholder="Adet"
-                value="1"
               />
               <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
             </form>
@@ -961,37 +1433,18 @@ defmodule EAnyPanelWeb.HomeLive do
                 <button type="submit" class="btn btn-primary min-h-11">Kaydet</button>
               </div>
             </form>
-            <form
-              :if={@view == "prices"}
-              id="add-price"
-              phx-submit="add_price"
-              class="mb-3 grid gap-2"
+            <div
+              :if={@view == "passwords"}
+              id="passwords-view-hint"
+              class="mb-3 rounded-xl border border-base-300 bg-base-100 p-4"
             >
-              <input
-                name="url"
-                class="input input-bordered min-h-11"
-                placeholder="Ürün URL"
-                value={@draft_url}
-                required
-              />
-              <div class="flex min-w-0 flex-wrap gap-2">
-                <input
-                  name="title"
-                  class="input input-bordered min-h-11 min-w-0 flex-1"
-                  placeholder="Başlık"
-                  value={@draft_title}
-                />
-                <input
-                  name="target_price"
-                  class="input input-bordered min-h-11 w-24"
-                  placeholder="Hedef"
-                />
-                <input name="currency" class="input input-bordered min-h-11 w-16" value="TRY" />
-                <button id="watch-product" type="submit" class="btn btn-primary min-h-11">
-                  Takip et
-                </button>
-              </div>
-            </form>
+              <p class="text-sm opacity-80">
+                Şifreler de not biçimidir; kasa ekranında ekleyip açarsınız.
+              </p>
+              <a href={~p"/admin/passwords"} class="btn btn-primary btn-sm mt-3" id="open-vault">
+                Kasayı aç
+              </a>
+            </div>
 
             <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
               Bu görünümde öğe yok.
@@ -1075,7 +1528,7 @@ defmodule EAnyPanelWeb.HomeLive do
                     <p class="text-xs opacity-60">
                       {(block.page && block.page.title) || "Sayfa"}
                       <%= if block.due_at do %>
-                        · {Calendar.strftime(block.due_at, "%d.%m %H:%M")}
+                        · {LocalTime.format_day_time(block.due_at)}
                       <% end %>
                     </p>
                     <p :if={block.type == "price_watch"} class="text-xs">
@@ -1175,18 +1628,26 @@ defmodule EAnyPanelWeb.HomeLive do
             </.form>
           </div>
 
-          <div :if={@view == "all"} id="simple-notes" class="ntg-masonry">
-            <p
+          <div
+            :if={@view == "all"}
+            id="simple-notes"
+            class={[@notes != [] && "ntg-masonry"]}
+          >
+            <div
               :if={@notes == []}
               id="simple-notes-empty"
-              class="col-span-2 py-10 text-center text-sm opacity-60"
+              class="flex flex-col items-center gap-2 py-10 text-center text-sm opacity-80"
             >
-              Henüz not yok. + ile yazmaya başlayın.
-            </p>
+              <.chip id="notes-empty-slogan" name="empty-note" />
+              <p class="opacity-70">{gettext("No notes yet. Tap + to start writing.")}</p>
+            </div>
             <article
               :for={note <- @notes}
               id={"simple-note-#{note.id}"}
               class="ntg-pin-card group"
+              phx-hook="LongPress"
+              data-id={note.id}
+              data-long-press-event="open_note_actions"
             >
               <button
                 type="button"
@@ -1212,43 +1673,67 @@ defmodule EAnyPanelWeb.HomeLive do
                   id={"list-menu-#{note.id}"}
                   type="button"
                   class="ntg-icon-btn bg-base-100/90"
-                  phx-click="toggle_note_menu"
+                  data-no-long-press
+                  phx-click="open_note_actions"
                   phx-value-id={note.id}
                   aria-label="Hızlı işlemler"
                 >
                   <.icon name="hero-ellipsis-horizontal" class="size-4" />
                 </button>
               </div>
-              <div
-                :if={@note_menu_open? and @note_menu_id == to_string(note.id)}
-                id={"list-note-menu-#{note.id}"}
-                class="ntg-menu right-2 top-12"
-                phx-click-away="close_note_menu"
-              >
-                <button
-                  id={"list-pin-#{note.id}"}
-                  type="button"
-                  class="ntg-menu-item"
-                  phx-click="toggle_pin"
-                  phx-value-id={note.id}
-                >
-                  {if note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
-                </button>
-                <button
-                  id={"list-delete-#{note.id}"}
-                  type="button"
-                  class="ntg-menu-item text-error"
-                  phx-click="delete_note"
-                  phx-value-id={note.id}
-                  data-confirm="Bu not silinsin mi?"
-                >
-                  Sil
-                </button>
-              </div>
             </article>
           </div>
         </section>
       <% end %>
+
+      <div
+        :if={@action_note}
+        id="note-actions"
+        class="ntg-sheet-backdrop"
+        phx-click="close_note_actions"
+      >
+        <div
+          class="ntg-sheet ntg-sheet-rise"
+          id="note-actions-panel"
+          phx-click-away="close_note_actions"
+        >
+          <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+          <p class="mb-3 line-clamp-2 text-sm font-semibold">{@action_note.title}</p>
+          <div class="grid gap-1">
+            <button
+              id={"sheet-open-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item"
+              phx-click="open"
+              phx-value-id={@action_note.id}
+            >
+              <.icon name="hero-document-text" class="size-4 opacity-70" />
+              {gettext("Open")}
+            </button>
+            <button
+              id={"sheet-pin-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item"
+              phx-click="toggle_pin"
+              phx-value-id={@action_note.id}
+            >
+              <.icon name="hero-bookmark" class="size-4 opacity-70" />
+              {if @action_note.pinned, do: gettext("Unpin"), else: gettext("Pin")}
+            </button>
+            <button
+              id={"sheet-delete-#{@action_note.id}"}
+              type="button"
+              class="ntg-menu-item text-error"
+              phx-click="delete_note"
+              phx-value-id={@action_note.id}
+              data-confirm="Bu not silinsin mi?"
+            >
+              <.icon name="hero-trash" class="size-4 opacity-70" />
+              {gettext("Delete")}
+            </button>
+          </div>
+        </div>
+      </div>
     </EAnyPanelWeb.MobileShell.shell>
     """
   end

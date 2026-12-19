@@ -21,7 +21,7 @@ defmodule EAnyPanel.Hub do
       text_match =
         term == "" or
           Enum.any?(
-            [e.title, e.body, e.category, e.tags],
+            [e.title, e.body, e.category, e.tags, e.ticket_no, e.transport_no, e.sap_module],
             &String.contains?(String.downcase(&1 || ""), term)
           )
 
@@ -48,7 +48,11 @@ defmodule EAnyPanel.Hub do
     get!(user_id, id) |> HubEntry.changeset(attrs) |> Repo.update()
   end
 
-  def delete(user_id, id), do: get!(user_id, id) |> Repo.delete()
+  def delete(user_id, id) do
+    entry = get!(user_id, id)
+    _ = EAnyPanel.Domains.delete_for_note(user_id, entry.id)
+    Repo.delete(entry)
+  end
 
   def get_for_reader(actor, id) do
     case Integer.parse(to_string(id)) do
@@ -96,5 +100,180 @@ defmodule EAnyPanel.Hub do
       }
     end)
     |> Enum.sort_by(& &1.name)
+  end
+
+  @doc "Activities for a calendar day (Europe/Istanbul date recommended)."
+  def activities_on(user_id, %Date{} = day) do
+    Repo.all(
+      from e in HubEntry,
+        where: e.user_id == ^user_id and e.kind == "activity" and e.work_date == ^day,
+        order_by: [desc: e.updated_at, desc: e.id]
+    )
+  end
+
+  @doc "Open or waiting tickets (activities), newest first."
+  def open_tickets(user_id) do
+    Repo.all(
+      from e in HubEntry,
+        where:
+          e.user_id == ^user_id and e.kind == "activity" and e.status in ^["open", "waiting"],
+        order_by: [desc: e.pinned, desc: e.work_date, desc: e.updated_at, desc: e.id]
+    )
+  end
+
+  @doc "Distinct customer names from activities plus known bridge customers."
+  def customer_names(user_id) do
+    known =
+      EAnyPanel.Hub.NotingenBridge.customers()
+      |> Enum.map(& &1.name)
+
+    from_db =
+      Repo.all(
+        from e in HubEntry,
+          where: e.user_id == ^user_id and e.kind == "activity" and not is_nil(e.category),
+          distinct: true,
+          select: e.category,
+          order_by: [asc: e.category]
+      )
+
+    (known ++ from_db)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq_by(&String.downcase/1)
+    |> Enum.sort_by(&String.downcase/1)
+  end
+
+  # SAP consultant workday: 8 saat = 1 gün.
+  @workday_hours 8
+  @workday_minutes @workday_hours * 60
+
+  @doc "Workday length in minutes (8 saat = 1 gün)."
+  def workday_minutes, do: @workday_minutes
+
+  @doc """
+  Parse a one-line SAP activity draft.
+
+  Examples:
+  - \"2 saat, Köksan, QAS, talep 4512 FI\"
+  - \"1 gün, Gratis, talep 88\" (1 gün = 8 saat)
+  Returns a string-keyed attrs map suitable for Hub.save/3.
+  """
+  def parse_quick_activity(line, %Date{} = default_day) when is_binary(line) do
+    text = String.trim(line)
+
+    minutes =
+      cond do
+        match = Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:gün|gun|day|days)/iu, text) ->
+          days_to_minutes(Enum.at(match, 1))
+
+        true ->
+          hours =
+            case Regex.run(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, text) do
+              [_, h] -> hours_to_minutes(h)
+              _ -> 0
+            end
+
+          mins =
+            case Regex.run(~r/(\d+)\s*(?:dk|dakika|min)/iu, text) do
+              [_, m] -> String.to_integer(m)
+              _ -> 0
+            end
+
+          hours + mins
+      end
+
+    ticket_no =
+      cond do
+        match = Regex.run(~r/(?:talep|ticket|req)\s*[#:.]?\s*([A-Za-z0-9_-]+)/iu, text) ->
+          Enum.at(match, 1)
+
+        match = Regex.run(~r/#([A-Za-z0-9_-]+)/, text) ->
+          Enum.at(match, 1)
+
+        true ->
+          nil
+      end
+
+    # Prefer explicit transport|cts. Bare "tr" needs a separator so TRM ≠ transport.
+    transport_no =
+      cond do
+        match = Regex.run(~r/(?:transport|cts)\s*[#:.]?\s*([A-Za-z0-9_-]+)/iu, text) ->
+          Enum.at(match, 1)
+
+        match = Regex.run(~r/\btr(?:\s*[#:.]+\s*|\s+)([A-Za-z0-9_-]+)\b/iu, text) ->
+          Enum.at(match, 1)
+
+        true ->
+          nil
+      end
+
+    sap_module =
+      case Regex.run(
+             ~r/\b(FI|CO|MM|SD|PP|QM|PM|HR|TRM|BASIS|RE-FX|IFRS\s*16|ABAP)\b/iu,
+             text
+           ) do
+        [_, mod] -> String.upcase(String.replace(mod, ~r/\s+/, " "))
+        _ -> nil
+      end
+
+    customers = customer_names_seed()
+
+    category =
+      Enum.find(customers, fn name ->
+        String.contains?(String.downcase(text), String.downcase(name))
+      end)
+
+    title =
+      text
+      |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:gün|gun|day|days)/iu, "")
+      |> String.replace(~r/(\d+(?:[.,]\d+)?)\s*(?:saat|sa\.?|h|hour|hours)/iu, "")
+      |> String.replace(~r/(\d+)\s*(?:dk|dakika|min)/iu, "")
+      |> String.replace(~r/(?:talep|ticket|req)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
+      |> String.replace(~r/(?:transport|cts)\s*[#:.]?\s*[A-Za-z0-9_-]+/iu, "")
+      |> String.replace(~r/\btr(?:\s*[#:.]+\s*|\s+)[A-Za-z0-9_-]+\b/iu, "")
+      |> String.trim(" ,;-")
+      |> case do
+        "" -> if ticket_no, do: "Talep #{ticket_no}", else: "Aktivite"
+        other -> other
+      end
+
+    %{
+      "kind" => "activity",
+      "title" => String.slice(title, 0, 250),
+      "category" => category || "Genel",
+      "work_date" => Date.to_iso8601(default_day),
+      "minutes" => minutes,
+      "status" => "open",
+      "ticket_no" => ticket_no,
+      "transport_no" => transport_no,
+      "sap_module" => sap_module,
+      "billable" => true,
+      "body" => text
+    }
+  end
+
+  defp customer_names_seed do
+    EAnyPanel.Hub.NotingenBridge.customers()
+    |> Enum.map(& &1.name)
+  end
+
+  defp hours_to_minutes(value) when is_binary(value) do
+    value
+    |> String.replace(",", ".")
+    |> Float.parse()
+    |> case do
+      {n, _} -> round(n * 60)
+      :error -> 0
+    end
+  end
+
+  defp days_to_minutes(value) when is_binary(value) do
+    value
+    |> String.replace(",", ".")
+    |> Float.parse()
+    |> case do
+      {n, _} -> round(n * @workday_minutes)
+      :error -> 0
+    end
   end
 end

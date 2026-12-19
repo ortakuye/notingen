@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "NOTINGEN": {
+      "url": "https://notingen.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:NOTINGEN_MCP_TOKEN}"
+      }
+    }
+  }
+}

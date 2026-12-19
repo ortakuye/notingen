@@ -93,9 +93,16 @@ defmodule EAnyPanelWeb.FeedLive do
           </button>
         </div>
 
-        <p :if={@posts == []} id="feed-empty" class="py-10 text-center text-sm opacity-60">
-          Henüz paylaşım yok. Bir notu herkese açık yapınca burada görünür.
-        </p>
+        <div
+          :if={@posts == []}
+          id="feed-empty"
+          class="flex flex-col items-center gap-2 py-10 text-center text-sm opacity-80"
+        >
+          <.chip id="feed-empty-slogan" name="merry" />
+          <p class="opacity-70">
+            {gettext("No shares yet. Make a note public to see it here.")}
+          </p>
+        </div>
 
         <article
           :for={post <- @posts}

@@ -7,7 +7,7 @@ defmodule EAnyPanelWeb.ApiTokensLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "API belirteçleri")
+     |> assign(:page_title, "API anahtarları")
      |> assign(
        :form,
        to_form(Token.changeset(%Token{}, %{"scopes_text" => "vault,cards"}), as: :token)
@@ -57,9 +57,9 @@ defmodule EAnyPanelWeb.ApiTokensLive do
 
   def render(assigns) do
     ~H"""
-    <.toolkit flash={@flash} scope={@current_scope} current="api-tokens" title="API belirteçleri">
+    <.toolkit flash={@flash} scope={@current_scope} current="api-tokens" title="API anahtarları">
       <p class="mb-4 text-sm opacity-70">
-        Belirteç ajan kimliğidir; yalnızca özeti saklanır. <code>Authorization: Bearer eany_…</code>
+        Anahtar ajan kimliğidir; yalnızca özeti saklanır. <code>Authorization: Bearer eany_…</code>
         · AI kasa için kapsamda <code>vault</code>
         olmalı ( <code>vault_request</code>
         ). Boş kapsam = tüm araçlar (önerilmez).
@@ -69,7 +69,7 @@ defmodule EAnyPanelWeb.ApiTokensLive do
         id="fresh-token"
         class="mb-4 rounded-xl border border-warning bg-base-100 p-4"
       >
-        <p class="font-medium">Bu belirteç bir daha gösterilmez.</p>
+        <p class="font-medium">Bu anahtar bir daha gösterilmez.</p>
         <input
           id="fresh-api-token"
           class="input input-bordered mt-2 w-full font-mono text-xs"

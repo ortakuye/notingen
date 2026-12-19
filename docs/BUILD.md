@@ -37,6 +37,25 @@ CI: `.github/workflows/android-apk.yml` (workflow_dispatch). Needs repo secrets 
 
 Release: tag `notingen-android-vX.Y.Z`, attach `app-release-signed.apk`.
 
+## Windows desktop (Tauri)
+
+Project root: `native/notingen-desktop`
+
+```bash
+cd native/notingen-desktop
+npm ci
+npm run tauri build -- --bundles nsis
+```
+
+CI: `.github/workflows/windows-tauri.yml` (workflow_dispatch or tag `notingen-windows-v*`).
+Artifact: `NOTINGEN_*_x64-setup.exe` under `native/target/release/bundle/nsis/`.
+
+Publish to panel:
+
+1. Copy installer to `$NOTINGEN_FILES_DIR/releases/windows/` (host: `/mnt/data/volumes/notingen/releases/windows/`).
+2. Update `priv/desktop_releases/windows/latest.json` (version, filename, sha256, bytes).
+3. Redeploy / restart. Download UI: `/admin/notingen/indir` → `/admin/notingen/windows`.
+
 ## Deneme sihirbazı
 
 Every PR that changes user-visible behaviour **must** append steps under `priv/test_wizards/` (see README there).

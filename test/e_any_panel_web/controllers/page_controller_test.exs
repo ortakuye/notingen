@@ -1,13 +1,45 @@
 defmodule EAnyPanelWeb.PageControllerTest do
   use EAnyPanelWeb.ConnCase
 
-  test "GET / renders the panel entry page", %{conn: conn} do
+  test "GET / renders the NOTINGEN landing with slogan and downloads", %{conn: conn} do
     conn = get(conn, ~p"/")
-    assert html_response(conn, 200) =~ "e-any.online"
-    assert html_response(conn, 200) =~ "Panele Giriş Yap"
+    html = html_response(conn, 200)
+
+    assert html =~ "NOTINGEN matters"
+    assert html =~ ~s(id="home-enter-panel")
+    assert html =~ "Enter panel"
+    assert html =~ "under your control"
+    refute html =~ "Elon Musk"
+    refute html =~ "Elin Musk"
+    refute html =~ "What the lines mean"
+    refute html =~ "landing-signal-merry"
+    assert html =~ ~s(id="landing-locale")
+    refute html =~ "Şifresiz"
+    assert html =~ "github.com/ortakuye"
+    refute html =~ ~s(id="home-download-windows")
+    assert html =~ ~s(id="home-download-android")
+    assert html =~ "Download Android"
+    assert html =~ ~s(name="description")
+    assert html =~ "NOTINGEN matters. Personal and professional"
+    assert html =~ ~s(lang="en")
   end
 
-  test "GET / with logged-in user redirects to /admin", %{conn: conn} do
+  test "GET /locale/tr switches session language", %{conn: conn} do
+    conn = get(conn, ~p"/locale/tr?to=/")
+    assert redirected_to(conn) == "/"
+    assert get_session(conn, :locale) == "tr"
+
+    conn = get(recycle(conn), ~p"/")
+    html = html_response(conn, 200)
+    assert html =~ "Panele gir"
+    assert html =~ "Android indir"
+    assert html =~ "Elin Musk"
+    refute html =~ "What the lines mean"
+    refute html =~ "Bu satırlar ne demek"
+    assert html =~ ~s(lang="tr")
+  end
+
+  test "GET / with logged-in user redirects to NOTINGEN hub", %{conn: conn} do
     user =
       EAnyPanel.Accounts.create_user!(%{
         email: "landing@e-any.online",
@@ -16,6 +48,6 @@ defmodule EAnyPanelWeb.PageControllerTest do
 
     conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
     conn = get(conn, "/")
-    assert redirected_to(conn) == "/admin"
+    assert redirected_to(conn) == "/admin/notingen"
   end
 end

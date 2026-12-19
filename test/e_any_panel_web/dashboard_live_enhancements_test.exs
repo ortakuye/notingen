@@ -18,56 +18,27 @@ defmodule EAnyPanelWeb.DashboardLiveEnhancementsTest do
     {conn, user}
   end
 
-  test "admin sees notes/tools tabs, search box, and vault lock banner",
+  test "admin ops home links Bitwarden and passwords, not legacy notes/tools tabs",
        %{conn: conn} do
     {conn, _user} = create_admin(conn)
 
     {:ok, view, html} = live(conn, "/admin/dashboard")
 
-    # Yeni sekmeler + arama
-    assert html =~ ~s(href="/admin/dashboard?tab=notes")
-    assert html =~ ~s(href="/admin/dashboard?tab=tools")
-    assert html =~ "placeholder=\"Ara"
-    assert html =~ "bitwarden-vault-link"
-    assert html =~ "vault.e-any.online"
-    # Kişisel grup başlığı
-    assert html =~ "Kişisel"
-
-    # Secrets sekmesine geç
-    render_patch(view, "/admin/dashboard?tab=secrets")
-    assert render(view) =~ "Yeni Secret"
-
-    # UI üzerinden kritik bir secret ekleyelim (cast + şifreleme gerçek akıştan)
-    view
-    |> element("button", "+ Yeni Secret")
-    |> render_click()
-
-    view
-    |> form("form[phx-submit=\"save_secret\"]")
-    |> render_submit(%{
-      secret: %{title: "Deneme Secret", password: "gizli-pass", is_critical: true}
-    })
-
-    # Secrets sekmesinde vault kilit banner'ı görünür, şifre sızmıyor
-    assert render(view) =~ "Vault kilitli"
-    refute render(view) =~ "gizli-pass"
+    assert has_element?(view, "#ops-go-passwords")
+    assert has_element?(view, "#bitwarden-vault-link")
+    assert html =~ "vault.notingen.com"
+    refute html =~ ~s(href="/admin/dashboard?tab=notes")
+    refute html =~ ~s(href="/admin/dashboard?tab=tools")
+    refute html =~ ~s(href="/admin/dashboard?tab=secrets")
+    refute html =~ "Yeni Secret"
+    refute has_element?(view, "#side-documents")
   end
 
-  test "admin can save a note through the live view", %{conn: conn} do
+  test "removed secrets tab navigates to passwords page", %{conn: conn} do
     {conn, _user} = create_admin(conn)
-    {:ok, view, _html} = live(conn, "/admin/dashboard?tab=notes")
 
-    view
-    |> element("button", "+ Yeni Not")
-    |> render_click()
-
-    view
-    |> form("form[phx-submit=\"save_note\"]")
-    |> render_submit(%{
-      note: %{title: "Test notu", body: "İçerik", is_critical: false}
-    })
-
-    assert render(view) =~ "Test notu"
+    assert {:error, {:live_redirect, %{to: "/admin/passwords"}}} =
+             live(conn, "/admin/dashboard?tab=secrets")
   end
 
   defp log_in_user(conn, user) do

@@ -6,7 +6,7 @@
 | --- | --- |
 | Android applicationId / package | **`online.eany.notingen`** |
 | App name | NOTINGEN |
-| First shell | Capacitor (WebView → `https://panel.e-any.online`) |
+| First shell | Capacitor (WebView → `https://notingen.com`) |
 | Signing alias | `notingen` |
 
 Do **not** change `online.eany.notingen` after Play Console registration.
@@ -32,15 +32,23 @@ Do **not** change `online.eany.notingen` after Play Console registration.
 
 ## Install on phone (preferred)
 
-1. Login at https://panel.e-any.online
-2. Open **Android uygulamasını indir** (`/admin/notingen/indir`) or the home card.
+1. Login at https://notingen.com
+2. Open **Uygulama indir** (`/admin/notingen/indir`) or the home **İndir** link.
 3. Download APK from `/admin/notingen/apk` (authenticated; not public).
 4. Chrome → allow unknown apps → open the file → install.
 5. Open NOTINGEN → login → **Deneme sihirbazı**.
 
 APK binary path on server: `$NOTINGEN_FILES_DIR/releases/android/` (see `priv/mobile_releases/android/README.md`).
 
+Windows Tauri installer: same page, `/admin/notingen/windows`, volume `$NOTINGEN_FILES_DIR/releases/windows/` (see `priv/desktop_releases/windows/README.md` and `docs/BUILD.md`).
+
 GitHub Release remains a backup mirror only.
+
+## iPhone / iOS
+
+- **Today:** Safari → Share → Add to Home Screen (PWA). Same panel URL; no App Store binary yet.
+- **Native IPA:** Capacitor iOS shell is possible (same WebView model as Android) but needs a Mac + Xcode + Apple Developer Program. Sideload is not like APK; TestFlight or App Store distribution is the usual path.
+- Windows desktop download is paused on the public site until the installer is fixed; Android APK remains.
 
 ## Next native capabilities (ordered)
 
@@ -49,5 +57,6 @@ GitHub Release remains a backup mirror only.
 3. Biometric unlock for device vault
 4. Share sheet → bookmark / note capture
 5. SQLite offline queue (Improve DeviceVault)
+6. Capacitor iOS (when Apple Developer + Mac build host are available)
 
 See `docs/ARCHITECTURE.md` and `docs/adr/`.

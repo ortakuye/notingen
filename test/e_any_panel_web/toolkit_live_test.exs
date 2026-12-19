@@ -2,35 +2,36 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
   use EAnyPanelWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
-  alias EAnyPanel.{Accounts, ApiTokens, Documents, Panel, Prices}
+  alias EAnyPanel.{Accounts, ApiTokens, Documents, Panel}
 
   test "sidebar and hub expose NOTINGEN sections", %{conn: conn} do
     conn = log_in(conn)
     {:ok, dashboard, _} = live(conn, "/admin/dashboard")
-    assert has_element?(dashboard, "#side-documents")
-    assert has_element?(dashboard, "#side-reminders")
-    assert has_element?(dashboard, "#side-prices")
+    assert has_element?(dashboard, "#ops-go-notingen")
+    assert has_element?(dashboard, "#ops-go-passwords")
+    assert has_element?(dashboard, "#desktop-nav-admin")
+    refute has_element?(dashboard, "#side-documents")
+    refute has_element?(dashboard, "#side-reminders")
 
     {:ok, hub, _} = live(log_in(build_conn()), "/admin/notingen")
     assert has_element?(hub, "#mobile-tabbar")
-    assert has_element?(hub, "#tab-feed")
-    assert has_element?(hub, "#tab-messages")
     assert has_element?(hub, "#tab-notingen")
-    assert has_element?(hub, "#tab-approvals")
+    assert has_element?(hub, "#tab-inbox")
+    refute has_element?(hub, "#tab-reminders")
+    refute has_element?(hub, "#tab-calendar")
+    refute has_element?(hub, "#tab-links")
     assert has_element?(hub, "#desktop-nav")
     assert has_element?(hub, "#desktop-nav-notingen")
-    assert has_element?(hub, "#desktop-nav-approvals")
-    assert has_element?(hub, "#desktop-nav-messages")
-    assert has_element?(hub, "#more-shopping")
-    assert has_element?(hub, "#more-prices")
-    assert has_element?(hub, "#more-match")
-    refute has_element?(hub, "#more-alan")
+    assert has_element?(hub, "#desktop-nav-inbox")
+    assert has_element?(hub, "#desktop-nav-passwords")
+    assert has_element?(hub, "#more-passwords")
+    assert has_element?(hub, "#more-messages")
+    refute has_element?(hub, "#more-shopping")
+    refute has_element?(hub, "#more-feed")
     assert has_element?(hub, "#mobile-fab")
 
-    {:ok, prices, html} = live(log_in(build_conn()), "/admin/notingen?view=prices")
-    assert has_element?(prices, "#add-price")
-    assert has_element?(prices, "#watch-product")
-    assert html =~ "Fiyatlar" or has_element?(prices, "#view-blocks")
+    {:ok, reminders, _} = live(log_in(build_conn()), "/admin/notingen?view=reminders")
+    assert has_element?(reminders, "#add-due-todo")
   end
 
   test "markdown document migrates into NOTINGEN and still downloads", %{conn: conn} do
@@ -52,7 +53,7 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert redirected_to(get(conn, "/admin/documents")) == "/admin/notingen"
   end
 
-  test "links and shopping live inside NOTINGEN views", %{conn: conn} do
+  test "links live inside NOTINGEN views", %{conn: conn} do
     conn = log_in(conn)
     {:ok, links, _} = live(conn, "/admin/notingen?view=links")
 
@@ -61,19 +62,11 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     |> render_submit()
 
     assert has_element?(links, "#view-blocks", "Panel bağlantısı")
-
-    {:ok, shop, _} = live(log_in(build_conn()), "/admin/notingen?view=shopping")
-
-    shop
-    |> form("#add-shopping-item", %{text: "Süt", quantity: "2"})
-    |> render_submit()
-
-    assert has_element?(shop, "#view-blocks", "Süt")
   end
 
-  test "todos with due date show in Yapılacaklar / Bugün", %{conn: conn} do
+  test "reminders with due date show in Anımsatıcılar", %{conn: conn} do
     conn = log_in(conn)
-    {:ok, view, _} = live(conn, "/admin/notingen?view=todos")
+    {:ok, view, _} = live(conn, "/admin/notingen?view=reminders")
 
     view
     |> form("#add-due-todo", %{text: "Toplantı"})
@@ -82,42 +75,12 @@ defmodule EAnyPanelWeb.ToolkitLiveTest do
     assert has_element?(view, "#view-blocks", "Toplantı")
   end
 
-  test "price tracker accepts a public product url in NOTINGEN", %{conn: conn} do
-    conn = log_in(conn)
-    user_id = conn.assigns.current_user_id
-    {:ok, view, _} = live(conn, "/admin/notingen?view=prices")
-
-    view
-    |> form("#add-price", %{
-      url: "https://shop.example/kablo",
-      title: "Kablo",
-      target_price: "100",
-      currency: "TRY"
-    })
-    |> render_submit()
-
-    assert has_element?(view, "#view-blocks", "Kablo")
-    assert [_] = Prices.list(user_id)
-    assert has_element?(view, "#watch-product")
-  end
-
-  test "a shared product url fills the NOTINGEN price form", %{conn: conn} do
-    {:ok, view, _} =
-      live(
-        log_in(conn),
-        "/admin/notingen?view=prices&url=https://shop.example/urun&title=Paylasilan"
-      )
-
-    assert has_element?(view, "#add-price input[name='url'][value='https://shop.example/urun']")
-    assert has_element?(view, "#add-price input[name='title'][value='Paylasilan']")
-  end
-
   test "password page links to Vaultwarden and hides secret values", %{conn: conn} do
     {:ok, _} =
       Panel.create_secret(%{title: "Veritabanı", username: "app", password: "super-secret-value"})
 
     {:ok, _view, html} = live(log_in(conn), "/admin/passwords")
-    assert html =~ "vault.e-any.online"
+    assert html =~ "vault.notingen.com"
     assert html =~ "password-choice"
     assert html =~ "Veritabanı"
     refute html =~ "super-secret-value"

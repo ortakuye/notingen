@@ -10,6 +10,7 @@ Personal toolkit UI folded into mobile-first NOTINGEN. Source tables kept; Conte
 | Prices | → `?view=prices` (bookmarklet `/admin/prices` redirects) |
 | Documents | → NOTINGEN import + migrate to notes; download route kept |
 | `/admin/notingen/alan` HubLive | removed UI → `/admin/notingen` |
+| `/admin/notingen/domainler` | → `/admin/notingen?view=domains` (domain = note) |
 | Passwords / auth / vault | **untouched** |
 | Api tokens / profile / feed / messages / match / approvals | kept |
 | Hub activity / OneNote import UI (`alan`) | **UI kaldırıldı** — `NotingenBridge` + `mix notingen.onenote_probe` duruyor; aktivite/OneNote UI yeniden istenirse Next |

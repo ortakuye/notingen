@@ -1,7 +1,7 @@
 defmodule EAnyPanelWeb.ApkDownloadLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.MobileReleases
+  alias EAnyPanel.{DesktopReleases, MobileReleases}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -12,16 +12,19 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
        |> put_flash(:error, "Yalnızca yönetici.")
        |> redirect(to: ~p"/admin/dashboard")}
     else
-      meta = MobileReleases.android_latest()
-      ready? = MobileReleases.android_ready?(meta)
+      android = MobileReleases.android_latest()
+      windows = DesktopReleases.windows_latest()
 
       {:ok,
        assign(socket,
          current_scope: %{user: user},
-         page_title: "Android indir",
-         meta: meta,
-         ready?: ready?,
-         size_label: size_label(meta)
+         page_title: "Uygulama indir",
+         android: android,
+         android_ready?: MobileReleases.android_ready?(android),
+         android_size: size_label(android),
+         windows: windows,
+         windows_ready?: DesktopReleases.windows_ready?(windows),
+         windows_size: size_label(windows)
        )}
     end
   end
@@ -32,40 +35,47 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
       flash={@flash}
       scope={@current_scope}
       current="notingen"
-      title="Android indir"
+      title="Uygulama indir"
       show_fab={false}
     >
       <section id="apk-download-page" class="grid gap-4">
-        <div class="rounded-2xl border border-base-300 bg-base-100 p-4">
+        <p
+          id="windows-paused"
+          class="rounded-lg border border-base-300 bg-base-200/40 p-3 text-sm opacity-80"
+        >
+          Windows kurulumu geçici olarak yayından alındı; sonra yeniden eklenecek.
+        </p>
+
+        <div id="android-download-card" class="rounded-2xl border border-base-300 bg-base-100 p-4">
           <p class="text-sm font-semibold text-primary">NOTINGEN Android</p>
-          <h2 class="mt-1 text-xl font-bold">{@meta.title} v{@meta.version}</h2>
-          <p class="mt-2 text-sm opacity-80">{@meta.notes}</p>
+          <h2 class="mt-1 text-xl font-bold">{@android.title} v{@android.version}</h2>
+          <p class="mt-2 text-sm opacity-80">{@android.notes}</p>
 
           <dl class="mt-4 grid gap-2 text-sm">
             <div class="flex justify-between gap-2">
               <dt class="opacity-60">Paket</dt>
-              <dd class="font-mono text-xs">{@meta.package_id}</dd>
+              <dd class="font-mono text-xs">{@android.package_id}</dd>
             </div>
             <div class="flex justify-between gap-2">
               <dt class="opacity-60">Dosya</dt>
-              <dd>{@meta.filename}</dd>
+              <dd>{@android.filename}</dd>
             </div>
             <div class="flex justify-between gap-2">
               <dt class="opacity-60">Boyut</dt>
-              <dd id="apk-size">{@size_label}</dd>
+              <dd id="apk-size">{@android_size}</dd>
             </div>
             <div class="grid gap-1">
               <dt class="opacity-60">SHA-256</dt>
-              <dd id="apk-sha256" class="break-all font-mono text-[11px]">{@meta.sha256}</dd>
+              <dd id="apk-sha256" class="break-all font-mono text-[11px]">{@android.sha256}</dd>
             </div>
           </dl>
 
-          <%= if @ready? do %>
+          <%= if @android_ready? do %>
             <a
               id="apk-download-btn"
               href={~p"/admin/notingen/apk"}
               class="btn btn-primary mt-5 min-h-12 w-full"
-              download={@meta.filename}
+              download={@android.filename}
             >
               Android uygulamasını indir
             </a>
@@ -84,11 +94,14 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
               Chrome → Ayarlar → Uygulamalar → <strong>bilinmeyen uygulamaları yükle</strong> /
               bu kaynak için izin verin.
             </li>
-            <li>İndirilenler’den <code>{@meta.filename}</code> dosyasını açıp kurun.</li>
+            <li>İndirilenler’den <code>{@android.filename}</code> dosyasını açıp kurun.</li>
             <li>NOTINGEN’i açıp panel hesabınızla giriş yapın.</li>
           </ol>
           <p class="mt-3 text-xs opacity-60">
-            İndirme giriş gerektirir; herkese açık değildir. İmzalama anahtarları burada yoktur.
+            İndirmeler giriş gerektirir; herkese açık değildir. İmzalama anahtarları burada yoktur.
+          </p>
+          <p id="ios-note" class="mt-3 text-xs opacity-70">
+            iPhone: native IPA henüz yok. Şimdilik Safari’de notingen.com → Paylaş → Ana Ekrana Ekle.
           </p>
         </div>
 

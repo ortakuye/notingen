@@ -14,6 +14,7 @@ defmodule EAnyPanelWeb.UserAuth do
   import Phoenix.Controller
 
   alias EAnyPanel.Accounts
+  alias EAnyPanel.Tenants
   alias EAnyPanelWeb.Router.Helpers, as: Routes
 
   @doc """
@@ -69,10 +70,15 @@ defmodule EAnyPanelWeb.UserAuth do
         user = Accounts.get_user(user_id)
 
         if user do
+          tenant = resolve_tenant(socket, user)
+
           socket =
             socket
             |> then(fn s -> %{s | assigns: Map.put(s.assigns, :current_user, user)} end)
-            |> then(fn s -> %{s | assigns: Map.put(s.assigns, :current_scope, %{user: user})} end)
+            |> then(fn s -> %{s | assigns: Map.put(s.assigns, :current_tenant, tenant)} end)
+            |> then(fn s ->
+              %{s | assigns: Map.put(s.assigns, :current_scope, %{user: user, tenant: tenant})}
+            end)
 
           {:cont, socket}
         else
@@ -97,6 +103,22 @@ defmodule EAnyPanelWeb.UserAuth do
 
       _ ->
         {:cont, socket}
+    end
+  end
+
+  defp resolve_tenant(socket, user) do
+    host =
+      case Phoenix.LiveView.get_connect_info(socket, :uri) do
+        %{host: host} when is_binary(host) -> host
+        _ -> nil
+      end
+
+    case host && Tenants.resolve_host(host) do
+      %EAnyPanel.Tenants.Tenant{} = tenant ->
+        if tenant.owner_user_id == user.id, do: tenant, else: Tenants.ensure_primary_tenant!(user)
+
+      _ ->
+        Tenants.ensure_primary_tenant!(user)
     end
   end
 end

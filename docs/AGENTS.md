@@ -20,5 +20,12 @@ Durable product/architecture contracts for humans and agents (not diary).
 - Doc-only changes: no mix required; if contracts affect code, run related tests
 
 ## Child DOX Index
-- `adr/` — architecture decision records (no nested AGENTS yet; parent owns)
-- `roadmap/` — Human Gateway and long-horizon visions (Later; do not implement early)
+- `PRODUCT_VISION.md` — canonical product north star
+- `EXPENSE_MANAGEMENT.md` · `AI_WORKSPACE.md` · `STORAGE_SYNC.md` · `CALENDAR.md` · `ACCESS_MANAGEMENT.md`
+- `ERP_INTEGRATIONS.md` · `SAP_INTEGRATION.md` · `LRP_INTEGRATION.md` (prep only; no live ERP)
+- `adr/` — 004 markdown, 005 calendar, 006 SSOT/AI, 007 Elixir+Rust shells
+- `CLI.md` — Rust `notingen` terminal client
+- `DOMAINLER.md` — domain as a note variant, vault link, public checks, import
+- `roadmap/` — Human Gateway (Later)
+- `briefs/` — sürümlü TR brifler (v1.0 silinmez); `NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`
+- `../native/AGENTS.md` — Rust CLI / future Tauri

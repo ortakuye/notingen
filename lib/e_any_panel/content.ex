@@ -1,26 +1,45 @@
 defmodule EAnyPanel.Content do
   @moduledoc """
   Notion-like pages made of reusable blocks. Pages are hub_entries (notes);
-  modules (alışveriş, anımsatıcı, bağlantı, fiyat) are block types + views.
+  modules (alışveriş, anımsatıcı, bağlantı, fiyat, domain) are block types + views.
   """
 
   import Ecto.Query
-  alias EAnyPanel.{Hub, HubEntry, Repo}
+  alias EAnyPanel.{Hub, HubEntry, LocalTime, Repo}
   alias EAnyPanel.Content.{Block, Registry, Template}
   alias EAnyPanel.Content.Templates
 
+  # Core note variants — everything else is a filter of the same pages/blocks.
+  # Labels are English source strings (Gettext default locale).
   @views %{
-    "all" => %{label: "Tümü", types: nil},
-    "todos" => %{label: "Yapılacaklar", types: ["todo"]},
-    "shopping" => %{label: "Alışveriş", types: ["checklist_item"]},
-    "links" => %{label: "Bağlantılar", types: ["link"]},
-    "prices" => %{label: "Fiyatlar", types: ["price_watch"]},
-    "due" => %{label: "Bugün", types: ["todo"]}
+    "all" => %{label: "Notes", types: nil},
+    "reminders" => %{label: "Reminders", types: ["todo"]},
+    "links" => %{label: "Links", types: ["link"]},
+    "passwords" => %{label: "Passwords", types: ["password"]},
+    "domains" => %{label: "Domains", types: ["domain"]}
   }
 
-  def views, do: @views
+  @view_order ~w(all reminders links passwords domains)
 
-  def view_label(key), do: get_in(@views, [key, :label]) || "Tümü"
+  @view_aliases %{
+    "todos" => "reminders",
+    "due" => "reminders",
+    "shopping" => "all",
+    "prices" => "all",
+    "domainler" => "domains",
+    "domain" => "domains"
+  }
+
+  def views, do: Enum.map(@view_order, &{&1, Map.fetch!(@views, &1)})
+
+  def normalize_view(key) when is_binary(key) do
+    key = Map.get(@view_aliases, key, key)
+    if Map.has_key?(@views, key), do: key, else: "all"
+  end
+
+  def normalize_view(_), do: "all"
+
+  def view_label(key), do: get_in(@views, [normalize_view(key), :label]) || "Notes"
 
   def list_pages(user_id, query \\ "") do
     Hub.list(user_id, "note", query, "")
@@ -37,9 +56,10 @@ defmodule EAnyPanel.Content do
   end
 
   def list_view(user_id, view, opts \\ []) do
+    view = normalize_view(view)
     types = get_in(@views, [view, :types])
-    due_only? = view == "due"
-    open_only? = Keyword.get(opts, :open_only, view in ["todos", "shopping", "due"])
+    due_only? = false
+    open_only? = Keyword.get(opts, :open_only, view in ["reminders"])
 
     q =
       from b in Block,
@@ -63,11 +83,17 @@ defmodule EAnyPanel.Content do
 
     q =
       if due_only? do
-        start = DateTime.utc_now() |> DateTime.to_date() |> DateTime.new!(~T[00:00:00], "Etc/UTC")
-        stop = DateTime.add(start, 86_400, :second)
+        # Istanbul calendar day (UTC+3), not UTC midnight — matches ActivitiesLive.
+        day = LocalTime.today()
+
+        start_utc =
+          DateTime.new!(day, ~T[00:00:00], "Etc/UTC")
+          |> DateTime.add(-LocalTime.offset_seconds(), :second)
+
+        stop_utc = DateTime.add(start_utc, 86_400, :second)
 
         from b in q,
-          where: not is_nil(b.due_at) and b.due_at >= ^start and b.due_at < ^stop
+          where: not is_nil(b.due_at) and b.due_at >= ^start_utc and b.due_at < ^stop_utc
       else
         q
       end
@@ -169,8 +195,22 @@ defmodule EAnyPanel.Content do
   def toggle_block(user_id, id) do
     block = get_block!(user_id, id)
     checked? = !block.checked
+    apply_checked(user_id, block, checked?)
+  end
 
-    result = update_block(user_id, id, %{"checked" => checked?})
+  @doc "Mark a todo complete without toggling (MCP/task_complete)."
+  def complete_block(user_id, id) do
+    block = get_block!(user_id, id)
+
+    if block.checked do
+      {:ok, block}
+    else
+      apply_checked(user_id, block, true)
+    end
+  end
+
+  defp apply_checked(user_id, block, checked?) do
+    result = update_block(user_id, block.id, %{"checked" => checked?})
 
     _ =
       cond do
@@ -376,6 +416,47 @@ defmodule EAnyPanel.Content do
         })
     end
   end
+
+  @doc """
+  Pages that own `link` blocks whose encrypted attrs match `query`
+  (title/url/tags/note/folder). Used by card_search for Bağlantılar VPN entries.
+  """
+  def search_link_pages(user_id, query) when is_binary(query) do
+    needle = query |> String.trim() |> String.downcase()
+
+    if needle == "" do
+      []
+    else
+      from(b in Block,
+        where: b.user_id == ^user_id and b.type == "link",
+        preload: [:page]
+      )
+      |> Repo.all()
+      |> Enum.filter(fn block ->
+        attrs = block.attrs || %{}
+
+        haystack =
+          [
+            Map.get(attrs, "title"),
+            Map.get(attrs, "url"),
+            Map.get(attrs, "tags"),
+            Map.get(attrs, "note"),
+            Map.get(attrs, "folder"),
+            Map.get(attrs, "domain")
+          ]
+          |> Enum.map(&to_string/1)
+          |> Enum.join(" ")
+          |> String.downcase()
+
+        String.contains?(haystack, needle)
+      end)
+      |> Enum.map(& &1.page)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.uniq_by(& &1.id)
+    end
+  end
+
+  def search_link_pages(_user_id, _), do: []
 
   defp next_position(user_id, page_id) do
     Repo.one(

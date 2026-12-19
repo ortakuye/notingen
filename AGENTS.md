@@ -38,12 +38,15 @@ Every meaningful change needs a DOX pass before done. Update the closest owning 
 
 ## User Preferences (durable)
 
-- **Product shape:** NOTINGEN opens lean. Default core = **Notlar · Mesajlaşma · Şifre kasası · Onay**. Onay is **inside messaging** (card + PIN); `/admin/approvals` is backup
-- **Bağla later:** ChatGPT, Grok, Claude/Cursor, agentandbot, SAP/ERP/CRM, Bitwarden-deep, feed, match — opt-in; do not dump on home
-- **Independence:** NOTINGEN is not agentandbot-only; personal notes/bookmarks/passwords work offline of any AI
-- **Human-yes:** AI/ERP ask NOTINGEN; humans authorize; secrets never enter AI context
-- **Quality bar:** kolay, basit, işlevsel; prefer one clear UX over dashboards
+- **Product shape:** SAP danışmanı mobil çalışma alanı. Default chrome = **Notlar · Gelen · Ben**; döngü al → gelsin → düzenle → onayla → gönder. Anımsatıcı/Takvim/Bağlantı = Notlar filtresi. IA: sezgisel not makinesi + `docs/briefs/NOTINGEN-MANTIK-GORUNUM-v1.0.md`
+- **North star docs:** `docs/briefs/NOTINGEN-AJAN-BRIFI-v1.1.md` (v1.0 silinmez), değerlendirme `...-DEGERLENDIRME-v1.1.md`, manifesto `AND-NOTINGEN-MATTERS-v1.0.md` (sürümlü; üzerine yazma). Editör: TipTap Yazı/Kaynak; `y_ex`/Yjs sonra ve yalnızca kabul ölçütleri yeşilse. Paket adı `y_ex` (`yex` değil).
+- **Bağla later:** ChatGPT, Grok, Claude/Cursor, agentandbot, ERP/CRM deep, Bitwarden-deep, feed, match — opt-in; do not dump on home
+- **Freeze:** mesajlaşma / sosyal / eşleşme yeni özellik yok; mevcut kod kalsın
+- **Independence:** NOTINGEN is not agentandbot-only; personal notes/bookmarks/passwords/activities work offline of any AI
+- **Human-yes:** AI/ERP ask NOTINGEN; humans authorize; secrets never enter AI context; müşteri verisi AI'ya varsayılan kapalı
+- **Quality bar:** kolay, basit, işlevsel; prefer one clear UX over dashboards; "Çin telefonu" şişmesinden sadeleş
 - **Ship habit:** every user-visible PR adds Deneme sihirbazı steps; `mix precommit`; safe deploy with backup when touching live panel
+- **Docs:** no em dash in new docs; version briefs as v1.1+ without deleting older files
 
 ## Project guidelines
 
@@ -346,11 +349,13 @@ And **never** do this:
 <!-- usage-rules-end -->
 
 ## NOTINGEN = the product (north star)
-- **NOTINGEN matters.** Card engine, MCP gateway, vault approval, messaging — one product. Do not rename or demote NOTINGEN.
+- **NOTINGEN matters.** SSOT + AI coordination center for İlker, team, and external AIs — one product. Do not rename or demote NOTINGEN.
 - Never regress notes, blocks, messaging, prices, bookmarklet, or existing `/api` routes.
-- Vision: `docs/UNIVERSAL_WORKSPACE.md`. Vault/MCP: `docs/NOTINGEN_MCP_VAULT.md`. Roadmap: `docs/ROADMAP.md`. Core UX ADR: `docs/adr/003-connectors-default-core.md`.
-- `vault_request`: AI never gets secrets in tool responses; humans approve (messaging card + PIN); brokered → sealed → plain(non-secret) → none(approval).
+- Product vision: `docs/PRODUCT_VISION.md` (+ TR `briefs/NOTINGEN-VIZYON-SSOT-AI-v1.1.md`) + ADR 006. Expenses: `docs/EXPENSE_MANAGEMENT.md`. ERP prep: `docs/ERP_INTEGRATIONS.md`. Card/workspace backlog: `docs/UNIVERSAL_WORKSPACE.md`. Vault/MCP: `docs/NOTINGEN_MCP_VAULT.md`. Roadmap: `docs/ROADMAP.md`. Core UX ADR: `docs/adr/003-connectors-default-core.md`.
+- `vault_request`: AI never gets secrets in tool responses; humans approve (messaging card + PIN); prefer brokered timed ops over plaintext; brokered → sealed → plain(non-secret) → none(approval).
 - Privacy: private-by-default; passwords never shareable / never in AI context, logs, memory, or embeddings.
+- Freeze: no new messaging/social/matchmaking features; keep code. Prefer V1–V4 over module sprawl.
+- Shells: Elixir SSOT; Rust CLI/desktop (ADR 007). Capacitor Android now; Tauri desktop next; Chrome extension optional.
 - Every deploy: `mix precommit` + live smoke (`/admin/notingen`, messages, approvals).
 
 ## ROADMAP (single source)
@@ -370,11 +375,15 @@ And **never** do this:
 
 ## NOTINGEN ownership and workflow
 - `/admin/notingen` authenticated personal hub; Cloak on sensitive bodies
-- Vaultwarden link only (https://vault.e-any.online) — never BW_SESSION / Bitwarden MCP on public app
+- Bugün / ticket / dakika: `/admin/notingen/isler` (`ActivitiesLive`); data in `hub_entries` kind=activity (+ ticket_no, transport_no, sap_module, billable)
+- Owner files for hub: `lib/e_any_panel/hub.ex`, `hub_entry.ex`, `hub/notingen_bridge.ex`; `lib/e_any_panel_web/live/activities_live.ex`, `home_live.ex`
+- Domainler: note variant (`?view=domains`). Code: `lib/e_any_panel/domains.ex`, `lib/e_any_panel_web/components/domain_note.ex`, `docs/DOMAINLER.md`. Vault only, no plaintext passwords
+- Vaultwarden link only (https://vault.notingen.com) — never BW_SESSION / Bitwarden MCP on public app
 - Isolated worktree; disposable DB for tests; never production DB for experiments
 - Ops note: `docs/NOTINGEN.md`. Deploy backups under `tmp/deploy-backup` (gitignored)
 - PWA: network-only SW; never cache auth HTML, note bodies, credentials, API responses
 - OneNote Graph: on-demand probe only until write policy approved
+- Big-bang `items` migration / client E2E vault / Oban: stop and ask owner first
 
 ## Child DOX Index
 

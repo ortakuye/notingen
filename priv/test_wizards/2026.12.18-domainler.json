@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.18-domainler",
+  "title": "Domainler: tek kart",
+  "released_at": "2026-12-18T20:10:00Z",
+  "summary": "Ben → Domainler. Alan adına dokun, bitiş ve kasayı gör. Şifre yazma.",
+  "steps": [
+    {
+      "id": "domain-liste",
+      "title": "1 · Liste",
+      "what": "Ben → Domainler. Hızlı ekle ile ornek.test yaz, firmayı boş bırakabilirsin.",
+      "path": "/admin/notingen/domainler",
+      "anchor": "#domains-home",
+      "expect": "domains-list ve new-domain-form",
+      "safe_note": "Gerçek şifre veya müşteri domaini yazma. Test için ornek.test kullan."
+    },
+    {
+      "id": "domain-kart",
+      "title": "2 · Kart",
+      "what": "Eklediğin domain kartını aç. Bitiş, kasa maskesi ve Kasada aç görünsün.",
+      "path": "/admin/notingen/domainler",
+      "anchor": "#domain-access",
+      "expect": "domain-password-mask ve domain-open-vault",
+      "safe_note": "Kasa şifresini ekrana yapıştırma."
+    },
+    {
+      "id": "domain-ice-aktar",
+      "title": "3 · İçe aktar",
+      "what": "İçe aktar. CSV önizle, onaylamadan kayıt oluşmadığını gör.",
+      "path": "/admin/notingen/domainler/ice-aktar",
+      "anchor": "#domain-import",
+      "expect": "domain-import-form",
+      "safe_note": "Kişisel envanter dosyasını bu denemede yükleme."
+    }
+  ]
+}

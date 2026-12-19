@@ -26,32 +26,73 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/e_any_panel"
 import topbar from "../vendor/topbar"
 import NoteEditor from "./hooks/note_editor"
+import LocalMarkdown from "./hooks/local_markdown"
 import DeviceVault from "./hooks/device_vault"
 import ChatThread from "./hooks/chat_thread"
 import QuickSwitcher from "./hooks/quick_switcher"
+import PasteCapture from "./hooks/paste_capture"
+import LongPress from "./hooks/long_press"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
 // Clipboard: copy hook — phx-hook="CopyButton" + data-copy attr
 const CopyButton = {
   mounted() {
-    this.el.addEventListener("click", (e) => {
+    this.el.addEventListener("click", async (e) => {
       e.preventDefault()
-      navigator.clipboard?.writeText(this.el.dataset.copy || "").catch(() => {})
+      const text = this.el.dataset.copy || ""
+      try {
+        await navigator.clipboard.writeText(text)
+        const prev = this.el.getAttribute("aria-label")
+        this.el.setAttribute("aria-label", "Kopyalandı")
+        this.el.classList.add("text-success")
+        window.clearTimeout(this._copiedTimer)
+        this._copiedTimer = window.setTimeout(() => {
+          if (prev) this.el.setAttribute("aria-label", prev)
+          else this.el.removeAttribute("aria-label")
+          this.el.classList.remove("text-success")
+        }, 1200)
+      } catch (_err) {
+        /* clipboard may be unavailable without secure context */
+      }
     })
+  },
+  destroyed() {
+    window.clearTimeout(this._copiedTimer)
   },
 }
 
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, CopyButton, NoteEditor, DeviceVault, ChatThread, QuickSwitcher},
+  hooks: {
+    ...colocatedHooks,
+    CopyButton,
+    NoteEditor,
+    LocalMarkdown,
+    DeviceVault,
+    ChatThread,
+    QuickSwitcher,
+    PasteCapture,
+    LongPress,
+  },
 })
 
 // Show progress bar on live navigation and form submits
 topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+
+// Server-pushed clipboard copy (e.g. passwords without rendering the secret)
+window.addEventListener("phx:clipboard_copy", async (e) => {
+  const text = e.detail?.text
+  if (typeof text !== "string") return
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch (_err) {
+    /* clipboard may be unavailable without secure context */
+  }
+})
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()

@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = [
+  "notingen-client",
+  "notingen-cli",
+  "notingen-desktop/src-tauri",
+]

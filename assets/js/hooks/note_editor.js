@@ -62,13 +62,17 @@ const NoteEditor = {
     this.slashOpen = false
     this.slashFilter = ""
     this.slashIndex = 0
+    this.mode = "visual"
     this.draftKey = `notingen-draft:${this.el.id}`
 
-    this.menu = this.el.parentElement.querySelector("[data-slash-menu]")
-    this.toolbar = this.el.parentElement.querySelector("[data-editor-toolbar]")
+    this.wrap = this.el.parentElement
+    this.menu = this.wrap.querySelector("[data-slash-menu]")
+    this.toolbar = this.wrap.querySelector("[data-editor-toolbar]")
+    this.modes = this.wrap.querySelector("[data-editor-modes]")
+    this.source = this.wrap.querySelector("[data-editor-source]")
     this.statusEl =
       document.querySelector("[data-editor-status]") ||
-      this.el.parentElement.querySelector("[data-editor-status]")
+      this.wrap.querySelector("[data-editor-status]")
 
     let initial = this.el.dataset.markdown || ""
     try {
@@ -83,6 +87,8 @@ const NoteEditor = {
     } catch (_err) {
       /* private mode */
     }
+
+    if (this.source) this.source.value = initial
 
     this.editor = new Editor({
       element: this.el,
@@ -107,20 +113,32 @@ const NoteEditor = {
         handleKeyDown: (_view, event) => this.onKeyDown(event),
       },
       onUpdate: ({editor}) => {
-        this.scheduleSave(editor)
+        if (this.mode !== "visual") return
+        this.scheduleSaveMarkdown(htmlToMarkdown(editor.getHTML()))
         this.maybeOpenSlash(editor)
       },
       onSelectionUpdate: () => this.syncToolbar(),
     })
 
     this.bindToolbar()
+    this.bindModes()
+    this.bindSource()
+    this.bindPasteImage()
     this.syncToolbar()
+    this.applyModeUi()
 
     this.handleEvent("note-editor:set", ({markdown}) => {
+      const next = markdown || ""
+      if (this.mode === "source" && this.source) {
+        if (this.source.value.trim() === next.trim()) return
+        this.source.value = next
+        return
+      }
       if (!this.editor) return
       const current = htmlToMarkdown(this.editor.getHTML())
-      if ((markdown || "").trim() === current) return
-      this.editor.commands.setContent(markdownToHtml(markdown || ""), false)
+      if (next.trim() === current.trim()) return
+      this.editor.commands.setContent(markdownToHtml(next), false)
+      if (this.source) this.source.value = next
     })
 
     this.handleEvent("note-editor:saved", () => {
@@ -149,6 +167,75 @@ const NoteEditor = {
     if (this.timer) clearTimeout(this.timer)
     document.removeEventListener("pointerdown", this._outside)
     this.editor?.destroy()
+  },
+
+  bindModes() {
+    if (!this.modes) return
+    this.modes.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault()
+        this.setMode(btn.dataset.mode)
+      })
+    })
+  },
+
+  bindSource() {
+    if (!this.source) return
+    this.source.addEventListener("input", () => {
+      if (this.mode !== "source") return
+      this.scheduleSaveMarkdown(this.source.value || "")
+    })
+  },
+
+  setMode(mode) {
+    if (mode !== "visual" && mode !== "source" && mode !== "preview") return
+    if (mode === this.mode) return
+
+    const md = this.currentMarkdown()
+
+    if (mode === "source") {
+      if (this.source) {
+        this.source.value = md
+        this.source.focus()
+      }
+      this.hideSlash()
+      this.mode = "source"
+      this.applyModeUi()
+      return
+    }
+
+    if (mode === "preview") {
+      this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
+      if (this.preview) this.preview.innerHTML = markdownToHtml(md)
+      this.hideSlash()
+      this.mode = "preview"
+      this.applyModeUi()
+      return
+    }
+
+    if (this.editor) {
+      this.editor.commands.setContent(markdownToHtml(md), false)
+      this.editor.commands.focus("end")
+    }
+    this.mode = "visual"
+    this.applyModeUi()
+    this.scheduleSaveMarkdown(md)
+  },
+
+  applyModeUi() {
+    if (this.wrap) this.wrap.dataset.mode = this.mode
+    this.preview = this.preview || this.wrap?.querySelector("[data-editor-preview]")
+    if (this.modes) {
+      this.modes.querySelectorAll("[data-mode]").forEach((btn) => {
+        const on = btn.dataset.mode === this.mode
+        btn.classList.toggle("is-active", on)
+        btn.setAttribute("aria-selected", on ? "true" : "false")
+      })
+    }
+    if (this.toolbar) this.toolbar.hidden = this.mode !== "visual"
+    if (this.el) this.el.hidden = this.mode !== "visual"
+    if (this.source) this.source.hidden = this.mode !== "source"
+    if (this.preview) this.preview.hidden = this.mode !== "preview"
   },
 
   bindToolbar() {
@@ -212,30 +299,55 @@ const NoteEditor = {
     })
   },
 
-  scheduleSave(editor) {
+  currentMarkdown() {
+    if (this.mode === "source" && this.source) return this.source.value || ""
+    if (this.editor) return htmlToMarkdown(this.editor.getHTML())
+    return this.el.dataset.markdown || ""
+  },
+
+  scheduleSaveMarkdown(markdown) {
     if (this.statusEl) {
       this.statusEl.dataset.state = "saving"
       this.statusEl.textContent = ""
     }
-    const markdown = htmlToMarkdown(editor.getHTML())
     try {
       localStorage.setItem(this.draftKey, markdown)
     } catch (_err) {
       /* quota / private */
     }
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.save(editor), 550)
+    this.timer = setTimeout(() => this.saveMarkdown(markdown), 550)
   },
 
-  save(editor) {
-    const markdown = htmlToMarkdown(editor.getHTML())
+  saveMarkdown(markdown) {
     const title = this.el.dataset.title || ""
     try {
       localStorage.setItem(this.draftKey, markdown)
     } catch (_err) {
       /* ignore */
     }
+    const hidden = document.getElementById("md-note-body-hidden")
+    if (hidden) hidden.value = markdown
     this.pushEvent("autosave_note", {body: markdown, title})
+  },
+
+  bindPasteImage() {
+    this.el.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items
+      if (!items || !this.editor) return
+      for (const item of items) {
+        if (!item.type.startsWith("image/")) continue
+        e.preventDefault()
+        const file = item.getAsFile()
+        if (!file) return
+        const reader = new FileReader()
+        reader.onload = () => {
+          this.editor.chain().focus().setImage({src: reader.result}).run()
+        }
+        reader.readAsDataURL(file)
+        return
+      }
+    })
   },
 
   maybeOpenSlash(editor) {
