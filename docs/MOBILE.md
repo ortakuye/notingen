@@ -38,7 +38,7 @@ Do **not** change `online.eany.notingen` after Play Console registration.
 4. Chrome → allow unknown apps → open the file → install.
 5. Open NOTINGEN → login → **Deneme sihirbazı**.
 
-APK binary path on server: `$NOTINGEN_FILES_DIR/releases/android/` (see `priv/mobile_releases/android/README.md`).
+APK binary path on server: `$NOTINGEN_FILES_DIR/releases/android/` or `$NOTINGEN_APK_DIR` (see `priv/mobile_releases/android/README.md`). If the file is missing, `NOTINGEN_APK_URL` or `latest.json` `url` can point at a release mirror; otherwise the download page shows a clear missing-file status.
 
 Windows Tauri installer: same page, `/admin/notingen/windows`, volume `$NOTINGEN_FILES_DIR/releases/windows/` (see `priv/desktop_releases/windows/README.md` and `docs/BUILD.md`).
 

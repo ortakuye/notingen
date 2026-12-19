@@ -35,19 +35,23 @@ NOTINGEN ürün adıdır. Card motoru, MCP gateway ve kasa onay akışı NOTINGE
     "target": "https://api.example.com/send",
     "ttl": 300,
     "delivery_mode": "brokered",
-    "from_external_content": false
+    "from_external_content": false,
+    "required_approvals": 1,
+    "approver_ids": []
   }
 }
 ```
 
-Yanıt yalnızca `id` / `status: pending` içerir — **şifre yok**.
+Yanıt yalnızca `id` / `status: pending` / `required_approvals` içerir. **Şifre yok**.
 
-Durum: `vault_status` + `{"id": <request_id>}`.
+`required_approvals` varsayılan 1 (eski istemciler aynı kalır). N kişi için `approver_ids` + `required_approvals: N`. Aynı kullanıcı iki kez oy veremez. Herhangi bir red isteği kapatır.
+
+Durum: `vault_status` + `{"id": <request_id>}` (`approved_count`, `required_approvals`; secret yok).
 
 ## Onay (telefon)
 
-`/admin/approvals` (PWA / Onaylar sekmesi): ajan, öğe, neden, hedef, TTL.  
-PIN ile yeniden doğrulama → Bir kez / 15 dk / Reddet.  
+Birincil yüzey: Mesajlar thread kartı (ilerleme `n / N`, kim onayladı, PIN, Onayla / Reddet).  
+Yedek: `/admin/approvals`.  
 Cihaz-içi öğeler yalnızca o cihazda onaylanır.
 
 ## Teslimat

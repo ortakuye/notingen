@@ -85,6 +85,10 @@ defmodule EAnyPanelWeb.MobileShell do
                   <.icon name="hero-magnifying-glass" class="size-5" />
                 </button>
                 {render_slot(@actions)}
+                <.logout_button
+                  id="header-logout"
+                  class="ntg-icon-btn md:hidden min-h-11 px-2 text-sm font-medium"
+                />
               </div>
             </header>
             {render_slot(@inner_block)}
@@ -245,6 +249,7 @@ defmodule EAnyPanelWeb.MobileShell do
               {gettext("Close")}
             </button>
           </div>
+          <.logout_button id="more-logout-top" class="more-sheet-link text-error" />
           <section
             :for={{sid, group, items} <- more_sections(true)}
             id={"more-section-" <> sid}

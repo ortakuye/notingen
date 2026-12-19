@@ -915,12 +915,22 @@ defmodule EAnyPanelWeb.MCPController do
       type: "object",
       properties: %{
         item: %{type: "string", description: "Password/item title"},
-        item_kind: %{type: "string", description: "password | note | bookmark"},
+        item_kind: %{type: "string", description: "password | note | bookmark | approval"},
         purpose: %{type: "string"},
-        scope: %{type: "string", description: "use | reveal"},
+        scope: %{type: "string", description: "use | reveal | approve"},
         target: %{type: "string"},
         ttl: %{type: "integer"},
-        delivery_mode: %{type: "string", description: "brokered | sealed | plain"}
+        delivery_mode: %{type: "string", description: "brokered | sealed | plain | none"},
+        required_approvals: %{
+          type: "integer",
+          description: "Unique human approvals needed. Default 1."
+        },
+        approver_ids: %{
+          type: "array",
+          items: %{type: "integer"},
+          description: "Optional eligible approver user ids. Owner is always included."
+        },
+        source_system: %{type: "string", description: "manual | mcp | ai | erp | crm | other"}
       },
       required: ["item", "purpose"]
     }
@@ -1068,6 +1078,8 @@ defmodule EAnyPanelWeb.MCPController do
   defp error_message(:unsupported_operation), do: "unsupported_operation"
   defp error_message(:invalid_action), do: "invalid_action"
   defp error_message(:missing_item), do: "missing_item"
+  defp error_message(:required_exceeds_approvers), do: "required_exceeds_approvers"
+  defp error_message(:already_decided), do: "already_decided"
   defp error_message(:rate_limited), do: "rate_limited"
   defp error_message(:item_not_found), do: "item_not_found"
   defp error_message(%Ecto.Changeset{}), do: "invalid_request"
@@ -1077,7 +1089,7 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("vault_request"),
     do:
-      "NOTINGEN: request secret use/reveal or human approval. Returns id only - never the secret. Humans approve in Onaylar."
+      "NOTINGEN: request secret use/reveal or human approval. Optional required_approvals (default 1) and approver_ids. Returns id only, never the secret. Humans approve on the message card or Onaylar."
 
   defp tool_description("vault_status"),
     do: "NOTINGEN: poll vault_request status. Never returns secret values."

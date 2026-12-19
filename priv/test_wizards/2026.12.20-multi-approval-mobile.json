@@ -1,0 +1,44 @@
+{
+  "version": "2026.12.20-multi-approval-mobile",
+  "title": "N kişi onay + mobil APK / çıkış",
+  "released_at": "2026-12-20T00:00:00Z",
+  "summary": "Mesaj kartında N kişi onay, MCP required_approvals, telefondan APK indirme ve görünür Çıkış. Gerçek şifre kullanmayın.",
+  "steps": [
+    {
+      "id": "onay-kart-thread",
+      "title": "1 · Mesajda onay kartı",
+      "what": "Bir onay isteği oluşturun (veya bekleyen kartı açın). Mesajlar thread’inde kart, ilerleme (ör. 0 / 1) ve Onayla / Reddet görünsün.",
+      "path": "/admin/messages",
+      "anchor": "#messages-home",
+      "expect": "vault_request kartı thread içinde; #msg-approval-card-* ve n / N ilerleme",
+      "safe_note": "Gerçek kasa şifresi veya PIN paylaşmayın. Test PIN kullanın."
+    },
+    {
+      "id": "onay-yedek",
+      "title": "2 · Onaylar yedek ekranı",
+      "what": "Ben → Onaylar. Aynı isteği açın. Kararlar listesi ve n / N görünsün. PIN ile bir kez onaylayın veya reddedin.",
+      "path": "/admin/approvals",
+      "anchor": "#approvals-home",
+      "expect": "#approval-quorum ve #approval-approvers görünür; secret yok",
+      "safe_note": "PIN yalnızca bu cihazda kalır."
+    },
+    {
+      "id": "apk-indir-mobil",
+      "title": "3 · Telefondan APK",
+      "what": "Ben → Download app / Uygulama indir. Android kartında sürüm ve SHA-256 okuyun. Dosya varsa indirin; yoksa net uyarı görün.",
+      "path": "/admin/notingen/indir",
+      "anchor": "#apk-download-page",
+      "expect": "#android-download-card; hazırsa #apk-download-btn, değilse #apk-missing veya #apk-release-fallback",
+      "safe_note": "İmzalama anahtarı sayfada yoktur. APK Git’e konmaz."
+    },
+    {
+      "id": "cikis-mobil",
+      "title": "4 · Mobil çıkış",
+      "what": "390px genişlikte üstteki Çıkış / Log out düğmesine bakın. Ben menüsünde de Çıkış olsun. Çıkış yapınca panele geri dönemeyin.",
+      "path": "/admin/notingen",
+      "anchor": "#header-logout",
+      "expect": "#header-logout ve #more-logout görünür; çıkış sonrası korumalı sayfa açılmaz",
+      "safe_note": "Tekrar giriş yaparak devam edebilirsiniz."
+    }
+  ]
+}

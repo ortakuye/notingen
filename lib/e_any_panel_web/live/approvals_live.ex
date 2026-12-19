@@ -31,6 +31,10 @@ defmodule EAnyPanelWeb.ApprovalsLive do
     {:noreply, refresh(socket) |> put_flash(:info, "Yeni NOTINGEN onay isteği")}
   end
 
+  def handle_info({:vault_request_resolved, _pub}, socket) do
+    {:noreply, refresh(socket)}
+  end
+
   def handle_event("select", %{"id" => id}, socket) do
     case VaultRequests.get(socket.assigns.current_user.id, id) do
       {:ok, req} -> {:noreply, assign(socket, selected: VaultRequests.public(req), pin: "")}
@@ -71,6 +75,9 @@ defmodule EAnyPanelWeb.ApprovalsLive do
       {:error, :pin_required} ->
         {:noreply, put_flash(socket, :error, "Onay için PIN girin (ilk seferde kaydedilir)")}
 
+      {:error, :already_decided} ->
+        {:noreply, put_flash(socket, :error, "Bu isteğe zaten karar verdiniz")}
+
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Reddedilemedi")}
     end
@@ -99,18 +106,28 @@ defmodule EAnyPanelWeb.ApprovalsLive do
            }
          ) do
       {:ok, result} ->
+        pending_partial? = result.status == "pending"
+
         note =
-          case result[:delivery] || result["delivery"] do
-            "brokered" -> "Onaylandı · brokered grant verildi (şifre AI'ya gitmedi)"
-            "sealed" -> "Onaylandı · mühürlü teslim (model metnine koyma)"
-            "plain" -> "Onaylandı · gizli olmayan öğe"
-            _ -> "Onaylandı"
+          cond do
+            pending_partial? ->
+              "Onay kaydedildi · #{result.approved_count} / #{result.required_approvals}"
+
+            true ->
+              case result[:delivery] || result["delivery"] do
+                "brokered" -> "Onaylandı · brokered grant verildi (şifre AI'ya gitmedi)"
+                "sealed" -> "Onaylandı · mühürlü teslim (model metnine koyma)"
+                "plain" -> "Onaylandı · gizli olmayan öğe"
+                _ -> "Onaylandı"
+              end
           end
+
+        selected = if pending_partial?, do: result, else: nil
 
         {:noreply,
          socket
          |> refresh()
-         |> assign(selected: nil, pin: "", pin_configured?: true)
+         |> assign(selected: selected, pin: "", pin_configured?: true)
          |> put_flash(:info, note)}
 
       {:error, :pin_invalid} ->
@@ -131,9 +148,21 @@ defmodule EAnyPanelWeb.ApprovalsLive do
       {:error, :device_only_requires_device_approval} ->
         {:noreply, put_flash(socket, :error, "Cihaz-içi öğe yalnızca bu cihazda onaylanır")}
 
+      {:error, :already_decided} ->
+        {:noreply, put_flash(socket, :error, "Bu isteğe zaten karar verdiniz")}
+
+      {:error, {:not_pending, status}} ->
+        {:noreply, put_flash(socket, :error, "İstek artık beklemiyor (#{status})")}
+
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, "Onaylanamadı: #{inspect(reason)}")}
     end
+  end
+
+  defp viewer_decided?(selected, user_id) do
+    Enum.any?(selected[:approvers] || [], fn a ->
+      a.user_id == user_id and a.status in ["approved", "denied"]
+    end)
   end
 
   defp refresh(socket) do
@@ -198,10 +227,20 @@ defmodule EAnyPanelWeb.ApprovalsLive do
             <div>
               <dt class="opacity-60">Onay durumu</dt>
               <dd id="approval-quorum">
-                {@selected[:approved_count] || 0}/{@selected[:required_approvals] || 1}
+                {@selected[:approved_count] || 0} / {@selected[:required_approvals] || 1}
                 <span :if={@selected[:conversation_id]} class="opacity-60">
                   · sohbet {@selected.conversation_id}
                 </span>
+              </dd>
+            </div>
+            <div>
+              <dt class="opacity-60">Kararlar</dt>
+              <dd>
+                <ul id="approval-approvers" class="grid gap-1">
+                  <li :for={a <- @selected[:approvers] || []}>
+                    {a.email || "kullanıcı #{a.user_id}"} · {a.status}
+                  </li>
+                </ul>
               </dd>
             </div>
             <div>
@@ -222,7 +261,12 @@ defmodule EAnyPanelWeb.ApprovalsLive do
             <div :if={@selected.device_only} class="text-warning">Cihaz-içi öğe</div>
           </dl>
 
-          <form id="approval-pin-form" phx-change="pin_change" class="mt-4 grid gap-2">
+          <form
+            :if={@selected.status == "pending" and not viewer_decided?(@selected, @current_user.id)}
+            id="approval-pin-form"
+            phx-change="pin_change"
+            class="mt-4 grid gap-2"
+          >
             <label class="text-sm font-medium" for="approval-pin">
               {if @pin_configured?, do: "Onay PIN", else: "Yeni onay PIN oluştur (min 4)"}
             </label>
@@ -238,7 +282,10 @@ defmodule EAnyPanelWeb.ApprovalsLive do
             />
           </form>
 
-          <div class="mt-3 flex flex-wrap gap-2">
+          <div
+            :if={@selected.status == "pending" and not viewer_decided?(@selected, @current_user.id)}
+            class="mt-3 flex flex-wrap gap-2"
+          >
             <button
               id="approve-once"
               type="button"
@@ -289,6 +336,9 @@ defmodule EAnyPanelWeb.ApprovalsLive do
                 <span :if={r.flagged_external} class="text-error"> · şüpheli</span>
               </p>
               <p class="mt-1 text-sm opacity-80">{r.purpose}</p>
+              <p class="mt-1 text-xs font-semibold">
+                {r[:approved_count] || 0} / {r[:required_approvals] || 1}
+              </p>
             </button>
           </article>
         </section>

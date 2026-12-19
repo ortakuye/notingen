@@ -10,7 +10,7 @@ WhatsApp-simple / Discord-fast Elixir messaging; also the **primary surface for 
 ## Local Contracts
 - Kinds: `direct` | `group`
 - `send_card_message/3`: body is human-readable, never secrets; may set `attachment_type` / `attachment_id`
-- Approval cards: `attachment_type == "vault_request"`
+- Approval cards: `attachment_type == "vault_request"`; thread UI is interactive (quorum, PIN, approve/reject)
 - Unread/presence/receipts stay intact when adding card types
 
 ## Work Guidance
