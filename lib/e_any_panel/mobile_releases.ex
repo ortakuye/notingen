@@ -24,6 +24,25 @@ defmodule EAnyPanel.MobileReleases do
     File.regular?(path) and File.stat!(path).size > 0
   end
 
+  @doc """
+  Optional off-volume APK URL from `NOTINGEN_APK_URL` or latest.json `url`.
+  Used only when the binary is not on the local volume.
+  """
+  def android_release_url(meta \\ android_latest()) do
+    env = System.get_env("NOTINGEN_APK_URL")
+    json_url = meta[:url] || meta["url"]
+
+    cond do
+      is_binary(env) and String.trim(env) != "" -> String.trim(env)
+      is_binary(json_url) and String.trim(json_url) != "" -> String.trim(json_url)
+      true -> nil
+    end
+  end
+
+  def android_downloadable?(meta \\ android_latest()) do
+    android_ready?(meta) or is_binary(android_release_url(meta))
+  end
+
   def verify_sha256!(meta \\ android_latest()) do
     path = android_apk_path(meta)
     {:ok, content} = File.read(path)
@@ -67,7 +86,8 @@ defmodule EAnyPanel.MobileReleases do
       bytes: Map.get(map, "bytes"),
       released_at: Map.get(map, "released_at", ""),
       title: Map.get(map, "title", "NOTINGEN Android"),
-      notes: Map.get(map, "notes", "")
+      notes: Map.get(map, "notes", ""),
+      url: Map.get(map, "url")
     }
   end
 end

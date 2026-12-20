@@ -21,6 +21,8 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
          page_title: "Uygulama indir",
          android: android,
          android_ready?: MobileReleases.android_ready?(android),
+         android_downloadable?: MobileReleases.android_downloadable?(android),
+         android_release_url: MobileReleases.android_release_url(android),
          android_size: size_label(android),
          windows: windows,
          windows_ready?: DesktopReleases.windows_ready?(windows),
@@ -70,19 +72,31 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
             </div>
           </dl>
 
-          <%= if @android_ready? do %>
-            <a
-              id="apk-download-btn"
-              href={~p"/admin/notingen/apk"}
-              class="btn btn-primary mt-5 min-h-12 w-full"
-              download={@android.filename}
-            >
-              Android uygulamasını indir
-            </a>
-          <% else %>
-            <p id="apk-missing" class="mt-5 rounded-lg bg-warning/15 p-3 text-sm">
-              APK dosyası sunucuda henüz yok. Yönetici volume’a yerleştirmeli.
-            </p>
+          <%= cond do %>
+            <% @android_ready? -> %>
+              <a
+                id="apk-download-btn"
+                href={~p"/admin/notingen/apk"}
+                class="btn btn-primary mt-5 min-h-12 w-full"
+                download={@android.filename}
+              >
+                Android uygulamasını indir
+              </a>
+            <% @android_downloadable? -> %>
+              <a
+                id="apk-download-btn"
+                href={~p"/admin/notingen/apk"}
+                class="btn btn-primary mt-5 min-h-12 w-full"
+              >
+                Android uygulamasını indir
+              </a>
+              <p id="apk-release-fallback" class="mt-3 text-xs opacity-70">
+                Yerel APK henüz volume’da yok; yapılandırılmış yayın adresine yönlendirilir.
+              </p>
+            <% true -> %>
+              <p id="apk-missing" class="mt-5 rounded-lg bg-warning/15 p-3 text-sm">
+                APK dosyası sunucuda henüz yok. Yönetici volume’a yerleştirmeli veya NOTINGEN_APK_URL tanımlamalı.
+              </p>
           <% end %>
         </div>
 

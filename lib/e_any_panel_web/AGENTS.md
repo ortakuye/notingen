@@ -21,7 +21,8 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Capture: FAB new note; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`
 - In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler · Domainler + Takvim link. Labels follow Gettext. Template chips (`#notes-templates`) only on `view=all`. Legacy `?view=todos|due` → reminders; `?view=domainler` → domains
 - Desktop sidebar: Notlar + Gelen, then Ben group
-- Header search (`#header-search`) opens the quick switcher. Logout stays in Ben / desktop sidebar
+- Header search (`#header-search`) opens the quick switcher. Mobile header has labeled `#header-logout`; Ben sheet and desktop sidebar also expose logout
+- Message thread renders interactive `vault_request` cards (`#msg-approval-card-*`) with quorum `n / N`, PIN, approve/reject. `/admin/approvals` remains backup
 - Unread message count on Ben; inbox badge (messages + approvals) on Gelen
 - Unique DOM ids on interactive elements for LiveViewTest
 - No embedded `<script>` in HEEx; hooks in `assets/js`

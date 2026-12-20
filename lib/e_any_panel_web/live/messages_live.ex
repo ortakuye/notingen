@@ -1,7 +1,8 @@
 defmodule EAnyPanelWeb.MessagesLive do
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.Messaging
+  alias EAnyPanel.{Messaging, VaultRequests}
+  alias EAnyPanel.VaultRequests.ApprovalPin
   alias EAnyPanelWeb.Presence
 
   def mount(_params, _session, socket) do
@@ -9,6 +10,7 @@ defmodule EAnyPanelWeb.MessagesLive do
 
     if connected?(socket) do
       Phoenix.PubSub.subscribe(EAnyPanel.PubSub, Messaging.user_topic(user.id))
+      Phoenix.PubSub.subscribe(EAnyPanel.PubSub, "notingen:approvals:#{user.id}")
       Messaging.touch_presence(user.id)
     end
 
@@ -34,7 +36,10 @@ defmodule EAnyPanelWeb.MessagesLive do
        spaces: [],
        jump_unread?: false,
        browser_notify?: true,
-       compose_open?: false
+       compose_open?: false,
+       approval_cards: %{},
+       approval_pins: %{},
+       pin_configured?: ApprovalPin.configured?(user.id)
      )
      |> stream(:messages, [])
      |> refresh_inbox()
@@ -73,7 +78,8 @@ defmodule EAnyPanelWeb.MessagesLive do
        action_msg: nil,
        edit_id: nil,
        jump_unread?: conversation.unread_count > 0,
-       compose_open?: false
+       compose_open?: false,
+       approval_cards: load_approval_cards(user_id, messages)
      )
      |> stream(:messages, messages, reset: true)
      |> refresh_inbox()}
@@ -130,6 +136,28 @@ defmodule EAnyPanelWeb.MessagesLive do
 
   def handle_event("back", _, socket) do
     {:noreply, push_patch(socket, to: ~p"/admin/messages")}
+  end
+
+  def handle_event("approval_pin_change", params, socket) do
+    id = parse_id(params["request_id"] || params["id"])
+    pin = params["pin"] || ""
+
+    pins =
+      if id do
+        Map.put(socket.assigns.approval_pins, id, pin)
+      else
+        socket.assigns.approval_pins
+      end
+
+    {:noreply, assign(socket, approval_pins: pins)}
+  end
+
+  def handle_event("approval_approve", %{"id" => id}, socket) do
+    decide_approval(socket, id, :approve)
+  end
+
+  def handle_event("approval_deny", %{"id" => id}, socket) do
+    decide_approval(socket, id, :deny)
   end
 
   def handle_event("composer", %{"body" => body}, socket) do
@@ -465,6 +493,14 @@ defmodule EAnyPanelWeb.MessagesLive do
     {:noreply, refresh_inbox(socket)}
   end
 
+  def handle_info({:vault_request_pending, _pub}, socket) do
+    {:noreply, refresh_approval_cards(socket)}
+  end
+
+  def handle_info({:vault_request_resolved, _pub}, socket) do
+    {:noreply, refresh_approval_cards(socket)}
+  end
+
   def handle_info(%{event: "presence_diff", payload: _diff}, socket) do
     conv = socket.assigns.conversation
 
@@ -479,6 +515,94 @@ defmodule EAnyPanelWeb.MessagesLive do
     else
       {:noreply, socket}
     end
+  end
+
+  defp decide_approval(socket, id, action) do
+    req_id = parse_id(id)
+    pin = Map.get(socket.assigns.approval_pins, req_id, "")
+    user_id = socket.assigns.current_user.id
+
+    result =
+      case action do
+        :approve ->
+          VaultRequests.approve(user_id, req_id, pin, :once, %{
+            "actor" => "notingen-messages",
+            "device_confirmed" => true
+          })
+
+        :deny ->
+          VaultRequests.deny(user_id, req_id, pin, %{"actor" => "notingen-messages"})
+      end
+
+    case result do
+      {:ok, pub} ->
+        note =
+          cond do
+            action == :deny ->
+              "İstek reddedildi"
+
+            pub.status == "pending" ->
+              "Onay kaydedildi · #{pub.approved_count} / #{pub.required_approvals}"
+
+            true ->
+              "Onaylandı"
+          end
+
+        {:noreply,
+         socket
+         |> refresh_approval_cards()
+         |> assign(pin_configured?: true)
+         |> put_flash(:info, note)}
+
+      {:error, :pin_invalid} ->
+        {:noreply, put_flash(socket, :error, "PIN hatalı")}
+
+      {:error, :pin_required} ->
+        {:noreply, put_flash(socket, :error, "Onay için PIN girin (ilk seferde kaydedilir)")}
+
+      {:error, :already_decided} ->
+        {:noreply, put_flash(socket, :error, "Bu isteğe zaten karar verdiniz")}
+
+      {:error, {:not_pending, status}} ->
+        {:noreply,
+         socket
+         |> refresh_approval_cards()
+         |> put_flash(:error, "İstek artık beklemiyor (#{status})")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Onay işlemi tamamlanamadı")}
+    end
+  end
+
+  defp refresh_approval_cards(socket) do
+    conv = socket.assigns.conversation
+
+    if conv do
+      messages = Messaging.list_messages(socket.assigns.current_user.id, conv.id)
+
+      socket
+      |> assign(approval_cards: load_approval_cards(socket.assigns.current_user.id, messages))
+      |> stream(:messages, messages, reset: true)
+    else
+      socket
+    end
+  end
+
+  defp load_approval_cards(user_id, messages) do
+    messages
+    |> Enum.filter(fn msg ->
+      Map.get(msg, :attachment_type) == "vault_request" and Map.get(msg, :attachment_id)
+    end)
+    |> Enum.map(&Map.get(&1, :attachment_id))
+    |> Enum.uniq()
+    |> Map.new(fn id ->
+      case VaultRequests.get(user_id, id) do
+        {:ok, req} -> {id, VaultRequests.public(req)}
+        _ -> {id, nil}
+      end
+    end)
+    |> Enum.reject(fn {_id, card} -> is_nil(card) end)
+    |> Map.new()
   end
 
   defp refresh_inbox(socket) do
@@ -637,7 +761,12 @@ defmodule EAnyPanelWeb.MessagesLive do
               ]}
               data-receipt={receipt_state(msg, @current_user.id, @peer_last_read_at)}
               data-day={day_key(msg)}
-              phx-click="open_actions"
+              phx-click={
+                if(Map.get(msg, :attachment_type) == "vault_request",
+                  do: nil,
+                  else: "open_actions"
+                )
+              }
               phx-value-id={msg.id}
             >
               <div class="chat-bubble">
@@ -675,16 +804,27 @@ defmodule EAnyPanelWeb.MessagesLive do
                 >
                   Notu aç
                 </.link>
-                <.link
-                  :if={
-                    Map.get(msg, :attachment_type) == "vault_request" and Map.get(msg, :attachment_id)
-                  }
-                  id={"msg-approval-#{msg.id}"}
-                  navigate={~p"/admin/approvals"}
-                  class="btn btn-primary btn-sm mt-2 min-h-11 w-full"
-                >
-                  Onayı aç
-                </.link>
+                <%= if Map.get(msg, :attachment_type) == "vault_request" and Map.get(msg, :attachment_id) do %>
+                  <% card = Map.get(@approval_cards, Map.get(msg, :attachment_id)) %>
+                  <%= if card do %>
+                    <.card
+                      id={"msg-approval-card-#{msg.id}"}
+                      card={card}
+                      pin={Map.get(@approval_pins, card.id, "")}
+                      pin_configured?={@pin_configured?}
+                      current_user_id={@current_user.id}
+                      compact={true}
+                    />
+                  <% else %>
+                    <.link
+                      id={"msg-approval-#{msg.id}"}
+                      navigate={~p"/admin/approvals"}
+                      class="btn btn-primary btn-sm mt-2 min-h-11 w-full"
+                    >
+                      Onayı aç
+                    </.link>
+                  <% end %>
+                <% end %>
                 <div
                   :if={Map.get(msg, :reactions) not in [nil, []]}
                   class="mt-1 flex flex-wrap gap-1"

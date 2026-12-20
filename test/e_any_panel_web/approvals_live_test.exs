@@ -44,6 +44,8 @@ defmodule EAnyPanelWeb.ApprovalsLiveTest do
     assert has_element?(view, "#approval-card", "Ödeme API")
     assert has_element?(view, "#approve-once")
     assert has_element?(view, "#deny-request")
+    assert has_element?(view, "#approval-quorum")
+    assert has_element?(view, "#approval-approvers")
     refute render(view) =~ "TOP-SECRET-XYZ"
 
     view

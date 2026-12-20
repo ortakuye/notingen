@@ -41,7 +41,58 @@ defmodule EAnyPanelWeb.MCPControllerTest do
 
     body = json_response(conn, 200)
     assert body["result"]["status"] == "pending"
+    assert body["result"]["required_approvals"] == 1
     refute inspect(body) =~ "nope"
+  end
+
+  test "MCP vault_request accepts required_approvals without leaking secrets", %{
+    conn: conn,
+    raw: raw,
+    user: user
+  } do
+    peer =
+      Accounts.create_user!(%{
+        email: "mcppeer#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "viewer"
+      })
+
+    {:ok, _} =
+      EAnyPanel.PersonalPasswords.create(user.id, %{
+        "title" => "Mail",
+        "password" => "MCP-SECRET-VALUE",
+        "username" => "a@b.c"
+      })
+
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "method" => "vault_request",
+        "params" => %{
+          "item" => "Mail",
+          "purpose" => "n of m",
+          "scope" => "use",
+          "required_approvals" => 2,
+          "approver_ids" => [peer.id],
+          "source_system" => "ai"
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["status"] == "pending"
+    assert body["result"]["required_approvals"] == 2
+    assert is_integer(body["result"]["conversation_id"])
+    refute inspect(body) =~ "MCP-SECRET-VALUE"
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> get("/mcp/tools")
+
+    tools = json_response(conn, 200)["tools"]
+    vault = Enum.find(tools, &(&1["name"] == "vault_request"))
+    assert vault["inputSchema"]["properties"]["required_approvals"]["type"] == "integer"
   end
 
   test "domain MCP tools stay owner scoped and secret free", %{conn: conn, raw: raw, user: user} do

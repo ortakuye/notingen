@@ -36,8 +36,10 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
     assert has_element?(home, "#more-apk", "Download app")
     assert has_element?(home, "#header-search")
-    refute has_element?(home, "#header-logout")
+    assert has_element?(home, "#header-logout")
+    assert has_element?(home, "#header-logout-btn", "Log out")
     assert has_element?(home, "#more-logout", "Log out")
+    assert has_element?(home, "#more-logout-top", "Log out")
     assert has_element?(home, "#desktop-logout", "Log out")
     refute has_element?(home, "#apk-download-card")
 
@@ -81,6 +83,51 @@ defmodule EAnyPanelWeb.ApkDownloadTest do
     assert get_resp_header(conn, "content-disposition") |> hd() =~ windows.filename
     assert get_resp_header(conn, "content-length") != []
     assert get_resp_header(conn, "x-notingen-windows-version") == [windows.version]
+  end
+
+  test "missing APK shows fallback and optional release URL", %{
+    user: user,
+    dest: dest
+  } do
+    File.rm(dest)
+
+    conn_live =
+      build_conn()
+      |> Plug.Test.init_test_session(%{user_id: user.id})
+
+    {:ok, view, _} = live(conn_live, ~p"/admin/notingen/indir")
+    assert has_element?(view, "#apk-missing")
+    refute has_element?(view, "#apk-download-btn")
+
+    missing =
+      build_conn()
+      |> Plug.Test.init_test_session(%{user_id: user.id})
+      |> get(~p"/admin/notingen/apk")
+
+    assert missing.status == 404
+    assert missing.resp_body =~ "APK"
+
+    System.put_env("NOTINGEN_APK_URL", "https://releases.example/NOTINGEN.apk")
+
+    try do
+      {:ok, view, _} =
+        live(
+          build_conn() |> Plug.Test.init_test_session(%{user_id: user.id}),
+          ~p"/admin/notingen/indir"
+        )
+
+      assert has_element?(view, "#apk-download-btn")
+      assert has_element?(view, "#apk-release-fallback")
+
+      redirected =
+        build_conn()
+        |> Plug.Test.init_test_session(%{user_id: user.id})
+        |> get(~p"/admin/notingen/apk")
+
+      assert redirected_to(redirected) == "https://releases.example/NOTINGEN.apk"
+    after
+      System.delete_env("NOTINGEN_APK_URL")
+    end
   end
 
   test "logout clears session and redirects to home", %{conn: conn, user: user} do

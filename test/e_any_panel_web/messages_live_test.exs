@@ -40,6 +40,51 @@ defmodule EAnyPanelWeb.MessagesLiveTest do
     assert render(view) =~ "✓✓"
   end
 
+  test "thread renders interactive n-of-m approval card", %{conn: conn} do
+    owner = user!("appr-owner")
+    peer = user!("appr-peer")
+
+    {:ok, _} =
+      EAnyPanel.PersonalPasswords.create(owner.id, %{
+        "title" => "Mail",
+        "password" => "THREAD-SECRET",
+        "username" => "a@b.c"
+      })
+
+    {:ok, req} =
+      EAnyPanel.VaultRequests.create(
+        owner.id,
+        %{
+          "item" => "Mail",
+          "purpose" => "thread card",
+          "scope" => "use",
+          "approver_ids" => [peer.id],
+          "required_approvals" => 2
+        },
+        %{"agent_name" => "mcp-agent"}
+      )
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: owner.id})
+    {:ok, view, html} = live(conn, ~p"/admin/messages/#{req.conversation_id}")
+    refute html =~ "THREAD-SECRET"
+    assert has_element?(view, "[id^=msg-approval-card-]")
+    assert render(view) =~ "0 / 2"
+
+    card_id =
+      EAnyPanel.Messaging.list_messages(owner.id, req.conversation_id)
+      |> Enum.find(&(&1.attachment_type == "vault_request"))
+      |> Map.fetch!(:id)
+
+    view
+    |> element("#msg-approval-card-#{card_id}-pin-form")
+    |> render_change(%{"request_id" => "#{req.id}", "pin" => "2468"})
+
+    html = view |> element("#msg-approval-card-#{card_id}-approve") |> render_click()
+    refute html =~ "THREAD-SECRET"
+    assert html =~ "1 / 2"
+    assert html =~ "onayladı"
+  end
+
   test "inbox shows search, spaces panel and pin controls", %{conn: conn} do
     a = user!("lv-pin")
     b = user!("lv-pinb")

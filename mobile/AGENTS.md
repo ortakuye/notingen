@@ -10,7 +10,7 @@ Installable Android shell (`online.eany.notingen`) loading the live panel URL â€
 ## Local Contracts
 - Package id permanent: `online.eany.notingen`
 - Never commit `*.jks` / keystore passwords
-- Authenticated APK serve is server-side (`/admin/notingen/apk`); binary on volume, not Git
+- Authenticated APK serve is server-side (`/admin/notingen/apk`); binary on volume, not Git. Optional `NOTINGEN_APK_URL` / latest.json `url` fallback when the file is missing
 - PWA/service-worker rules still apply inside WebView
 
 ## Work Guidance

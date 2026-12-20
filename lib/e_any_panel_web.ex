@@ -88,6 +88,7 @@ defmodule EAnyPanelWeb do
       import EAnyPanelWeb.CoreComponents
       import EAnyPanelWeb.PersonalNav
       import EAnyPanelWeb.SloganChip, only: [chip: 1]
+      import EAnyPanelWeb.ApprovalCard, only: [card: 1]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS
