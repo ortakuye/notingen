@@ -25,9 +25,11 @@ defmodule EAnyPanelWeb.GuestApprovalLiveTest do
     {:ok, _share, token} =
       GuestApprovals.create_share(user.id, note.id, %{"include_body" => true})
 
-    {:ok, view, _} = live(conn, ~p"/g/#{token}")
+    {:ok, view, html} = live(conn, ~p"/g/#{token}")
     assert has_element?(view, "#guest-approval-page")
     assert has_element?(view, "#guest-approval-title", "Onay notu")
+    refute html =~ "phoenixframework.org"
+    refute html =~ "Get Started"
     assert has_element?(view, "#guest-signature-canvas")
     assert has_element?(view, "#guest-document-upload")
 

@@ -22,11 +22,12 @@ defmodule EAnyPanelWeb.CapabilityNote do
         <p class="text-sm font-medium">Misafir onay linki</p>
         <p class="mt-1 text-xs opacity-60">Üyelik gerekmez. Şifre blokları paylaşılmaz.</p>
         <.form
-          for={to_form(%{}, as: :guest_share)}
+          for={to_form(%{"signature_tier" => "pin"}, as: :guest_share)}
           id="guest-share-form"
           phx-submit="create_guest_share"
           class="mt-2 grid gap-2"
         >
+          <input type="hidden" name="guest_share[ready]" value="1" />
           <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="guest_share[include_body]" value="true" />
             Not metnini de göster (maskelenir)
@@ -48,7 +49,12 @@ defmodule EAnyPanelWeb.CapabilityNote do
             <option value="scanned">Taranmış belge</option>
             <option value="esign">E-imza yükleme</option>
           </select>
-          <button id="guest-share-create" type="submit" class="btn btn-outline btn-sm min-h-11">
+          <button
+            id="guest-share-create"
+            type="submit"
+            class="btn btn-outline btn-sm min-h-11"
+            phx-disable-with="Oluşturuluyor…"
+          >
             Link oluştur
           </button>
         </.form>

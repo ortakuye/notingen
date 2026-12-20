@@ -657,11 +657,12 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
-  def handle_event("create_guest_share", %{"guest_share" => params}, socket) do
+  def handle_event("create_guest_share", params, socket) do
     user_id = socket.assigns.current_user.id
     note = socket.assigns.note
+    share_params = Map.get(params, "guest_share") || %{}
 
-    case GuestApprovals.create_share(user_id, note.id, params) do
+    case GuestApprovals.create_share(user_id, note.id, share_params) do
       {:ok, _share, raw} ->
         url = EAnyPanelWeb.Endpoint.url() <> "/g/" <> raw
         {:noreply, assign(socket, guest_share_url: url)}

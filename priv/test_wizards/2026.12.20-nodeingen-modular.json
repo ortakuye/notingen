@@ -28,7 +28,7 @@
       "what": "guest_approvals açıkken bir not açın. Misafir linki oluşturun. Linki gizli pencerede açıp PIN veya çizim ile imzalayın. İsterseniz taranmış belge veya .p7s yükleyin.",
       "path": "/admin/notingen",
       "anchor": "#guest-share-box",
-      "expect": "#guest-share-create görünür; /g/:token sayfasında #guest-signature-canvas ve yükleme alanı vardır. Şifre bloğu listelenmez.",
+      "expect": "#guest-share-create görünür; /g/:token sayfasında #guest-signature-canvas ve #guest-document-upload vardır. Phoenix Website/GitHub başlığı yoktur. Şifre bloğu listelenmez.",
       "safe_note": "Gerçek ıslak imza belgesi veya nitelikli e-imza PIN kullanmayın. Çizim 5070 e-imza değildir."
     },
     {

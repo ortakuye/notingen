@@ -126,7 +126,7 @@ defmodule EAnyPanelWeb.ModulesLive do
       title="Modüller"
       show_fab={false}
     >
-      <section id="modules-home" class="grid gap-4">
+      <section id="modules-home" class="grid min-w-0 max-w-full gap-4 overflow-x-hidden">
         <div>
           <p class="text-sm font-semibold text-primary">Modüller</p>
           <h1 class="text-2xl font-bold">Yalnızca açtıkların görünür</h1>
@@ -139,10 +139,10 @@ defmodule EAnyPanelWeb.ModulesLive do
           <article
             :for={item <- @items}
             id={"module-#{item.id}"}
-            class="rounded-2xl border border-base-300 bg-base-100 p-4"
+            class="min-w-0 rounded-2xl border border-base-300 bg-base-100 p-4"
           >
-            <div class="flex items-start justify-between gap-3">
-              <div>
+            <div class="flex min-w-0 items-start justify-between gap-3">
+              <div class="min-w-0">
                 <h2 class="font-semibold">{item.label}</h2>
                 <p class="mt-1 text-sm opacity-70">{item.blurb}</p>
               </div>
@@ -189,7 +189,7 @@ defmodule EAnyPanelWeb.ModulesLive do
               <p class="text-xs font-semibold">cURL</p>
               <pre
                 id="sap-curl-example"
-                class="mt-1 overflow-x-auto rounded-xl bg-base-200 p-3 text-xs"
+                class="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-base-200 p-3 text-xs"
                 phx-no-curly-interpolation
               ><%= @sap_curl %></pre>
             </div>
@@ -197,7 +197,7 @@ defmodule EAnyPanelWeb.ModulesLive do
               <p class="text-xs font-semibold">ABAP CL_HTTP_CLIENT</p>
               <pre
                 id="sap-abap-example"
-                class="mt-1 overflow-x-auto rounded-xl bg-base-200 p-3 text-xs"
+                class="mt-1 max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-base-200 p-3 text-xs"
                 phx-no-curly-interpolation
               ><%= @sap_abap %></pre>
             </div>
@@ -259,7 +259,7 @@ defmodule EAnyPanelWeb.ModulesLive do
         <section
           :if={enabled?(@items, "nodeingen_proofs")}
           id="nodeingen-panel"
-          class="rounded-2xl border border-base-300 p-4"
+          class="min-w-0 rounded-2xl border border-base-300 p-4"
         >
           <h2 class="font-semibold">NODEINGEN node</h2>
           <p id="nodeingen-did" class="mt-2 break-all font-mono text-xs">{@node && @node.did}</p>

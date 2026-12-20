@@ -72,8 +72,9 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={assigns[:current_scope]}>
+    <Layouts.app flash={@flash} current_scope={assigns[:current_scope]} hub={true}>
       <section id="guest-approval-page" class="mx-auto max-w-lg px-4 py-8">
+        <p class="mb-4 text-sm font-semibold tracking-[0.08em] text-primary">NOTINGEN</p>
         <%= if @error do %>
           <p id="guest-approval-error" class="text-error">{@error}</p>
         <% else %>
@@ -147,8 +148,12 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
                 <option value="scanned">Taranmış ıslak imza</option>
                 <option value="esign">E-imza (.p7s / imzalı PDF)</option>
               </select>
-              <div id="guest-document-upload">
-                <.live_file_input upload={@uploads.document} />
+              <div id="guest-document-upload" class="rounded-xl border border-base-300 p-3">
+                <label class="text-sm" for={@uploads.document.ref}>Belge seç</label>
+                <.live_file_input
+                  upload={@uploads.document}
+                  class="file-input file-input-bordered mt-2 w-full"
+                />
               </div>
               <p class="text-xs opacity-60">
                 E-imza yüklemesi harici imzayı kaydeder. Çizim veya tarama nitelikli 5070 e-imza değildir.
