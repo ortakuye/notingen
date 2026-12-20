@@ -59,4 +59,33 @@ defmodule EAnyPanelWeb.ApprovalsLiveTest do
 
     refute render(view) =~ "TOP-SECRET-XYZ"
   end
+
+  test "SAP F110 fields render on the approval card", %{conn: conn} do
+    user =
+      Accounts.create_user!(%{
+        email: "sap#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "admin"
+      })
+
+    EAnyPanel.Capabilities.enable(user.id, "erp_webhooks")
+
+    {:ok, env, :created} =
+      EAnyPanel.ErpWebhooks.create(user.id, %{
+        "source" => "sap",
+        "idempotency_key" => "ui-f110",
+        "bukrs" => "1000",
+        "laufd" => "20261220",
+        "laufi" => "TEST1",
+        "tcode" => "F110",
+        "title" => "SAP F110 test"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+    {:ok, view, _} = live(conn, "/admin/approvals")
+    view |> element("#approval-#{env.vault_request_id} button") |> render_click()
+    assert has_element?(view, "#approval-sap")
+    assert has_element?(view, "#approval-sap", "1000")
+    assert has_element?(view, "#approval-sap", "F110")
+  end
 end

@@ -1,6 +1,6 @@
 # Deneme sihirbazı (test wizards)
 
-Güncel demo: en yeni `released_at` dosyası (`2026.12.20-multi-approval-mobile.json`).
+Güncel demo: en yeni `released_at` dosyası (`2026.12.20-nodeingen-modular.json`).
 
 Eski parçalı sürüm dosyaları temizlendi. Yeni özellik için ya bu demoya adım ekleyin ya da yeni `released_at` ile yeni dosya açın; uygulama en yeni `released_at` dosyasını «güncel» sayar.
 

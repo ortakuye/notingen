@@ -398,6 +398,7 @@ Root owns Phoenix app wiring, shared `config/`, `assets/`, `priv/repo` migration
 | `lib/e_any_panel_web/AGENTS.md` | LiveView/HTTP UI |
 | `docs/AGENTS.md` | Product/architecture docs |
 | `mobile/AGENTS.md` | Capacitor Android shell |
+| `lib/e_any_panel/capabilities/AGENTS.md` | Opt-in capability registry + NODEINGEN modules |
 | `priv/test_wizards/AGENTS.md` | Deneme sihirbazı manifests |
 
 Parent retains hub/cards/providers/accounts/prices/social/matchmaking/memory/audit until they grow their own AGENTS.md.

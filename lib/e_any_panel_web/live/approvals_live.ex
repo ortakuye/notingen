@@ -247,6 +247,24 @@ defmodule EAnyPanelWeb.ApprovalsLive do
               <dt class="opacity-60">Neden</dt>
               <dd>{@selected.purpose}</dd>
             </div>
+            <div :if={is_map(@selected[:sap]) and map_size(@selected[:sap]) > 0} id="approval-sap">
+              <dt class="opacity-60">SAP</dt>
+              <dd class="grid grid-cols-2 gap-1 text-xs">
+                <span :if={@selected.sap["bukrs"]}>Şirket {@selected.sap["bukrs"]}</span>
+                <span :if={@selected.sap["belnr"]}>Belge {@selected.sap["belnr"]}</span>
+                <span :if={@selected.sap["gjahr"]}>Yıl {@selected.sap["gjahr"]}</span>
+                <span :if={@selected.sap["laufd"]}>F110 {@selected.sap["laufd"]}</span>
+                <span :if={@selected.sap["laufi"]}>Koşu {@selected.sap["laufi"]}</span>
+                <span :if={@selected.sap["tcode"]}>{@selected.sap["tcode"]}</span>
+                <span :if={@selected.sap["vendor_code"]}>Satıcı {@selected.sap["vendor_code"]}</span>
+                <span :if={@selected.sap["iban"]} class="col-span-2 break-all">
+                  IBAN {@selected.sap["iban"]}
+                </span>
+                <span :if={@selected[:amount]}>
+                  {@selected.amount} {@selected[:currency]}
+                </span>
+              </dd>
+            </div>
             <div>
               <dt class="opacity-60">Hedef</dt>
               <dd class="break-all">{@selected.target}</dd>

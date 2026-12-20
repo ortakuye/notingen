@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.20-nodeingen-modular",
+  "title": "Modüler NODEINGEN yetenekleri",
+  "released_at": "2026-12-20T12:00:00Z",
+  "summary": "Temel not görünümü sade kalır. Modüller, misafir onay, ERP kapısı, canlı kural, acil kasa ve kanıt doğrulama. Gerçek şifre kullanmayın.",
+  "steps": [
+    {
+      "id": "temel-sade",
+      "title": "1 · Temel not görünümü sade",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. NODEINGEN, ERP formu veya zincir jargonu görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home ve #tab-notingen görünür; #nodeingen-panel ve ERP formu yok",
+      "safe_note": "Gerçek müşteri notu veya şifre kullanmayın."
+    },
+    {
+      "id": "modul-ac",
+      "title": "2 · Modülleri aç",
+      "what": "Ben → More → Modules. Beş modül varsayılan kapalıdır. İstediğinizi Açık yapın.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#modules-home",
+      "expect": "#modules-list içinde beş #module-* kartı; toggle ile Açık/Kapalı",
+      "safe_note": "Modül açmak notları herkese açmaz."
+    },
+    {
+      "id": "misafir-imza",
+      "title": "3 · Misafir onay ve imza",
+      "what": "guest_approvals açıkken bir not açın. Misafir linki oluşturun. Linki gizli pencerede açıp PIN veya çizim ile imzalayın. İsterseniz taranmış belge veya .p7s yükleyin.",
+      "path": "/admin/notingen",
+      "anchor": "#guest-share-box",
+      "expect": "#guest-share-create görünür; /g/:token sayfasında #guest-signature-canvas ve yükleme alanı vardır. Şifre bloğu listelenmez.",
+      "safe_note": "Gerçek ıslak imza belgesi veya nitelikli e-imza PIN kullanmayın. Çizim 5070 e-imza değildir."
+    },
+    {
+      "id": "erp-webhook",
+      "title": "4 · SAP F110 onay kapısı",
+      "what": "erp_webhooks açın. Modüller’de SAP panelinden F110 test preset oluşturun veya cURL / ABAP örneğini kopyalayın. Onay kartında bukrs, laufd, laufi, tcode görünsün.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#erp-webhooks-panel",
+      "expect": "#sap-f110-preset, #sap-curl-example ve #sap-abap-example görünür; kartta SAP alanları vardır, secret yoktur",
+      "safe_note": "Gerçek SAP kullanıcısı, RFC şifresi veya canlı IBAN kullanmayın. Preset test verisidir."
+    },
+    {
+      "id": "canli-acil",
+      "title": "5 · Canlı kural ve acil kasa",
+      "what": "live_triggers açıkken nota kural ekleyin. emergency_vault açıkken Modüller’de vasi ve N değeri kaydedin, Buradayım ile check-in yapın.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#emergency-vault-panel",
+      "expect": "#live-trigger-box notta görünür; #emergency-rule-form sır göstermez",
+      "safe_note": "Kasa şifrelerini forma yazmayın."
+    },
+    {
+      "id": "kanit-dogrula",
+      "title": "6 · NODEINGEN kanıt doğrulama",
+      "what": "nodeingen_proofs açıkken node DID ve public key’i görün. Bir kanıt hash/imza ile Doğrula’ya basın. Çapa varsayılanı none olsun.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#nodeingen-panel",
+      "expect": "#nodeingen-did, #proof-verify-form ve #anchor-adapter görünür",
+      "safe_note": "Özel anahtar sayfada yer almaz."
+    }
+  ]
+}

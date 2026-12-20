@@ -57,6 +57,11 @@ defmodule EAnyPanelWeb.Router do
     get "/", PageController, :home
     get "/p/:slug", PublicNoteController, :show
     get "/locale/:locale", LocaleController, :update
+
+    live_session :guest_approval,
+      on_mount: [{EAnyPanelWeb.LocaleHook, :default}] do
+      live "/g/:token", GuestApprovalLive, :show
+    end
   end
 
   # Session mutation happens in a controller (websockets cannot write the Plug
@@ -131,6 +136,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
+      live "/admin/notingen/moduller", ModulesLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
@@ -169,6 +175,9 @@ defmodule EAnyPanelWeb.Router do
     post "/prices/:id/check", ApiController, :check_price
 
     post "/broker/http", BrokerController, :http
+
+    post "/approvals", ApprovalsApiController, :create
+    get "/approvals/:id", ApprovalsApiController, :show
   end
 
   # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.

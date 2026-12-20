@@ -2,13 +2,16 @@ defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
   alias EAnyPanel.{
+    Capabilities,
     Cards,
     Content,
     Domains,
+    GuestApprovals,
     Hub,
     Inbox,
     Infra,
     LinkPreview,
+    LiveTriggers,
     LocalTime,
     Messaging,
     PersonalPasswords,
@@ -66,7 +69,10 @@ defmodule EAnyPanelWeb.HomeLive do
          domain_preview: nil,
          domain_accounts: [],
          domain_hosts: [],
-         domain_passwords: []
+         domain_passwords: [],
+         caps: capability_flags(user.id),
+         guest_share_url: nil,
+         note_blocks: []
        )
        |> load_notes()}
     else
@@ -123,7 +129,10 @@ defmodule EAnyPanelWeb.HomeLive do
        note_menu_open?: false,
        action_note: nil,
        link_cards: link_cards,
-       domain: domain
+       domain: domain,
+       guest_share_url: nil,
+       note_blocks: Content.list_blocks(user_id, note.id),
+       caps: capability_flags(user_id)
      )
      |> maybe_load_domain_refs()
      |> push_event("note-editor:set", %{markdown: note.body || ""})}
@@ -648,6 +657,33 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
+  def handle_event("create_guest_share", %{"guest_share" => params}, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    case GuestApprovals.create_share(user_id, note.id, params) do
+      {:ok, _share, raw} ->
+        url = EAnyPanelWeb.Endpoint.url() <> "/g/" <> raw
+        {:noreply, assign(socket, guest_share_url: url)}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Misafir linki oluşturulamadı: #{inspect(reason)}")}
+    end
+  end
+
+  def handle_event("create_live_trigger", %{"trigger" => params}, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    case LiveTriggers.create(user_id, note.id, params) do
+      {:ok, _} ->
+        {:noreply, put_flash(socket, :info, "Canlı kural eklendi")}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Kural eklenemedi: #{inspect(reason)}")}
+    end
+  end
+
   def handle_event("device_vault_status", _payload, socket), do: {:noreply, socket}
 
   def handle_event("device_vault_index", %{"count" => count}, socket) do
@@ -1126,6 +1162,13 @@ defmodule EAnyPanelWeb.HomeLive do
             hosts={@domain_hosts}
             passwords={@domain_passwords}
             accounts={@domain_accounts}
+          />
+
+          <EAnyPanelWeb.CapabilityNote.panel
+            note={@note}
+            caps={@caps}
+            guest_share_url={@guest_share_url}
+            blocks={@note_blocks}
           />
 
           <div
@@ -1741,5 +1784,15 @@ defmodule EAnyPanelWeb.HomeLive do
   defp note_has_password?(user_id, note_id) do
     Content.list_blocks(user_id, note_id)
     |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
+  end
+
+  defp capability_flags(user_id) do
+    %{
+      live_triggers: Capabilities.enabled?(user_id, "live_triggers"),
+      guest_approvals: Capabilities.enabled?(user_id, "guest_approvals"),
+      emergency_vault: Capabilities.enabled?(user_id, "emergency_vault"),
+      nodeingen_proofs: Capabilities.enabled?(user_id, "nodeingen_proofs"),
+      erp_webhooks: Capabilities.enabled?(user_id, "erp_webhooks")
+    }
   end
 end

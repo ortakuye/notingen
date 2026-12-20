@@ -144,6 +144,10 @@ config :e_any_panel, EAnyPanel.Prices.Scheduler,
   enabled: config_env() != :test and System.get_env("PRICE_SCHEDULER", "true") != "false",
   interval_ms: String.to_integer(System.get_env("PRICE_CHECK_INTERVAL_MS") || "21600000")
 
+config :e_any_panel, EAnyPanel.Capabilities.Scheduler,
+  enabled: config_env() != :test and System.get_env("CAPABILITY_SCHEDULER", "true") != "false",
+  interval_ms: String.to_integer(System.get_env("CAPABILITY_CHECK_INTERVAL_MS") || "60000")
+
 config :e_any_panel, :reminder_webhook_url, System.get_env("REMINDER_WEBHOOK_URL")
 
 config :e_any_panel,

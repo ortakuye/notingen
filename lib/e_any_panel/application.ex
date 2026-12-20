@@ -26,6 +26,7 @@ defmodule EAnyPanel.Application do
       {Finch, name: Finch},
       EAnyPanel.Reminders.Scheduler,
       EAnyPanel.Prices.Scheduler,
+      EAnyPanel.Capabilities.Scheduler,
       EAnyPanelWeb.Endpoint
     ]
 
