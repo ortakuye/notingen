@@ -45,6 +45,20 @@ defmodule EAnyPanelWeb.ApprovalCard do
       </div>
       <p class="text-sm font-medium">{@card.title}</p>
       <p :if={@card.purpose not in [nil, ""]} class="text-xs opacity-80">{@card.purpose}</p>
+      <dl
+        :if={sap_present?(@card)}
+        id={"#{@id}-sap"}
+        class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg bg-base-100/70 p-2 text-xs"
+      >
+        <div :if={@card[:amount]}>
+          <dt class="opacity-60">Tutar</dt>
+          <dd class="font-medium">{@card.amount} {@card[:currency]}</dd>
+        </div>
+        <div :for={{label, value} <- sap_rows(@card)}>
+          <dt class="opacity-60">{label}</dt>
+          <dd class="font-medium break-all">{value}</dd>
+        </div>
+      </dl>
       <p id={"#{@id}-quorum"} class="text-sm font-semibold">
         {@approved_count} / {@required}
       </p>
@@ -125,4 +139,25 @@ defmodule EAnyPanelWeb.ApprovalCard do
   defp status_label("revoked"), do: "iptal"
   defp status_label("used"), do: "kullanıldı"
   defp status_label(other), do: to_string(other || "")
+
+  defp sap_present?(card) do
+    sap = card[:sap] || %{}
+    is_map(sap) and map_size(sap) > 0
+  end
+
+  defp sap_rows(card) do
+    sap = card[:sap] || %{}
+
+    [
+      {"Şirket", sap["bukrs"]},
+      {"Belge", sap["belnr"]},
+      {"Yıl", sap["gjahr"]},
+      {"F110 tarih", sap["laufd"]},
+      {"F110 no", sap["laufi"]},
+      {"Tcode", sap["tcode"]},
+      {"Satıcı", sap["vendor_code"]},
+      {"IBAN", sap["iban"]}
+    ]
+    |> Enum.reject(fn {_label, value} -> value in [nil, ""] end)
+  end
 end

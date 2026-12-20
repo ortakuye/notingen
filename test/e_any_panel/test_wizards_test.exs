@@ -14,13 +14,15 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.20-ui-cleanup"
+    assert wizard.version == "2026.12.20-nodeingen-modular"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "sifre-liste"))
-    assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.20-ui-cleanup"))
-    multi = TestWizards.get_wizard("2026.12.20-multi-approval-mobile")
-    assert Enum.any?(multi.steps, &(&1.id == "onay-kart-thread"))
-    assert Enum.any?(multi.steps, &(&1.id == "cikis-mobil"))
+    assert Enum.any?(wizard.steps, &(&1.id == "temel-sade"))
+    assert Enum.any?(wizard.steps, &(&1.id == "kanit-dogrula"))
+    previous = TestWizards.get_wizard("2026.12.20-multi-approval-mobile")
+    assert Enum.any?(previous.steps, &(&1.id == "onay-kart-thread"))
+    assert Enum.any?(previous.steps, &(&1.id == "cikis-mobil"))
+    ui = TestWizards.get_wizard("2026.12.20-ui-cleanup")
+    assert Enum.any?(ui.steps, &(&1.id == "sifre-liste"))
     assert Enum.any?(TestWizards.list_wizards(), &(&1.version == "2026.12.18-note-core-audit"))
     note_core = TestWizards.get_wizard("2026.12.18-note-core-audit")
     assert Enum.any?(note_core.steps, &(&1.id == "domains-cip"))
@@ -34,6 +36,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.20-multi-approval-mobile")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.20-nodeingen-modular")
            )
   end
 

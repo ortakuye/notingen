@@ -10,7 +10,9 @@ NOTINGEN human-authorization pipeline: AI/ERP/CRM/manual ask → humans approve 
 ## Local Contracts
 - Statuses: pending | approved | denied | revoked | expired | used
 - Quorum: `required_approvals` + `vault_request_approvers`; any deny ends request
-- `source_system`: manual | mcp | ai | erp | crm | agentandbot | other
+- `source_system`: manual | mcp | ai | erp | crm | bank | agentandbot | other
+- ERP webhook intake (`POST /api/approvals`) creates `item_kind=approval` cards; callbacks stay async
+- SAP metadata on those cards is non-secret business keys only (bukrs, belnr, gjahr, F110 laufd/laufi, tcode)
 - `item_kind` includes `approval` (no password item; delivery `none`)
 - On create: open a message thread (solo group, direct, or group) + `attachment_type=vault_request` card
 - Duplicate vote by the same user is rejected (`already_decided`); `required_approvals` cannot exceed eligible approvers

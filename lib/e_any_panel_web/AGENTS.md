@@ -12,7 +12,8 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
 - Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler / Domainler = Notlar içi filtre veya Ben
 - **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
-- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, İndir, Profil, API, Yönetim)
+- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`
+- Guest approval (opt-in): public `/g/:token` shows only allowed blocks; password/vault never
 - **Şifreler** (`/admin/passwords`): saved list first; add form behind `#new-password-btn` / `#password-add-sheet`. Device vault, Vaultwarden, and panel secrets are collapsible. List HTML never includes raw secret values; reveal/copy fetch on demand
 - **Mesajlar** inbox: conversation list sits under search; `#messages-new` opens new chat + Spaces. Messaging stays feature-frozen; layout only
 - **Sunucular** (`/admin/notingen/sunucular`): pick host → resources (Netdata/Status/Portainer/Logs) → services by group → Aç/bağlan + SSH copy. Secrets stay in Şifreler/Vaultwarden. Linked domains open as notes

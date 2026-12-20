@@ -1,0 +1,31 @@
+# Domain — capabilities (opt-in modules)
+
+## Purpose
+Capability / Module Registry. Basic notes stay uncluttered. Advanced modules stay off until Ben → Modules.
+
+## Ownership
+- `EAnyPanel.Capabilities` + `user_capabilities`
+- Child contexts: `LiveTriggers`, `GuestApprovals`, `ErpWebhooks`, `EmergencyVault`, `Nodeingen`
+- UI: `ModulesLive`, guest `/g/:token`, `POST/GET /api/approvals`
+
+## Local Contracts
+- All five modules default off/hidden
+- Note write and approval stay local; chain/webhook/anchor work is async
+- Guest links show only explicitly allowed shareable blocks; password/vault never
+- Drawn/PIN/scanned signatures never claim qualified 5070 e-signature
+- Anchors receive hashes only; node private keys Cloak-encrypted, never committed
+- ERP intake uses PR #53 N-of-M `vault_request` cards and `idempotency_key`
+- SAP is first-class (`source: sap` + bukrs/belnr/gjahr/laufd/laufi/tcode/vendor_code/iban); generic ERP/CRM/bank contract stays
+- SAP examples and F110 preset live only on the Modules page after `erp_webhooks` is enabled
+- Emergency unlock never returns plaintext secrets
+
+## Work Guidance
+- New providers implement the existing behaviours; do not rewrite notes core
+- Do not add Oban; use `Capabilities.Scheduler`
+- Keep HomeLive chrome unchanged unless a module is enabled
+
+## Verification
+- `mix test test/e_any_panel/capabilities_test.exs test/e_any_panel/nodeingen_test.exs test/e_any_panel/guest_approvals_test.exs test/e_any_panel/erp_webhooks_test.exs test/e_any_panel/live_triggers_test.exs test/e_any_panel/emergency_vault_test.exs`
+
+## Child DOX Index
+- (none)

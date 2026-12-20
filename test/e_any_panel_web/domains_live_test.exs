@@ -31,7 +31,9 @@ defmodule EAnyPanelWeb.DomainsLiveTest do
     assert redirected_to(conn) == ~p"/admin/notingen/n/#{domain.note_id}"
 
     conn = get(recycle(conn), ~p"/admin/notingen/domainler/ice-aktar")
-    assert redirected_to(conn) == "/admin/notingen?ice=1&view=domains"
+    target = URI.parse(redirected_to(conn))
+    assert target.path == "/admin/notingen"
+    assert URI.decode_query(target.query) == %{"ice" => "1", "view" => "domains"}
   end
 
   test "domains live as notes: filter, card, vault mask", %{conn: conn} do

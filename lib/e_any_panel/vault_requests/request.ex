@@ -6,7 +6,7 @@ defmodule EAnyPanel.VaultRequests.Request do
   @item_kinds ~w(password bookmark note link device_secret approval)
   @delivery ~w(brokered sealed plain none)
   @statuses ~w(pending approved denied revoked expired used)
-  @sources ~w(manual mcp ai erp crm agentandbot other)
+  @sources ~w(manual mcp ai erp crm bank agentandbot other)
 
   schema "vault_requests" do
     belongs_to :user, EAnyPanel.Accounts.User

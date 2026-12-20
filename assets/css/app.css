@@ -326,6 +326,11 @@ body {
   transform: scale(0.96);
 }
 
+/* Keep the Me sheet viewport-fixed while the tab is pressed. */
+.notingen-app .more-tab:active {
+  transform: none;
+}
+
 .mobile-tab {
   display: flex;
   flex-direction: column;

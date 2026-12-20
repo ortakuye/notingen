@@ -172,6 +172,7 @@ defmodule EAnyPanel.VaultRequests do
         end
       end
     end
+    |> tap_proof(user_id, "approved")
   end
 
   def deny(user_id, id, pin, meta \\ %{}) do
@@ -201,6 +202,7 @@ defmodule EAnyPanel.VaultRequests do
       notify_approvers(updated)
       {:ok, public(preload_approvers(updated))}
     end
+    |> tap_proof(user_id, "denied")
   end
 
   def revoke(user_id, id, meta \\ %{}) do
@@ -309,6 +311,7 @@ defmodule EAnyPanel.VaultRequests do
       has_grant?: not is_nil(r.grant_token_hash) and r.status == "approved",
       has_sealed?: not is_nil(r.sealed_blob) and r.status == "approved"
     }
+    |> EAnyPanel.ErpWebhooks.enrich_public()
   end
 
   # —— internals ——
@@ -938,7 +941,7 @@ defmodule EAnyPanel.VaultRequests do
 
   defp normalize_item_kind(_), do: "password"
 
-  defp normalize_source(s) when s in ~w(manual mcp ai erp crm agentandbot other), do: s
+  defp normalize_source(s) when s in ~w(manual mcp ai erp crm bank agentandbot other), do: s
   defp normalize_source("chatgpt"), do: "ai"
   defp normalize_source("grok"), do: "ai"
   defp normalize_source("claude"), do: "ai"
@@ -1006,4 +1009,24 @@ defmodule EAnyPanel.VaultRequests do
 
   defp stringify(map) when is_map(map), do: Map.new(map, fn {k, v} -> {to_string(k), v} end)
   defp stringify(_), do: %{}
+
+  defp tap_proof({:ok, pub} = result, user_id, decision) when is_map(pub) do
+    _ =
+      EAnyPanel.Nodeingen.safe_sign("vault_request", pub.id, decision, %{
+        "request_id" => pub.id,
+        "status" => pub.status,
+        "required_approvals" => pub.required_approvals,
+        "approved_count" => pub.approved_count,
+        "actor_id" => user_id
+      })
+
+    if pub.status in ["approved", "denied"] do
+      _ = EAnyPanel.ErpWebhooks.on_request_resolved(pub)
+      _ = EAnyPanel.EmergencyVault.on_request_resolved(pub)
+    end
+
+    result
+  end
+
+  defp tap_proof(other, _, _), do: other
 end

@@ -331,6 +331,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Approvals"), ~p"/admin/approvals", "onay approvals"),
       entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
       entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
+      entry("Modules", ~p"/admin/notingen/moduller", "modul capability nodeingen"),
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
@@ -364,6 +365,7 @@ defmodule EAnyPanelWeb.MobileShell do
        [
          {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
          {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+         {"modules", ~p"/admin/notingen/moduller", "Modules"},
          {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
          {"profile", ~p"/admin/profile", gettext("Profile")},
          {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
