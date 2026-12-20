@@ -12,7 +12,8 @@ NOTINGEN human-authorization pipeline: AI/ERP/CRM/manual ask → humans approve 
 - Quorum: `required_approvals` + `vault_request_approvers`; any deny ends request
 - `source_system`: manual | mcp | ai | erp | crm | agentandbot | other
 - `item_kind` includes `approval` (no password item; delivery `none`)
-- On create with co-approvers: open direct/group chat + `attachment_type=vault_request` message
+- On create: open a message thread (solo group, direct, or group) + `attachment_type=vault_request` card
+- Duplicate vote by the same user is rejected (`already_decided`); `required_approvals` cannot exceed eligible approvers
 - Public/API maps: never password, grant raw token in list views, sealed plaintext, username secrets
 
 ## Work Guidance

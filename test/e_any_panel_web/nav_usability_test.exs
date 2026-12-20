@@ -62,7 +62,8 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#desktop-locale")
     assert has_element?(view, "#more-logout", "Log out")
     assert has_element?(view, "#desktop-logout", "Log out")
-    refute has_element?(view, "#header-logout")
+    assert has_element?(view, "#header-logout")
+    assert has_element?(view, "#header-logout-btn", "Log out")
     refute html =~ "Ops panel"
 
     assert has_element?(view, "#view-all", "Notes")

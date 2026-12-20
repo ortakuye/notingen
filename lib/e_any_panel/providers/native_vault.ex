@@ -25,9 +25,14 @@ defmodule EAnyPanel.Providers.NativeVault do
            delivery_mode: req.delivery_mode,
            expires_at: req.expires_at,
            flagged_external: req.flagged_external,
+           required_approvals: req.required_approvals || 1,
+           approved_count: req.approved_count || 0,
+           conversation_id: req.conversation_id,
+           source_system: req.source_system,
            message:
-             "NOTINGEN onay bekleniyor. Şifre bu yanıtta yok; Onaylar ekranından onaylayın.",
-           approvals_path: "/admin/approvals"
+             "NOTINGEN onay bekleniyor. Şifre bu yanıtta yok; Mesajlar kartı veya Onaylar ekranından onaylayın.",
+           approvals_path: "/admin/approvals",
+           messages_path: req.conversation_id && "/admin/messages/#{req.conversation_id}"
          }}
 
       error ->
@@ -39,14 +44,35 @@ defmodule EAnyPanel.Providers.NativeVault do
     {:ok, VaultRequests.list_pending(user_id)}
   end
 
-  def handle(user_id, :status, %{"id" => id}, _meta) do
+  def handle(user_id, :status, args, _meta) do
+    id = args["id"] || args[:id]
+
     case VaultRequests.get(user_id, id) do
       {:ok, req} ->
         pub = VaultRequests.public(req)
 
-        # After approval, brokered grant_token is only returned once at approve time to the human UI —
+        # After approval, brokered grant_token is only returned once at approve time to the human UI.
         # MCP status never includes secrets or grant raw tokens.
-        {:ok, Map.drop(pub, [])}
+        {:ok,
+         Map.take(pub, [
+           :id,
+           :status,
+           :title,
+           :purpose,
+           :scope,
+           :item_kind,
+           :delivery_mode,
+           :expires_at,
+           :approved_at,
+           :denied_at,
+           :required_approvals,
+           :approved_count,
+           :conversation_id,
+           :source_system,
+           :source_ref,
+           :approvers,
+           :flagged_external
+         ])}
 
       error ->
         error

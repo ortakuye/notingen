@@ -25,11 +25,12 @@ defmodule EAnyPanel.VaultRequests do
 
     with :ok <- rate_limit(user_id, meta),
          {:ok, cast} <- cast_request(attrs, meta),
-         {:ok, approver_ids} <- normalize_approver_ids(user_id, attrs) do
+         {:ok, approver_ids} <- normalize_approver_ids(user_id, attrs),
+         :ok <- ensure_quorum_possible(cast["required_approvals"] || 1, approver_ids) do
       now = utc_now()
       ttl = cast["ttl_seconds"] || 300
       expires = DateTime.add(now, ttl, :second)
-      required = cast["required_approvals"] || max(1, length(approver_ids))
+      required = cast["required_approvals"] || 1
 
       Repo.transaction(fn ->
         {:ok, req} =
@@ -160,6 +161,7 @@ defmodule EAnyPanel.VaultRequests do
         else
           req = preload_approvers(Repo.get!(Request, req.id))
           notify_approvers(req)
+          _ = post_progress_message(req)
 
           Audit.log(user_id, "vault_request_partial_approve", "vault_request", req.id, opts, %{
             approved_count: approved_count,
@@ -649,6 +651,11 @@ defmodule EAnyPanel.VaultRequests do
       })
       |> Repo.update()
 
+    if req.status == "pending" do
+      _ = post_status_message(updated, "Süresi doldu")
+      notify_approvers(updated)
+    end
+
     updated
   end
 
@@ -698,7 +705,8 @@ defmodule EAnyPanel.VaultRequests do
 
   defp normalize_approver_ids(owner_id, attrs) do
     raw =
-      attrs["approver_ids"] || attrs["co_approver_ids"] || attrs["approvers"] || []
+      attrs["approver_ids"] || attrs["eligible_approvers"] || attrs["co_approver_ids"] ||
+        attrs["approvers"] || []
 
     ids =
       raw
@@ -730,18 +738,17 @@ defmodule EAnyPanel.VaultRequests do
   end
 
   defp ensure_can_decide(user_id, req) do
+    row = Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id)
+
     cond do
+      match?(%Approver{status: "pending"}, row) ->
+        :ok
+
+      match?(%Approver{}, row) ->
+        {:error, :already_decided}
+
       req.user_id == user_id ->
         :ok
-
-      match?(
-        %Approver{status: "pending"},
-        Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id)
-      ) ->
-        :ok
-
-      match?(%Approver{}, Repo.get_by(Approver, vault_request_id: req.id, user_id: user_id)) ->
-        {:error, :already_decided}
 
       true ->
         {:error, :forbidden}
@@ -764,10 +771,22 @@ defmodule EAnyPanel.VaultRequests do
       nil ->
         {:error, :forbidden}
 
-      row ->
+      %Approver{status: "pending"} = row ->
         row
         |> Approver.changeset(%{"status" => status, "decided_at" => now})
         |> Repo.update()
+
+      %Approver{} ->
+        {:error, :already_decided}
+    end
+  end
+
+  defp ensure_quorum_possible(required, approver_ids)
+       when is_integer(required) and is_list(approver_ids) do
+    if required > length(approver_ids) do
+      {:error, :required_exceeds_approvers}
+    else
+      :ok
     end
   end
 
@@ -786,9 +805,12 @@ defmodule EAnyPanel.VaultRequests do
   defp maybe_open_approval_thread(owner_id, req, approver_ids) do
     peers = Enum.reject(approver_ids, &(&1 == owner_id))
 
+    title = "Onay · #{String.slice(req.title || "", 0, 40)}"
+
     cond do
       peers == [] ->
-        {:ok, nil}
+        # Solo owner still gets a thread so the interactive card lives in Mesajlar.
+        Messaging.ensure_group(owner_id, [], title)
 
       length(peers) == 1 ->
         case Messaging.ensure_direct(owner_id, hd(peers)) do
@@ -797,7 +819,7 @@ defmodule EAnyPanel.VaultRequests do
         end
 
       true ->
-        Messaging.ensure_group(owner_id, peers, "Onay · #{String.slice(req.title || "", 0, 40)}")
+        Messaging.ensure_group(owner_id, peers, title)
     end
   rescue
     _ -> {:ok, nil}
@@ -838,6 +860,21 @@ defmodule EAnyPanel.VaultRequests do
     _ -> :ok
   end
 
+  defp post_progress_message(%Request{conversation_id: nil}), do: :ok
+
+  defp post_progress_message(%Request{} = req) do
+    approved = count_approver_status(req.id, "approved")
+    required = req.required_approvals || 1
+
+    Messaging.send_card_message(req.user_id, req.conversation_id, %{
+      body: "Onay ilerlemesi #{approved} / #{required}: #{req.title}",
+      attachment_type: "vault_request",
+      attachment_id: req.id
+    })
+  rescue
+    _ -> :ok
+  end
+
   defp notify_approvers(req) do
     pub = public(preload_approvers(req))
 
@@ -847,11 +884,16 @@ defmodule EAnyPanel.VaultRequests do
         list -> Enum.map(list, & &1.user_id) |> Enum.uniq()
       end
 
+    event =
+      if pub.status == "pending",
+        do: {:vault_request_pending, pub},
+        else: {:vault_request_resolved, pub}
+
     Enum.each(user_ids, fn uid ->
       Phoenix.PubSub.broadcast(
         EAnyPanel.PubSub,
         "notingen:approvals:#{uid}",
-        {:vault_request_pending, pub}
+        event
       )
     end)
 

@@ -204,6 +204,97 @@ defmodule EAnyPanel.VaultApprovalTest do
     refute inspect(final) =~ "S3cret-VALUE"
   end
 
+  test "duplicate vote by the same user is rejected", %{user: u} do
+    peer =
+      Accounts.create_user!(%{
+        email: "dup#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "viewer"
+      })
+
+    {:ok, req} =
+      VaultRequests.create(
+        u.id,
+        %{
+          "item" => "Mail",
+          "purpose" => "dup vote",
+          "scope" => "use",
+          "approver_ids" => [peer.id],
+          "required_approvals" => 2
+        },
+        %{"agent_name" => "grok"}
+      )
+
+    assert {:ok, partial} =
+             VaultRequests.approve(u.id, req.id, "1212", :once, %{"device_confirmed" => true})
+
+    assert partial.status == "pending"
+    assert partial.approved_count == 1
+
+    assert {:error, :already_decided} =
+             VaultRequests.approve(u.id, req.id, "1212", :once, %{"device_confirmed" => true})
+
+    {:ok, still} = VaultRequests.get(u.id, req.id)
+    assert still.status == "pending"
+    assert VaultRequests.public(still).approved_count == 1
+  end
+
+  test "any rejection ends the request", %{user: u} do
+    peer =
+      Accounts.create_user!(%{
+        email: "deny#{System.unique_integer([:positive])}@test.local",
+        password: "Testing123!",
+        role: "viewer"
+      })
+
+    {:ok, req} =
+      VaultRequests.create(
+        u.id,
+        %{
+          "item" => "Mail",
+          "purpose" => "reject path",
+          "scope" => "use",
+          "approver_ids" => [peer.id],
+          "required_approvals" => 2
+        },
+        %{"agent_name" => "claude"}
+      )
+
+    assert {:ok, denied} = VaultRequests.deny(peer.id, req.id, "3434")
+    assert denied.status == "denied"
+
+    assert {:error, {:not_pending, "denied"}} =
+             VaultRequests.approve(u.id, req.id, "3434", :once, %{"device_confirmed" => true})
+  end
+
+  test "required_approvals cannot exceed eligible approvers", %{user: u} do
+    assert {:error, :required_exceeds_approvers} =
+             VaultRequests.create(
+               u.id,
+               %{
+                 "item" => "Mail",
+                 "purpose" => "impossible quorum",
+                 "required_approvals" => 2
+               },
+               %{"agent_name" => "mcp"}
+             )
+  end
+
+  test "default required_approvals stays 1 for existing clients", %{user: u} do
+    {:ok, req} =
+      VaultRequests.create(u.id, %{"item" => "Mail", "purpose" => "legacy", "scope" => "use"}, %{
+        "agent_name" => "legacy"
+      })
+
+    assert req.required_approvals == 1
+    assert is_integer(req.conversation_id)
+
+    assert {:ok, approved} =
+             VaultRequests.approve(u.id, req.id, "5656", :once, %{"device_confirmed" => true})
+
+    assert approved.status == "approved"
+  end
+
   test "generic approval item_kind needs no password item", %{user: u} do
     assert {:ok, req} =
              VaultRequests.create(
