@@ -9,6 +9,7 @@ defmodule EAnyPanelWeb.LocaleSwitcher do
   attr :to, :string, default: "/"
   attr :id, :string, default: "locale-switcher"
   attr :class, :any, default: nil
+  attr :compact, :boolean, default: false
 
   def switcher(assigns) do
     assigns = assign(assigns, :locales, G.known_locales())
@@ -24,7 +25,7 @@ defmodule EAnyPanelWeb.LocaleSwitcher do
         onchange="window.location='/locale/'+this.value+'?to='+encodeURIComponent(window.location.pathname+window.location.search)"
       >
         <option :for={loc <- @locales} value={loc} selected={loc == @locale}>
-          {G.locale_label(loc)}
+          {if @compact, do: String.upcase(loc), else: G.locale_label(loc)}
         </option>
       </select>
     </div>

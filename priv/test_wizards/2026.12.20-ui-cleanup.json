@@ -66,6 +66,15 @@
       "anchor": "#notes-views",
       "expect": "view-all … view-calendar sırası; notes-templates yalnızca view=all",
       "safe_note": "Şablonla not açmak zorunda değilsin."
+    },
+    {
+      "id": "hizli-not",
+      "title": "8 · Hızlı ve akıcı not",
+      "what": "Notlar'da Hızlı not kutusuna kısa bir cümle yazıp Kaydet. Editör hemen açılsın, imleç gövdede olsun. Birkaç kelime daha yaz; kayıt durumu takılmadan güncellensin. İstersen + ile de yeni not aç.",
+      "path": "/admin/notingen",
+      "anchor": "#quick-capture",
+      "expect": "quick-note-input görünür; kayıt sonrası note-editor-page ve note-title-input; yazarken imleç zıplamaz",
+      "safe_note": "Gerçek müşteri metni veya şifre yazma. Test cümlesi yeterli."
     }
   ]
 }

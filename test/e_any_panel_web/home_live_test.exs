@@ -38,6 +38,8 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#device-vault-notes")
     assert has_element?(view, "#mobile-fab")
     assert has_element?(view, "#notes-home")
+    assert has_element?(view, "#quick-capture")
+    assert has_element?(view, "#quick-note-input")
 
     assert has_element?(view, "#simple-notes.ntg-masonry") ||
              has_element?(view, "#simple-notes")
@@ -46,6 +48,9 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     path = assert_patch(view)
     assert path =~ ~r|/admin/notingen/n/\d+|
     assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-title-input")
+    note = hd(Hub.list(admin.id, "note", "", ""))
+    assert has_element?(view, "#note-meta-form-#{note.id}")
     assert has_element?(view, "#note-editor-modes")
     assert has_element?(view, "#editor-mode-visual")
     assert has_element?(view, "#editor-mode-source")
@@ -55,7 +60,6 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#note-share-box")
     assert has_element?(view, "#note-visibility", "private")
     assert has_element?(view, "#open-share-sheet")
-    note = hd(Hub.list(admin.id, "note", "", ""))
     refute has_element?(view, "#delete-note-#{note.id}")
     assert has_element?(view, "#note-editor-source-#{note.id}")
 
@@ -301,6 +305,24 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     {:ok, match, _} = live(conn, "/admin/match")
     assert has_element?(match, "#match-home")
+  end
+
+  test "quick capture opens a focused editor note", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+    {:ok, view, _} = live(conn, "/admin/notingen")
+
+    view
+    |> form("#quick-capture", %{body: "Buy oat milk"})
+    |> render_submit()
+
+    path = assert_patch(view)
+    assert path =~ ~r|/admin/notingen/n/\d+|
+    assert has_element?(view, "#note-editor-page")
+    assert has_element?(view, "#note-title-input")
+
+    [saved] = Hub.list(admin.id, "note", "", "")
+    assert saved.body =~ "Buy oat milk"
   end
 
   test "viewer cannot open notes", %{conn: conn} do

@@ -170,9 +170,32 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("new", _, socket) do
     {:ok, note} =
-      Content.create_page(socket.assigns.current_user.id, %{"title" => "Yeni not"})
+      Content.create_page(socket.assigns.current_user.id, %{"title" => untitled_title()})
 
     {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+  end
+
+  def handle_event("quick_capture", %{"body" => body}, socket) do
+    body = body |> to_string() |> String.trim()
+
+    if body == "" do
+      {:noreply, socket}
+    else
+      title = note_title(untitled_title(), body)
+
+      {:ok, note} =
+        Content.create_page(socket.assigns.current_user.id, %{"title" => title})
+
+      {:ok, _} =
+        Hub.save(socket.assigns.current_user.id, note.id, %{
+          "kind" => "note",
+          "title" => title,
+          "body" => body,
+          "status" => "open"
+        })
+
+      {:noreply, push_patch(socket, to: ~p"/admin/notingen/n/#{note.id}")}
+    end
   end
 
   def handle_event("new_from_template", %{"slug" => slug}, socket) do
@@ -181,8 +204,21 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("toggle_block", %{"id" => id}, socket) do
-    {:ok, _} = Content.toggle_block(socket.assigns.current_user.id, id)
-    {:noreply, load_view(socket)}
+    blocks =
+      Enum.map(socket.assigns.view_blocks, fn block ->
+        if to_string(block.id) == to_string(id) do
+          %{block | checked: !block.checked}
+        else
+          block
+        end
+      end)
+
+    socket = assign(socket, :view_blocks, blocks)
+
+    case Content.toggle_block(socket.assigns.current_user.id, id) do
+      {:ok, _} -> {:noreply, socket}
+      _ -> {:noreply, load_view(socket)}
+    end
   end
 
   def handle_event("open", %{"id" => id}, socket) do
@@ -227,7 +263,7 @@ defmodule EAnyPanelWeb.HomeLive do
              page_title: updated.title,
              link_cards: LinkPreview.cards_from_text(updated.body || "")
            )
-           |> push_event("note-editor:saved", %{})}
+           |> push_event("note-editor:saved", %{saved: true})}
 
         {:error, _} ->
           {:noreply, assign(socket, editor_status: "error")}
@@ -258,6 +294,12 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("toggle_pin", %{"id" => id}, socket) do
+    notes =
+      Enum.map(socket.assigns[:notes] || [], fn note ->
+        if to_string(note.id) == to_string(id), do: %{note | pinned: !note.pinned}, else: note
+      end)
+
+    socket = assign(socket, :notes, notes)
     {:ok, _} = Hub.toggle_pin(socket.assigns.current_user.id, id)
 
     socket =
@@ -585,8 +627,8 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("add_due_todo", %{"text" => text}, socket) do
     due = LocalTime.end_of_today_utc()
-    {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || "Yapılacak", due)
-    {:noreply, socket |> load_view() |> put_flash(:info, "Yapılacak eklendi")}
+    {:ok, _} = Content.add_todo(socket.assigns.current_user.id, text || gettext("Todo"), due)
+    {:noreply, socket |> load_view() |> put_flash(:info, gettext("Reminder added"))}
   end
 
   def handle_event("add_shopping_item", %{"text" => text, "quantity" => qty}, socket) do
@@ -877,7 +919,7 @@ defmodule EAnyPanelWeb.HomeLive do
   defp note_title(title, body) do
     title = title |> to_string() |> String.trim()
 
-    if title == "" or title == "Yeni not" do
+    if title == "" or title in ["Yeni not", "Untitled", untitled_title()] do
       body
       |> to_string()
       |> String.split("\n", parts: 2)
@@ -886,7 +928,7 @@ defmodule EAnyPanelWeb.HomeLive do
       |> String.replace(~r/^#+\s*/, "")
       |> String.slice(0, 80)
       |> case do
-        "" -> "Yeni not"
+        "" -> untitled_title()
         value -> value
       end
     else
@@ -900,10 +942,10 @@ defmodule EAnyPanelWeb.HomeLive do
       flash={@flash}
       scope={@current_scope}
       current={home_nav_current(@view, @note)}
-      title={if(@note, do: @note.title || "Not", else: @page_title)}
+      title={if(@note, do: @note.title || gettext("Note"), else: @page_title)}
       show_fab={is_nil(@note)}
       fab_event="new"
-      fab_label="Yeni not"
+      fab_label={gettext("New note")}
       compact_header={not is_nil(@note)}
     >
       <:actions>
@@ -913,7 +955,7 @@ defmodule EAnyPanelWeb.HomeLive do
             type="button"
             class="ntg-icon-btn"
             phx-click="back"
-            aria-label="Liste"
+            aria-label={gettext("Back to list")}
           >
             <.icon name="hero-chevron-left" class="size-5" />
           </button>
@@ -924,7 +966,7 @@ defmodule EAnyPanelWeb.HomeLive do
             phx-click="open_share_sheet"
           >
             <.icon name="hero-paper-airplane" class="size-4" />
-            <span>Gönder</span>
+            <span>{gettext("Send")}</span>
           </button>
           <div class="relative">
             <button
@@ -933,7 +975,7 @@ defmodule EAnyPanelWeb.HomeLive do
               class="ntg-icon-btn"
               phx-click="toggle_note_menu"
               phx-value-id={@note.id}
-              aria-label="Diğer"
+              aria-label={gettext("More")}
             >
               <.icon name="hero-ellipsis-horizontal" class="size-5" />
             </button>
@@ -950,7 +992,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-click="toggle_pin"
                 phx-value-id={@note.id}
               >
-                {if @note.pinned, do: "Sabiti kaldır", else: "Sabitle"}
+                {if @note.pinned, do: gettext("Unpin"), else: gettext("Pin")}
               </button>
               <button
                 id={"delete-note-#{@note.id}"}
@@ -970,7 +1012,7 @@ defmodule EAnyPanelWeb.HomeLive do
             type="button"
             class="ntg-icon-btn"
             phx-click="toggle_import"
-            aria-label="İçe aktar"
+            aria-label={gettext("Import")}
           >
             <.icon name="hero-arrow-up-tray" class="size-5" />
           </button>
@@ -981,8 +1023,9 @@ defmodule EAnyPanelWeb.HomeLive do
         <section id="note-editor-page" class="ntg-editor min-w-0 overflow-x-hidden">
           <.form
             for={to_form(%{"title" => @note.title, "tags" => @note.tags || ""}, as: :note)}
-            id="note-meta-form"
-            phx-change="update_meta"
+            id={"note-meta-form-#{@note.id}"}
+            phx-hook="NoteMeta"
+            phx-update="ignore"
             phx-submit="update_meta"
             class="min-w-0"
           >
@@ -990,8 +1033,9 @@ defmodule EAnyPanelWeb.HomeLive do
               id="note-title-input"
               name="note[title]"
               value={@note.title}
+              data-note-title
               class="ntg-title-input"
-              placeholder="Başlıksız"
+              placeholder={gettext("Untitled")}
               autocomplete="off"
             />
             <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
@@ -1005,32 +1049,38 @@ defmodule EAnyPanelWeb.HomeLive do
                 id="note-tags-input"
                 name="note[tags]"
                 value={@note.tags || ""}
+                data-note-tags
                 class="ntg-tags-input"
-                placeholder="etiket ekle"
+                placeholder={gettext("Add tag")}
                 autocomplete="off"
               />
-              <span
-                id="editor-status"
-                data-editor-status
-                data-state={@editor_status}
-                class="ntg-status-bar"
-                aria-live="polite"
-              >
-                <span class="ntg-save-dot" data-state={@editor_status}></span>
-                <span class="ntg-status-text">
-                  <%= case @editor_status do %>
-                    <% "saving" -> %>
-                      {gettext("Saving…")}
-                    <% "saved" -> %>
-                      {gettext("Saved")}
-                    <% "error" -> %>
-                      {gettext("Save failed")}
-                    <% _ -> %>
-                  <% end %>
-                </span>
-              </span>
             </div>
           </.form>
+
+          <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+            <span
+              id="editor-status"
+              data-editor-status
+              data-state={@editor_status}
+              data-saving-label={gettext("Saving…")}
+              data-saved-label={gettext("Saved")}
+              class="ntg-status-bar"
+              aria-live="polite"
+            >
+              <span class="ntg-save-dot" data-state={@editor_status}></span>
+              <span class="ntg-status-text">
+                <%= case @editor_status do %>
+                  <% "saving" -> %>
+                    {gettext("Saving…")}
+                  <% "saved" -> %>
+                    {gettext("Saved")}
+                  <% "error" -> %>
+                    {gettext("Save failed")}
+                  <% _ -> %>
+                <% end %>
+              </span>
+            </span>
+          </div>
 
           <section id="note-share-box" class="sr-only" aria-hidden="true">
             <span id="note-visibility">{@note.visibility || "private"}</span>
@@ -1044,7 +1094,7 @@ defmodule EAnyPanelWeb.HomeLive do
               data-editor-modes
               class="note-editor-modes"
               role="tablist"
-              aria-label="Editör görünümü"
+              aria-label={gettext("Editor view")}
             >
               <button
                 id="editor-mode-visual"
@@ -1054,7 +1104,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 class="mode-btn is-active"
                 aria-selected="true"
               >
-                Yazı
+                {gettext("Write")}
               </button>
               <button
                 id="editor-mode-source"
@@ -1064,7 +1114,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 class="mode-btn"
                 aria-selected="false"
               >
-                Kaynak
+                {gettext("Source")}
               </button>
             </div>
             <div
@@ -1072,28 +1122,55 @@ defmodule EAnyPanelWeb.HomeLive do
               data-editor-toolbar
               class="note-editor-toolbar"
               role="toolbar"
-              aria-label="Biçim"
+              aria-label={gettext("Formatting")}
             >
-              <button type="button" class="toolbar-btn" data-cmd="h1" aria-label="Başlık 1">
+              <button
+                type="button"
+                class="toolbar-btn"
+                data-cmd="h1"
+                aria-label={gettext("Heading 1")}
+              >
                 H1
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="h2" aria-label="Başlık 2">
+              <button
+                type="button"
+                class="toolbar-btn"
+                data-cmd="h2"
+                aria-label={gettext("Heading 2")}
+              >
                 H2
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="bold" aria-label="Kalın">B</button>
-              <button type="button" class="toolbar-btn" data-cmd="italic" aria-label="İtalik">
+              <button type="button" class="toolbar-btn" data-cmd="bold" aria-label={gettext("Bold")}>
+                B
+              </button>
+              <button
+                type="button"
+                class="toolbar-btn"
+                data-cmd="italic"
+                aria-label={gettext("Italic")}
+              >
                 I
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="todo" aria-label="Yapılacak">
-                Todo
+              <button
+                type="button"
+                class="toolbar-btn"
+                data-cmd="todo"
+                aria-label={gettext("Checklist")}
+              >
+                {gettext("Todo")}
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="bullet" aria-label="Liste">
-                Liste
+              <button type="button" class="toolbar-btn" data-cmd="bullet" aria-label={gettext("List")}>
+                {gettext("List")}
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="link" aria-label="Bağlantı">
-                Link
+              <button type="button" class="toolbar-btn" data-cmd="link" aria-label={gettext("Link")}>
+                {gettext("Link")}
               </button>
-              <button type="button" class="toolbar-btn" data-cmd="slash" aria-label="Komutlar">
+              <button
+                type="button"
+                class="toolbar-btn"
+                data-cmd="slash"
+                aria-label={gettext("Commands")}
+              >
                 /
               </button>
             </div>
@@ -1103,6 +1180,8 @@ defmodule EAnyPanelWeb.HomeLive do
               phx-update="ignore"
               data-markdown={@note.body || ""}
               data-title={@note.title}
+              data-placeholder={gettext("Start writing. Type / for commands.")}
+              data-aria-label={gettext("Note body")}
               class="note-editor-host"
             >
             </div>
@@ -1114,8 +1193,8 @@ defmodule EAnyPanelWeb.HomeLive do
               spellcheck="false"
               autocomplete="off"
               autocapitalize="off"
-              aria-label="Markdown kaynağı"
-              placeholder="# Başlık\n\nMarkdown yazın…"
+              aria-label={gettext("Markdown source")}
+              placeholder={gettext("# Title\n\nWrite Markdown…")}
             ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
@@ -1321,10 +1400,38 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-chip-btn w-full justify-between"
           >
             <span>
-              Gelen · {@inbox.unread_messages} mesaj · {@inbox.pending_approvals} onay
+              {gettext("Inbox")} · {@inbox.unread_messages} {gettext("messages")} · {@inbox.pending_approvals} {gettext(
+                "approvals"
+              )}
             </span>
             <.icon name="hero-chevron-right" class="size-4 opacity-70" />
           </.link>
+
+          <form id="quick-capture" phx-submit="quick_capture" class="ntg-quick-capture">
+            <input
+              id="quick-note-input"
+              type="text"
+              name="body"
+              class="ntg-quick-capture-input"
+              placeholder={gettext("Quick note")}
+              aria-label={gettext("Quick note")}
+              autocomplete="off"
+              enterkeyhint="done"
+            />
+            <button id="quick-note-save" type="submit" class="ntg-chip-btn shrink-0">
+              {gettext("Save")}
+            </button>
+            <div class="hidden md:block">
+              <button
+                id="desktop-new-note"
+                type="button"
+                class="ntg-chip-btn shrink-0"
+                phx-click="new"
+              >
+                {gettext("New note")}
+              </button>
+            </div>
+          </form>
 
           <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
             <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
@@ -1334,8 +1441,8 @@ defmodule EAnyPanelWeb.HomeLive do
                 value={@query}
                 phx-debounce="250"
                 class="ntg-search-input"
-                placeholder="Notlarda ara · URL yapıştır"
-                aria-label="Notlarda ara"
+                placeholder={gettext("Search notes · paste a URL")}
+                aria-label={gettext("Search notes")}
               />
             </form>
           </div>
@@ -1380,7 +1487,7 @@ defmodule EAnyPanelWeb.HomeLive do
               phx-click="new_from_template"
               phx-value-slug={tpl.slug}
             >
-              {tpl.title}
+              {template_title(tpl)}
             </button>
           </div>
 
@@ -1405,10 +1512,10 @@ defmodule EAnyPanelWeb.HomeLive do
               <input
                 name="text"
                 class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Yeni anımsatıcı (bugün)"
+                placeholder={gettext("New reminder (today)")}
                 required
               />
-              <button type="submit" class="btn btn-primary min-h-11">Ekle</button>
+              <button type="submit" class="btn btn-primary min-h-11">{gettext("Add")}</button>
             </form>
             <form
               :if={@view == "links"}
@@ -1427,10 +1534,10 @@ defmodule EAnyPanelWeb.HomeLive do
                 <input
                   name="title"
                   class="input input-bordered min-h-11 min-w-0 flex-1"
-                  placeholder="Başlık"
+                  placeholder={gettext("Title")}
                   value={@draft_title}
                 />
-                <button type="submit" class="btn btn-primary min-h-11">Kaydet</button>
+                <button type="submit" class="btn btn-primary min-h-11">{gettext("Save")}</button>
               </div>
             </form>
             <div
@@ -1439,15 +1546,15 @@ defmodule EAnyPanelWeb.HomeLive do
               class="mb-3 rounded-xl border border-base-300 bg-base-100 p-4"
             >
               <p class="text-sm opacity-80">
-                Şifreler de not biçimidir; kasa ekranında ekleyip açarsınız.
+                {gettext("Passwords are notes too. Add and open them in the vault.")}
               </p>
               <a href={~p"/admin/passwords"} class="btn btn-primary btn-sm mt-3" id="open-vault">
-                Kasayı aç
+                {gettext("Open vault")}
               </a>
             </div>
 
             <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
-              Bu görünümde öğe yok.
+              {gettext("Nothing in this view.")}
             </p>
 
             <div
@@ -1513,10 +1620,13 @@ defmodule EAnyPanelWeb.HomeLive do
                     :if={block.type in ["todo", "checklist_item"]}
                     type="button"
                     id={"toggle-block-#{block.id}"}
-                    class="ntg-icon-btn"
                     phx-click="toggle_block"
                     phx-value-id={block.id}
-                    aria-label="İşaretle"
+                    aria-label={gettext("Toggle")}
+                    class={[
+                      "ntg-icon-btn ntg-check-btn",
+                      block.checked && "is-checked"
+                    ]}
                   >
                     {if block.checked, do: "✓", else: "○"}
                   </button>
@@ -1526,7 +1636,7 @@ defmodule EAnyPanelWeb.HomeLive do
                         block.type}
                     </p>
                     <p class="text-xs opacity-60">
-                      {(block.page && block.page.title) || "Sayfa"}
+                      {(block.page && block.page.title) || gettext("Page")}
                       <%= if block.due_at do %>
                         · {LocalTime.format_day_time(block.due_at)}
                       <% end %>
@@ -1542,7 +1652,7 @@ defmodule EAnyPanelWeb.HomeLive do
                     phx-click="open"
                     phx-value-id={block.page_id}
                   >
-                    Aç
+                    {gettext("Open")}
                   </button>
                 </div>
               </article>
@@ -1557,9 +1667,9 @@ defmodule EAnyPanelWeb.HomeLive do
             data-kind="note"
             class="ntg-list-card border-warning/40"
           >
-            <p class="font-semibold">Sadece bu cihazda</p>
+            <p class="font-semibold">{gettext("This device only")}</p>
             <p class="mt-1 text-xs opacity-70">
-              Tarayıcıda şifreli saklanır. Sunucu düz metni almaz.
+              {gettext("Encrypted in the browser. The server never receives plaintext.")}
             </p>
             <div data-vault-locked class="mt-3">
               <form
@@ -1571,28 +1681,32 @@ defmodule EAnyPanelWeb.HomeLive do
                   class="input input-bordered w-full"
                   type="password"
                   name="passphrase"
-                  placeholder="Cihaz parolası"
+                  placeholder={gettext("Device passphrase")}
                   required
                   autocomplete="off"
                 />
-                <button class="btn btn-outline min-h-11" type="submit">Aç</button>
+                <button class="btn btn-outline min-h-11" type="submit">{gettext("Unlock")}</button>
               </form>
             </div>
             <div data-vault-open hidden class="mt-3 grid gap-3">
               <div class="grid gap-2">
-                <input class="input input-bordered w-full" name="local_title" placeholder="Başlık" />
+                <input
+                  class="input input-bordered w-full"
+                  name="local_title"
+                  placeholder={gettext("Title")}
+                />
                 <textarea
                   class="textarea textarea-bordered w-full"
                   name="local_body"
                   rows="4"
-                  placeholder="Yalnızca bu cihazda kalacak not"
+                  placeholder={gettext("Note that stays on this device")}
                 ></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" class="btn btn-primary btn-sm min-h-11" data-vault-add>
-                    Cihaza kaydet
+                    {gettext("Save on device")}
                   </button>
                   <button type="button" class="btn btn-ghost btn-sm min-h-11" data-vault-export>
-                    Şifreli yedek
+                    {gettext("Encrypted backup")}
                   </button>
                 </div>
               </div>
@@ -1657,7 +1771,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-value-id={note.id}
               >
                 <div class="ntg-pin-cover" style={"background: #{note_cover_color(note)}"}>
-                  <span :if={note.pinned} class="ntg-pin-badge">Sabit</span>
+                  <span :if={note.pinned} class="ntg-pin-badge">{gettext("Pinned")}</span>
                   <span class="ntg-pin-initial">{String.first(note.title || "?") || "?"}</span>
                 </div>
                 <div class="ntg-pin-body">
@@ -1676,7 +1790,7 @@ defmodule EAnyPanelWeb.HomeLive do
                   data-no-long-press
                   phx-click="open_note_actions"
                   phx-value-id={note.id}
-                  aria-label="Hızlı işlemler"
+                  aria-label={gettext("Quick actions")}
                 >
                   <.icon name="hero-ellipsis-horizontal" class="size-4" />
                 </button>
@@ -1748,4 +1862,13 @@ defmodule EAnyPanelWeb.HomeLive do
   defp view_title("passwords"), do: gettext("Passwords")
   defp view_title("domains"), do: gettext("Domains")
   defp view_title(_), do: gettext("Notes")
+
+  defp untitled_title, do: gettext("Untitled")
+
+  defp template_title(%{slug: "alisveris"}), do: gettext("Shopping list")
+  defp template_title(%{slug: "yapilacaklar"}), do: gettext("Todos")
+  defp template_title(%{slug: "gunluk"}), do: gettext("Journal")
+  defp template_title(%{slug: "toplanti"}), do: gettext("Meeting note")
+  defp template_title(%{title: title}), do: title
+  defp template_title(_), do: gettext("Template")
 end

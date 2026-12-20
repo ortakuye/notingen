@@ -1,5 +1,5 @@
-#: lib/e_any_panel_web/components/mobile_shell.ex:314
-#: lib/e_any_panel_web/components/mobile_shell.ex:347
+#: lib/e_any_panel_web/components/mobile_shell.ex:322
+#: lib/e_any_panel_web/components/mobile_shell.ex:355
 #: lib/e_any_panel_web/live/connectors_live.ex:106
 #: lib/e_any_panel_web/live/dashboard_live.ex:320
 #: lib/e_any_panel_web/live/dashboard_live.ex:614
@@ -7,9 +7,9 @@
 msgid "API keys"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:315
-#: lib/e_any_panel_web/components/mobile_shell.ex:348
-#: lib/e_any_panel_web/components/mobile_shell.ex:374
+#: lib/e_any_panel_web/components/mobile_shell.ex:323
+#: lib/e_any_panel_web/components/mobile_shell.ex:356
+#: lib/e_any_panel_web/components/mobile_shell.ex:382
 #: lib/e_any_panel_web/live/dashboard_live.ex:41
 #: lib/e_any_panel_web/live/dashboard_live.ex:181
 #: lib/e_any_panel_web/live/dashboard_live.ex:663
@@ -17,9 +17,9 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:309
-#: lib/e_any_panel_web/components/mobile_shell.ex:337
-#: lib/e_any_panel_web/components/mobile_shell.ex:369
+#: lib/e_any_panel_web/components/mobile_shell.ex:317
+#: lib/e_any_panel_web/components/mobile_shell.ex:345
+#: lib/e_any_panel_web/components/mobile_shell.ex:377
 #: lib/e_any_panel_web/live/connectors_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Approvals"
@@ -30,9 +30,9 @@ msgstr ""
 msgid "Back to panel"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:302
+#: lib/e_any_panel_web/components/mobile_shell.ex:310
 #: lib/e_any_panel_web/live/calendar_live.ex:194
-#: lib/e_any_panel_web/live/home_live.ex:1366
+#: lib/e_any_panel_web/live/home_live.ex:1471
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr ""
@@ -42,14 +42,14 @@ msgstr ""
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:245
-#: lib/e_any_panel_web/live/messages_live.ex:938
+#: lib/e_any_panel_web/components/mobile_shell.ex:252
+#: lib/e_any_panel_web/live/messages_live.ex:1078
 #: lib/e_any_panel_web/live/passwords_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:238
+#: lib/e_any_panel_web/components/mobile_shell.ex:245
 #, elixir-autogen, elixir-format
 msgid "Close menu"
 msgstr ""
@@ -59,7 +59,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:344
+#: lib/e_any_panel_web/components/mobile_shell.ex:352
 #: lib/e_any_panel_web/live/connectors_live.ex:73
 #: lib/e_any_panel_web/live/connectors_live.ex:175
 #: lib/e_any_panel_web/live/connectors_live.ex:198
@@ -72,7 +72,7 @@ msgstr ""
 msgid "Connect to your panel."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:311
+#: lib/e_any_panel_web/components/mobile_shell.ex:319
 #: lib/e_any_panel_web/live/connectors_live.ex:14
 #, elixir-autogen, elixir-format
 msgid "Connect · Apps"
@@ -98,8 +98,8 @@ msgstr ""
 msgid "Download Android"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:312
-#: lib/e_any_panel_web/components/mobile_shell.ex:345
+#: lib/e_any_panel_web/components/mobile_shell.ex:320
+#: lib/e_any_panel_web/components/mobile_shell.ex:353
 #, elixir-autogen, elixir-format
 msgid "Download app"
 msgstr ""
@@ -125,9 +125,9 @@ msgstr ""
 msgid "Enter the code from your authenticator app."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:308
-#: lib/e_any_panel_web/components/mobile_shell.ex:343
-#: lib/e_any_panel_web/components/mobile_shell.ex:372
+#: lib/e_any_panel_web/components/mobile_shell.ex:316
+#: lib/e_any_panel_web/components/mobile_shell.ex:351
+#: lib/e_any_panel_web/components/mobile_shell.ex:380
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr ""
@@ -147,9 +147,10 @@ msgstr ""
 msgid "In-panel chat with an unread badge in the Me menu."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:296
-#: lib/e_any_panel_web/components/mobile_shell.ex:327
-#: lib/e_any_panel_web/components/mobile_shell.ex:363
+#: lib/e_any_panel_web/components/mobile_shell.ex:304
+#: lib/e_any_panel_web/components/mobile_shell.ex:335
+#: lib/e_any_panel_web/components/mobile_shell.ex:371
+#: lib/e_any_panel_web/live/home_live.ex:1403
 #, elixir-autogen, elixir-format
 msgid "Inbox"
 msgstr ""
@@ -166,7 +167,7 @@ msgstr ""
 
 #: lib/e_any_panel_web/live/claim_live.ex:30
 #: lib/e_any_panel_web/live/claim_live.ex:86
-#: lib/e_any_panel_web/live/messages_live.ex:991
+#: lib/e_any_panel_web/live/messages_live.ex:1131
 #, elixir-autogen, elixir-format
 msgid "Join"
 msgstr ""
@@ -181,7 +182,7 @@ msgstr ""
 msgid "Join to keep your notes and links permanently."
 msgstr ""
 
-#: lib/e_any_panel_web/components/locale_switcher.ex:18
+#: lib/e_any_panel_web/components/locale_switcher.ex:19
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr ""
@@ -191,13 +192,13 @@ msgstr ""
 msgid "Leave without joining"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:303
-#: lib/e_any_panel_web/live/home_live.ex:1747
+#: lib/e_any_panel_web/components/mobile_shell.ex:311
+#: lib/e_any_panel_web/live/home_live.ex:1859
 #, elixir-autogen, elixir-format
 msgid "Links"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:286
+#: lib/e_any_panel_web/components/mobile_shell.ex:294
 #, elixir-autogen, elixir-format
 msgid "Log out"
 msgstr ""
@@ -212,7 +213,7 @@ msgstr ""
 msgid "MCP endpoint and Connect for ChatGPT and similar clients."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:204
+#: lib/e_any_panel_web/components/mobile_shell.ex:211
 #, elixir-autogen, elixir-format
 msgid "Main menu"
 msgstr ""
@@ -222,9 +223,9 @@ msgstr ""
 msgid "Markdown/TSV file mirror and calendar view."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:231
-#: lib/e_any_panel_web/components/mobile_shell.ex:333
-#: lib/e_any_panel_web/components/mobile_shell.ex:365
+#: lib/e_any_panel_web/components/mobile_shell.ex:238
+#: lib/e_any_panel_web/components/mobile_shell.ex:341
+#: lib/e_any_panel_web/components/mobile_shell.ex:373
 #, elixir-autogen, elixir-format
 msgid "Me"
 msgstr ""
@@ -234,17 +235,18 @@ msgstr ""
 msgid "Member sign-in"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:310
-#: lib/e_any_panel_web/components/mobile_shell.ex:339
-#: lib/e_any_panel_web/components/mobile_shell.ex:371
+#: lib/e_any_panel_web/components/mobile_shell.ex:318
+#: lib/e_any_panel_web/components/mobile_shell.ex:347
+#: lib/e_any_panel_web/components/mobile_shell.ex:379
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:72
-#: lib/e_any_panel_web/live/messages_live.ex:19
-#: lib/e_any_panel_web/live/messages_live.ex:86
+#: lib/e_any_panel_web/live/messages_live.ex:21
+#: lib/e_any_panel_web/live/messages_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Messages"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:341
+#: lib/e_any_panel_web/components/mobile_shell.ex:349
+#: lib/e_any_panel_web/live/home_live.ex:978
 #, elixir-autogen, elixir-format
 msgid "More"
 msgstr ""
@@ -259,14 +261,14 @@ msgstr ""
 msgid "No account?"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:295
-#: lib/e_any_panel_web/components/mobile_shell.ex:326
-#: lib/e_any_panel_web/components/mobile_shell.ex:362
+#: lib/e_any_panel_web/components/mobile_shell.ex:303
+#: lib/e_any_panel_web/components/mobile_shell.ex:334
+#: lib/e_any_panel_web/components/mobile_shell.ex:370
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:64
 #: lib/e_any_panel_web/live/connectors_live.ex:185
 #: lib/e_any_panel_web/live/dashboard_live.ex:274
 #: lib/e_any_panel_web/live/home_live.ex:39
-#: lib/e_any_panel_web/live/home_live.ex:1750
+#: lib/e_any_panel_web/live/home_live.ex:1862
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr ""
@@ -289,21 +291,21 @@ msgstr ""
 msgid "Password accepted. Enter your 2FA code."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:304
-#: lib/e_any_panel_web/components/mobile_shell.ex:335
-#: lib/e_any_panel_web/components/mobile_shell.ex:367
+#: lib/e_any_panel_web/components/mobile_shell.ex:312
+#: lib/e_any_panel_web/components/mobile_shell.ex:343
+#: lib/e_any_panel_web/components/mobile_shell.ex:375
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:68
 #: lib/e_any_panel_web/live/dashboard_live.ex:296
-#: lib/e_any_panel_web/live/home_live.ex:1748
+#: lib/e_any_panel_web/live/home_live.ex:1860
 #: lib/e_any_panel_web/live/passwords_live.ex:20
 #: lib/e_any_panel_web/live/passwords_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "Passwords"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:313
-#: lib/e_any_panel_web/components/mobile_shell.ex:346
-#: lib/e_any_panel_web/components/mobile_shell.ex:373
+#: lib/e_any_panel_web/components/mobile_shell.ex:321
+#: lib/e_any_panel_web/components/mobile_shell.ex:354
+#: lib/e_any_panel_web/components/mobile_shell.ex:381
 #: lib/e_any_panel_web/live/dashboard_live.ex:331
 #: lib/e_any_panel_web/live/dashboard_live.ex:611
 #: lib/e_any_panel_web/live/profile_live.ex:14
@@ -312,7 +314,7 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:114
+#: lib/e_any_panel_web/components/mobile_shell.ex:121
 #, elixir-autogen, elixir-format
 msgid "Quick switcher"
 msgstr ""
@@ -322,8 +324,8 @@ msgstr ""
 msgid "Register"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:298
-#: lib/e_any_panel_web/live/home_live.ex:1746
+#: lib/e_any_panel_web/components/mobile_shell.ex:306
+#: lib/e_any_panel_web/live/home_live.ex:1858
 #, elixir-autogen, elixir-format
 msgid "Reminders"
 msgstr ""
@@ -333,14 +335,14 @@ msgstr ""
 msgid "SHA-256 and steps"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:83
+#: lib/e_any_panel_web/components/mobile_shell.ex:84
 #, elixir-autogen, elixir-format
 msgid "Search pages"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:305
-#: lib/e_any_panel_web/components/mobile_shell.ex:336
-#: lib/e_any_panel_web/components/mobile_shell.ex:368
+#: lib/e_any_panel_web/components/mobile_shell.ex:313
+#: lib/e_any_panel_web/components/mobile_shell.ex:344
+#: lib/e_any_panel_web/components/mobile_shell.ex:376
 #: lib/e_any_panel_web/live/dashboard_live.ex:285
 #: lib/e_any_panel_web/live/dashboard_live.ex:618
 #, elixir-autogen, elixir-format
@@ -357,7 +359,7 @@ msgstr ""
 msgid "Setup notes"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:145
+#: lib/e_any_panel_web/components/mobile_shell.ex:152
 #, elixir-autogen, elixir-format
 msgid "Side menu"
 msgstr ""
@@ -374,9 +376,9 @@ msgstr ""
 msgid "TipTap editor, search, templates, and a mobile shell."
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:307
-#: lib/e_any_panel_web/components/mobile_shell.ex:338
-#: lib/e_any_panel_web/components/mobile_shell.ex:370
+#: lib/e_any_panel_web/components/mobile_shell.ex:315
+#: lib/e_any_panel_web/components/mobile_shell.ex:346
+#: lib/e_any_panel_web/components/mobile_shell.ex:378
 #, elixir-autogen, elixir-format
 msgid "Today"
 msgstr ""
@@ -487,7 +489,7 @@ msgstr ""
 msgid "or email"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1347
+#: lib/e_any_panel_web/live/home_live.ex:1452
 #, elixir-autogen, elixir-format
 msgid "Note views"
 msgstr ""
@@ -582,7 +584,7 @@ msgstr ""
 msgid "Inbox empty. Use + on Notes for a new note."
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1642
+#: lib/e_any_panel_web/live/home_live.ex:1754
 #, elixir-autogen, elixir-format
 msgid "No notes yet. Tap + to start writing."
 msgstr ""
@@ -592,39 +594,44 @@ msgstr ""
 msgid "No shares yet. Make a note public to see it here."
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1732
+#: lib/e_any_panel_web/live/home_live.ex:1844
 #: lib/e_any_panel_web/live/passwords_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1711
+#: lib/e_any_panel_web/live/home_live.ex:1653
+#: lib/e_any_panel_web/live/home_live.ex:1823
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1721
-#: lib/e_any_panel_web/live/messages_live.ex:904
+#: lib/e_any_panel_web/live/home_live.ex:995
+#: lib/e_any_panel_web/live/home_live.ex:1833
+#: lib/e_any_panel_web/live/messages_live.ex:1044
 #, elixir-autogen, elixir-format
 msgid "Pin"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1027
+#: lib/e_any_panel_web/live/home_live.ex:1078
 #, elixir-autogen, elixir-format
 msgid "Save failed"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1025
+#: lib/e_any_panel_web/live/home_live.ex:1066
+#: lib/e_any_panel_web/live/home_live.ex:1076
 #, elixir-autogen, elixir-format
 msgid "Saved"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1023
+#: lib/e_any_panel_web/live/home_live.ex:1065
+#: lib/e_any_panel_web/live/home_live.ex:1074
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr ""
 
-#: lib/e_any_panel_web/live/home_live.ex:1721
+#: lib/e_any_panel_web/live/home_live.ex:995
+#: lib/e_any_panel_web/live/home_live.ex:1833
 #, elixir-autogen, elixir-format
 msgid "Unpin"
 msgstr ""
@@ -687,6 +694,7 @@ msgid "Actor"
 msgstr ""
 
 #: lib/e_any_panel_web/live/connectors_live.ex:114
+#: lib/e_any_panel_web/live/home_live.ex:1516
 #, elixir-autogen, elixir-format
 msgid "Add"
 msgstr ""
@@ -759,12 +767,12 @@ msgstr ""
 msgid "Coming later"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:122
+#: lib/e_any_panel_web/components/mobile_shell.ex:129
 #, elixir-autogen, elixir-format
 msgid "Command field"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:121
+#: lib/e_any_panel_web/components/mobile_shell.ex:128
 #, elixir-autogen, elixir-format
 msgid "Command: NOT · #tag · @user · not …"
 msgstr ""
@@ -807,7 +815,7 @@ msgstr ""
 msgid "Could not update"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:982
+#: lib/e_any_panel_web/live/messages_live.ex:1122
 #, elixir-autogen, elixir-format
 msgid "Create"
 msgstr ""
@@ -817,7 +825,7 @@ msgstr ""
 msgid "Created:"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:127
+#: lib/e_any_panel_web/components/mobile_shell.ex:134
 #, elixir-autogen, elixir-format
 msgid "Ctrl/Cmd+K · Enter runs · #tag · @user · Esc closes"
 msgstr ""
@@ -852,6 +860,7 @@ msgstr ""
 msgid "Desktop Plugins → MCPs → Streamable HTTP"
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1682
 #: lib/e_any_panel_web/live/passwords_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "Device passphrase"
@@ -872,12 +881,13 @@ msgstr ""
 msgid "Domain settings saved"
 msgstr ""
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:306
-#: lib/e_any_panel_web/live/home_live.ex:1749
+#: lib/e_any_panel_web/components/mobile_shell.ex:314
+#: lib/e_any_panel_web/live/home_live.ex:1861
 #, elixir-autogen, elixir-format
 msgid "Domains"
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1707
 #: lib/e_any_panel_web/live/passwords_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Encrypted backup"
@@ -923,7 +933,7 @@ msgstr ""
 msgid "Inside messages; Approvals is the backup screen"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:988
+#: lib/e_any_panel_web/live/messages_live.ex:1128
 #, elixir-autogen, elixir-format
 msgid "Invite code"
 msgstr ""
@@ -938,6 +948,8 @@ msgstr ""
 msgid "Kimsufi · Tuxee · services"
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1165
+#: lib/e_any_panel_web/live/home_live.ex:1166
 #: lib/e_any_panel_web/live/passwords_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Link"
@@ -968,7 +980,7 @@ msgstr ""
 msgid "Messaging"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:914
+#: lib/e_any_panel_web/live/messages_live.ex:1054
 #, elixir-autogen, elixir-format
 msgid "Mute"
 msgstr ""
@@ -1001,15 +1013,15 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:853
-#: lib/e_any_panel_web/live/messages_live.ex:854
-#: lib/e_any_panel_web/live/messages_live.ex:892
-#: lib/e_any_panel_web/live/messages_live.ex:932
+#: lib/e_any_panel_web/live/messages_live.ex:993
+#: lib/e_any_panel_web/live/messages_live.ex:994
+#: lib/e_any_panel_web/live/messages_live.ex:1032
+#: lib/e_any_panel_web/live/messages_live.ex:1072
 #, elixir-autogen, elixir-format
 msgid "New chat"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:950
+#: lib/e_any_panel_web/live/messages_live.ex:1090
 #, elixir-autogen, elixir-format
 msgid "New chat (email)"
 msgstr ""
@@ -1019,7 +1031,7 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:866
+#: lib/e_any_panel_web/live/messages_live.ex:1006
 #, elixir-autogen, elixir-format
 msgid "No chats yet. Tap + to start one."
 msgstr ""
@@ -1079,6 +1091,7 @@ msgstr ""
 msgid "Only an admin can change roles."
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1550
 #: lib/e_any_panel_web/live/passwords_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Open vault"
@@ -1188,11 +1201,14 @@ msgid "Role"
 msgstr ""
 
 #: lib/e_any_panel_web/live/dashboard_live.ex:491
+#: lib/e_any_panel_web/live/home_live.ex:1422
+#: lib/e_any_panel_web/live/home_live.ex:1538
 #: lib/e_any_panel_web/live/profile_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1704
 #: lib/e_any_panel_web/live/passwords_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Save on device"
@@ -1213,13 +1229,13 @@ msgstr ""
 msgid "Saved passwords"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:842
-#: lib/e_any_panel_web/live/messages_live.ex:844
+#: lib/e_any_panel_web/live/messages_live.ex:982
+#: lib/e_any_panel_web/live/messages_live.ex:984
 #, elixir-autogen, elixir-format
 msgid "Search chats"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:952
+#: lib/e_any_panel_web/live/messages_live.ex:1092
 #, elixir-autogen, elixir-format
 msgid "Search people"
 msgstr ""
@@ -1259,12 +1275,12 @@ msgstr ""
 msgid "Social feed — turn on later"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:979
+#: lib/e_any_panel_web/live/messages_live.ex:1119
 #, elixir-autogen, elixir-format
 msgid "Space name"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:974
+#: lib/e_any_panel_web/live/messages_live.ex:1114
 #, elixir-autogen, elixir-format
 msgid "Spaces"
 msgstr ""
@@ -1289,6 +1305,7 @@ msgstr ""
 msgid "The server never sees the contents."
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1668
 #: lib/e_any_panel_web/live/passwords_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "This device only"
@@ -1321,6 +1338,7 @@ msgstr ""
 msgid "URL: the address above"
 msgstr ""
 
+#: lib/e_any_panel_web/live/home_live.ex:1686
 #: lib/e_any_panel_web/live/passwords_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Unlock"
@@ -1368,7 +1386,7 @@ msgstr ""
 msgid "in chat"
 msgstr ""
 
-#: lib/e_any_panel_web/live/messages_live.ex:996
+#: lib/e_any_panel_web/live/messages_live.ex:1136
 #, elixir-autogen, elixir-format
 msgid "private"
 msgstr ""
@@ -1381,4 +1399,230 @@ msgstr ""
 #: lib/e_any_panel_web/live/connectors_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "— name: chatgpt, scope: vault,cards,write. Copy the eany_… value once."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1197
+#, elixir-autogen, elixir-format
+msgid "# Title\n\nWrite Markdown…"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1054
+#, elixir-autogen, elixir-format
+msgid "Add tag"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:958
+#, elixir-autogen, elixir-format
+msgid "Back to list"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1143
+#, elixir-autogen, elixir-format
+msgid "Bold"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1158
+#, elixir-autogen, elixir-format
+msgid "Checklist"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1172
+#, elixir-autogen, elixir-format
+msgid "Commands"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1097
+#, elixir-autogen, elixir-format
+msgid "Editor view"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1670
+#, elixir-autogen, elixir-format
+msgid "Encrypted in the browser. The server never receives plaintext."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1125
+#, elixir-autogen, elixir-format
+msgid "Formatting"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1131
+#, elixir-autogen, elixir-format
+msgid "Heading 1"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1139
+#, elixir-autogen, elixir-format
+msgid "Heading 2"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1015
+#, elixir-autogen, elixir-format
+msgid "Import"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1150
+#, elixir-autogen, elixir-format
+msgid "Italic"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1868
+#, elixir-autogen, elixir-format
+msgid "Journal"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1162
+#: lib/e_any_panel_web/live/home_live.ex:1163
+#, elixir-autogen, elixir-format
+msgid "List"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1196
+#, elixir-autogen, elixir-format
+msgid "Markdown source"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1869
+#, elixir-autogen, elixir-format
+msgid "Meeting note"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:948
+#: lib/e_any_panel_web/live/home_live.ex:1430
+#, elixir-autogen, elixir-format
+msgid "New note"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1513
+#, elixir-autogen, elixir-format
+msgid "New reminder (today)"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:945
+#, elixir-autogen, elixir-format
+msgid "Note"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1184
+#, elixir-autogen, elixir-format
+msgid "Note body"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1700
+#, elixir-autogen, elixir-format
+msgid "Note that stays on this device"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1555
+#, elixir-autogen, elixir-format
+msgid "Nothing in this view."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1637
+#, elixir-autogen, elixir-format
+msgid "Page"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1547
+#, elixir-autogen, elixir-format
+msgid "Passwords are notes too. Add and open them in the vault."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1772
+#, elixir-autogen, elixir-format
+msgid "Pinned"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1791
+#, elixir-autogen, elixir-format
+msgid "Quick actions"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1416
+#: lib/e_any_panel_web/live/home_live.ex:1417
+#, elixir-autogen, elixir-format
+msgid "Quick note"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1443
+#, elixir-autogen, elixir-format
+msgid "Search notes"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1442
+#, elixir-autogen, elixir-format
+msgid "Search notes · paste a URL"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:969
+#, elixir-autogen, elixir-format
+msgid "Send"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1866
+#, elixir-autogen, elixir-format
+msgid "Shopping list"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1117
+#, elixir-autogen, elixir-format
+msgid "Source"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1183
+#, elixir-autogen, elixir-format
+msgid "Start writing. Type / for commands."
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1871
+#, elixir-autogen, elixir-format
+msgid "Template"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1535
+#: lib/e_any_panel_web/live/home_live.ex:1694
+#, elixir-autogen, elixir-format
+msgid "Title"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:630
+#: lib/e_any_panel_web/live/home_live.ex:1160
+#, elixir-autogen, elixir-format
+msgid "Todo"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1867
+#, elixir-autogen, elixir-format
+msgid "Todos"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1623
+#, elixir-autogen, elixir-format
+msgid "Toggle"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1038
+#: lib/e_any_panel_web/live/home_live.ex:1864
+#, elixir-autogen, elixir-format
+msgid "Untitled"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1107
+#, elixir-autogen, elixir-format
+msgid "Write"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1403
+#, elixir-autogen, elixir-format
+msgid "approvals"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:1403
+#, elixir-autogen, elixir-format
+msgid "messages"
+msgstr ""
+
+#: lib/e_any_panel_web/live/home_live.ex:631
+#, elixir-autogen, elixir-format
+msgid "Reminder added"
 msgstr ""
