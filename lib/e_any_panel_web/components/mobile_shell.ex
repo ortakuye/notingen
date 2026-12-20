@@ -73,7 +73,8 @@ defmodule EAnyPanelWeb.MobileShell do
                   locale={@locale}
                   to={~p"/admin/notingen"}
                   id="shell-locale"
-                  class="hidden sm:inline-flex"
+                  compact={true}
+                  class="hidden md:inline-flex [&_select]:min-w-[3.4rem] [&_select]:px-1.5"
                 />
                 <button
                   id="header-search"
@@ -85,17 +86,24 @@ defmodule EAnyPanelWeb.MobileShell do
                   <.icon name="hero-magnifying-glass" class="size-5" />
                 </button>
                 {render_slot(@actions)}
-                <.logout_button
-                  id="header-logout"
-                  class="ntg-icon-btn md:hidden min-h-11 px-2 text-sm font-medium"
-                />
+                <div class="md:hidden">
+                  <.logout_button
+                    id="header-logout"
+                    class="ntg-icon-btn min-h-11 px-2 text-sm font-medium"
+                  />
+                </div>
               </div>
             </header>
             {render_slot(@inner_block)}
           </div>
         </div>
 
-        <.bottom_tabs current={@current} unread={@unread} inbox_badge={@inbox_badge} />
+        <.bottom_tabs
+          current={@current}
+          unread={@unread}
+          inbox_badge={@inbox_badge}
+          locale={@locale}
+        />
 
         <button
           :if={@show_fab and @fab == []}
@@ -202,6 +210,7 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
   attr :inbox_badge, :integer, default: 0
+  attr :locale, :string, default: "en"
 
   def bottom_tabs(assigns) do
     ~H"""
@@ -248,6 +257,14 @@ defmodule EAnyPanelWeb.MobileShell do
             <button type="button" id="more-sheet-close" class="more-sheet-close" data-more-close>
               {gettext("Close")}
             </button>
+          </div>
+          <div id="more-locale" class="px-3 pb-2">
+            <EAnyPanelWeb.LocaleSwitcher.switcher
+              locale={@locale}
+              to={~p"/admin/notingen"}
+              id="more-locale-switcher"
+              class="w-full [&_select]:w-full"
+            />
           </div>
           <.logout_button id="more-logout-top" class="more-sheet-link text-error" />
           <section

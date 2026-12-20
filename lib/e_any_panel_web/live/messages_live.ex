@@ -18,7 +18,7 @@ defmodule EAnyPanelWeb.MessagesLive do
      socket
      |> assign(
        current_scope: %{user: user},
-       page_title: "Mesajlar",
+       page_title: gettext("Messages"),
        conversation: nil,
        peers: [],
        peer_query: "",
@@ -36,6 +36,7 @@ defmodule EAnyPanelWeb.MessagesLive do
        spaces: [],
        jump_unread?: false,
        browser_notify?: true,
+       compose_open?: false,
        approval_cards: %{},
        approval_pins: %{},
        pin_configured?: ApprovalPin.configured?(user.id)
@@ -77,6 +78,7 @@ defmodule EAnyPanelWeb.MessagesLive do
        action_msg: nil,
        edit_id: nil,
        jump_unread?: conversation.unread_count > 0,
+       compose_open?: false,
        approval_cards: load_approval_cards(user_id, messages)
      )
      |> stream(:messages, messages, reset: true)
@@ -87,12 +89,20 @@ defmodule EAnyPanelWeb.MessagesLive do
     {:noreply,
      assign(socket,
        conversation: nil,
-       page_title: "Mesajlar",
+       page_title: gettext("Messages"),
        peer_last_read_at: nil,
        peer_typing?: false,
        reply_to: nil,
        action_msg: nil
      )}
+  end
+
+  def handle_event("open_compose", _params, socket) do
+    {:noreply, assign(socket, compose_open?: true)}
+  end
+
+  def handle_event("close_compose", _params, socket) do
+    {:noreply, assign(socket, compose_open?: false, peers: [], peer_query: "")}
   end
 
   def handle_event("search_peers", %{"q" => q}, socket) do
@@ -116,7 +126,8 @@ defmodule EAnyPanelWeb.MessagesLive do
     {:ok, conv} =
       Messaging.ensure_direct(socket.assigns.current_user.id, String.to_integer(peer_id))
 
-    {:noreply, push_patch(socket, to: ~p"/admin/messages/#{conv.id}")}
+    {:noreply,
+     socket |> assign(compose_open?: false) |> push_patch(to: ~p"/admin/messages/#{conv.id}")}
   end
 
   def handle_event("open", %{"id" => id}, socket) do
@@ -322,6 +333,7 @@ defmodule EAnyPanelWeb.MessagesLive do
       {:ok, %{channel: ch}} ->
         {:noreply,
          socket
+         |> assign(compose_open?: false)
          |> refresh_spaces()
          |> push_patch(to: ~p"/admin/messages/#{ch.id}")}
 
@@ -960,74 +972,29 @@ defmodule EAnyPanelWeb.MessagesLive do
         </div>
       <% else %>
         <section id="messages-home" class="grid min-w-0 gap-3 overflow-x-hidden">
-          <form id="inbox-search" phx-change="search_inbox" class="min-w-0">
-            <input
-              id="inbox-search-input"
-              type="search"
-              name="q"
-              value={@inbox_query}
-              placeholder="Sohbet ara"
-              class="ntg-search"
-              aria-label="Sohbet ara"
-              phx-debounce="200"
-            />
-          </form>
-
-          <form id="peer-search" phx-change="search_peers" class="grid gap-2">
-            <input
-              id="peer-search-input"
-              type="search"
-              name="q"
-              value={@peer_query}
-              placeholder="Yeni sohbet (e-posta)"
-              class="input input-bordered min-h-11 w-full"
-              aria-label="Kişi ara"
-            />
-          </form>
-          <div :if={@peers != []} id="peer-results" class="grid gap-1">
+          <div id="messages-toolbar" class="flex min-w-0 items-center gap-2">
+            <form id="inbox-search" phx-change="search_inbox" class="min-w-0 flex-1">
+              <input
+                id="inbox-search-input"
+                type="search"
+                name="q"
+                value={@inbox_query}
+                placeholder={gettext("Search chats")}
+                class="ntg-search"
+                aria-label={gettext("Search chats")}
+                phx-debounce="200"
+              />
+            </form>
             <button
-              :for={peer <- @peers}
-              id={"peer-#{peer.id}"}
+              id="messages-new"
               type="button"
-              class="conversation-row"
-              phx-click="start_chat"
-              phx-value-id={peer.id}
+              class="btn btn-primary btn-sm min-h-11 min-w-11 shrink-0 px-0"
+              phx-click="open_compose"
+              aria-label={gettext("New chat")}
+              title={gettext("New chat")}
             >
-              <div class="chat-avatar" style={"background: #{avatar_accent(peer.email)}"}>
-                {avatar_initial(peer.email)}
-              </div>
-              <div class="min-w-0 flex-1 text-left">
-                <p class="truncate font-medium">{peer.email}</p>
-              </div>
+              <.icon name="hero-plus" class="size-5" />
             </button>
-          </div>
-
-          <div id="spaces-panel" class="ntg-list-card">
-            <p class="text-sm font-semibold">Alanlar (Discord-lite)</p>
-            <form id="create-space" phx-submit="create_space" class="mt-2 flex gap-2">
-              <input
-                name="name"
-                class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Alan adı"
-                required
-              />
-              <button type="submit" class="btn btn-primary min-h-11">Oluştur</button>
-            </form>
-            <form id="join-space" phx-submit="join_invite" class="mt-2 flex gap-2">
-              <input
-                name="token"
-                class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder="Davet kodu"
-                required
-              />
-              <button type="submit" class="btn btn-outline min-h-11">Katıl</button>
-            </form>
-            <div :if={@spaces != []} class="mt-2 grid gap-1">
-              <p :for={space <- @spaces} id={"space-#{space.id}"} class="text-sm opacity-80">
-                {space.name}
-                <span class="opacity-50">· özel</span>
-              </p>
-            </div>
           </div>
 
           <div id="conversation-list" class="grid gap-1">
@@ -1036,7 +1003,7 @@ defmodule EAnyPanelWeb.MessagesLive do
               id="messages-empty"
               class="py-8 text-center text-sm opacity-60"
             >
-              Henüz sohbet yok. Yukarıdan kişi arayın.
+              {gettext("No chats yet. Tap + to start one.")}
             </p>
             <div
               :for={c <- @conversations}
@@ -1062,7 +1029,7 @@ defmodule EAnyPanelWeb.MessagesLive do
                     </span>
                   </div>
                   <p class="truncate text-xs opacity-60">
-                    {(c.last_message && c.last_message.body) || "Yeni sohbet"}
+                    {(c.last_message && c.last_message.body) || gettext("New chat")}
                   </p>
                 </div>
                 <span :if={c.unread_count > 0} class="badge badge-primary">{c.unread_count}</span>
@@ -1074,7 +1041,7 @@ defmodule EAnyPanelWeb.MessagesLive do
                   class="ntg-icon-btn"
                   phx-click="toggle_pin"
                   phx-value-id={c.id}
-                  aria-label="Sabitle"
+                  aria-label={gettext("Pin")}
                 >
                   <.icon name="hero-bookmark" class="size-4" />
                 </button>
@@ -1084,7 +1051,7 @@ defmodule EAnyPanelWeb.MessagesLive do
                   class="ntg-icon-btn"
                   phx-click="toggle_mute"
                   phx-value-id={c.id}
-                  aria-label="Sessize al"
+                  aria-label={gettext("Mute")}
                 >
                   <.icon name="hero-bell-slash" class="size-4" />
                 </button>
@@ -1092,6 +1059,86 @@ defmodule EAnyPanelWeb.MessagesLive do
             </div>
           </div>
         </section>
+
+        <div
+          :if={@compose_open?}
+          id="messages-new-sheet"
+          class="ntg-sheet-backdrop"
+          phx-click="close_compose"
+        >
+          <div class="ntg-sheet" id="messages-new-panel" phx-click-away="close_compose">
+            <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <p class="text-sm font-semibold">{gettext("New chat")}</p>
+              <button
+                id="close-compose"
+                type="button"
+                class="ntg-icon-btn"
+                phx-click="close_compose"
+                aria-label={gettext("Close")}
+              >
+                <.icon name="hero-x-mark" class="size-4" />
+              </button>
+            </div>
+
+            <form id="peer-search" phx-change="search_peers" class="grid gap-2">
+              <input
+                id="peer-search-input"
+                type="search"
+                name="q"
+                value={@peer_query}
+                placeholder={gettext("New chat (email)")}
+                class="input input-bordered min-h-11 w-full"
+                aria-label={gettext("Search people")}
+              />
+            </form>
+            <div :if={@peers != []} id="peer-results" class="mt-2 grid gap-1">
+              <button
+                :for={peer <- @peers}
+                id={"peer-#{peer.id}"}
+                type="button"
+                class="conversation-row"
+                phx-click="start_chat"
+                phx-value-id={peer.id}
+              >
+                <div class="chat-avatar" style={"background: #{avatar_accent(peer.email)}"}>
+                  {avatar_initial(peer.email)}
+                </div>
+                <div class="min-w-0 flex-1 text-left">
+                  <p class="truncate font-medium">{peer.email}</p>
+                </div>
+              </button>
+            </div>
+
+            <div id="spaces-panel" class="ntg-list-card mt-4">
+              <p class="text-sm font-semibold">{gettext("Spaces")}</p>
+              <form id="create-space" phx-submit="create_space" class="mt-2 flex gap-2">
+                <input
+                  name="name"
+                  class="input input-bordered min-h-11 min-w-0 flex-1"
+                  placeholder={gettext("Space name")}
+                  required
+                />
+                <button type="submit" class="btn btn-primary min-h-11">{gettext("Create")}</button>
+              </form>
+              <form id="join-space" phx-submit="join_invite" class="mt-2 flex gap-2">
+                <input
+                  name="token"
+                  class="input input-bordered min-h-11 min-w-0 flex-1"
+                  placeholder={gettext("Invite code")}
+                  required
+                />
+                <button type="submit" class="btn btn-outline min-h-11">{gettext("Join")}</button>
+              </form>
+              <div :if={@spaces != []} class="mt-2 grid gap-1">
+                <p :for={space <- @spaces} id={"space-#{space.id}"} class="text-sm opacity-80">
+                  {space.name}
+                  <span class="opacity-50">· {gettext("private")}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       <% end %>
     </EAnyPanelWeb.MobileShell.shell>
     """

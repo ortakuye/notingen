@@ -26,6 +26,7 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/e_any_panel"
 import topbar from "../vendor/topbar"
 import NoteEditor from "./hooks/note_editor"
+import NoteMeta from "./hooks/note_meta"
 import LocalMarkdown from "./hooks/local_markdown"
 import DeviceVault from "./hooks/device_vault"
 import ChatThread from "./hooks/chat_thread"
@@ -69,6 +70,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     ...colocatedHooks,
     CopyButton,
     NoteEditor,
+    NoteMeta,
     LocalMarkdown,
     DeviceVault,
     ChatThread,

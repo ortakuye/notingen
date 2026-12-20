@@ -11,7 +11,7 @@ defmodule EAnyPanelWeb.ProfileLive do
      socket
      |> assign(
        current_scope: %{user: user, tenant: tenant},
-       page_title: "Profil",
+       page_title: gettext("Profile"),
        tenant: tenant,
        public_url: Tenants.default_public_url(tenant),
        preview_url: Tenants.default_public_url(tenant)
@@ -52,7 +52,7 @@ defmodule EAnyPanelWeb.ProfileLive do
            preview_url: url
          )
          |> assign_tenant_form(tenant)
-         |> put_flash(:info, "Domain ayarları kaydedildi")}
+         |> put_flash(:info, gettext("Domain settings saved"))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :tenant))}
@@ -69,19 +69,21 @@ defmodule EAnyPanelWeb.ProfileLive do
       flash={@flash}
       scope={@current_scope}
       current="profile"
-      title="Profil"
+      title={gettext("Profile")}
     >
-      <section id="profile-home" class="rounded-xl border border-base-300 bg-base-100 p-5">
+      <section id="profile-home" class="ntg-list-card">
         <p class="font-semibold">{@current_user.email}</p>
         <p class="mt-2 text-sm opacity-70">
-          Kişisel notlar ve şifreler siz paylaşmadıkça gizli kalır. Cihaz-içi kayıtlar sunucuya gitmez.
+          {gettext(
+            "Personal notes and passwords stay private unless you share them. Device-only records never go to the server."
+          )}
         </p>
       </section>
 
-      <section id="tenant-domain" class="mt-4 rounded-xl border border-base-300 bg-base-100 p-5">
-        <h2 class="font-semibold text-primary">NOTINGEN adresin</h2>
+      <section id="tenant-domain" class="ntg-list-card mt-4">
+        <h2 class="font-semibold text-primary">{gettext("Your NOTINGEN address")}</h2>
         <p class="mt-1 text-sm opacity-70">
-          Şu an:
+          {gettext("Now:")}
           <a
             id="tenant-public-url"
             class="link font-medium"
@@ -100,16 +102,21 @@ defmodule EAnyPanelWeb.ProfileLive do
           phx-submit="save_domain"
           class="mt-4 space-y-3"
         >
-          <.input field={@form[:name]} type="text" label="Workspace adı" autocomplete="organization" />
+          <.input
+            field={@form[:name]}
+            type="text"
+            label={gettext("Workspace name")}
+            autocomplete="organization"
+          />
           <.input
             field={@form[:slug]}
             type="text"
-            label="Kısa ad (slug)"
+            label={gettext("Short name (slug)")}
             placeholder="ornek"
           />
 
           <fieldset id="tenant-url-mode" class="rounded-xl border border-base-300 p-3">
-            <legend class="px-1 text-sm font-medium">Adres biçimi</legend>
+            <legend class="px-1 text-sm font-medium">{gettext("Address format")}</legend>
             <div class="mt-2 grid gap-2">
               <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-base-300 p-3 has-[:checked]:border-primary">
                 <input
@@ -120,7 +127,7 @@ defmodule EAnyPanelWeb.ProfileLive do
                   class="radio radio-primary mt-1"
                 />
                 <span>
-                  <span class="font-medium">Alt alan</span>
+                  <span class="font-medium">{gettext("Subdomain")}</span>
                   <span class="block text-xs opacity-60">xxxx.notingen.com</span>
                 </span>
               </label>
@@ -133,7 +140,7 @@ defmodule EAnyPanelWeb.ProfileLive do
                   class="radio radio-primary mt-1"
                 />
                 <span>
-                  <span class="font-medium">Yol</span>
+                  <span class="font-medium">{gettext("Path")}</span>
                   <span class="block text-xs opacity-60">notingen.com/xxxx</span>
                 </span>
               </label>
@@ -146,8 +153,8 @@ defmodule EAnyPanelWeb.ProfileLive do
                   class="radio radio-primary mt-1"
                 />
                 <span>
-                  <span class="font-medium">Kendi domainim</span>
-                  <span class="block text-xs opacity-60">DNS + SSL sonra bağlanır</span>
+                  <span class="font-medium">{gettext("My own domain")}</span>
+                  <span class="block text-xs opacity-60">{gettext("DNS + SSL connect later")}</span>
                 </span>
               </label>
             </div>
@@ -156,19 +163,21 @@ defmodule EAnyPanelWeb.ProfileLive do
           <.input
             field={@form[:custom_domain]}
             type="text"
-            label="Özel domain"
-            placeholder="notes.ornek.com"
+            label={gettext("Custom domain")}
+            placeholder="notes.example.com"
           />
           <p class="text-xs opacity-60">
-            Özel domain seçtiysen DNS’i bu sunucuya yönlendirip NPM’de SSL aç. notingen.com alt alanı slug ile gelir.
+            {gettext(
+              "If you chose a custom domain, point DNS at this server and enable SSL in NPM. A notingen.com subdomain comes from the slug."
+            )}
           </p>
 
           <p id="tenant-preview" class="rounded-lg bg-base-200 px-3 py-2 text-sm">
-            Önizleme: <span class="font-medium">{@preview_url}</span>
+            {gettext("Preview:")} <span class="font-medium">{@preview_url}</span>
           </p>
 
-          <button id="tenant-domain-save" type="submit" class="btn btn-primary btn-sm">
-            Kaydet
+          <button id="tenant-domain-save" type="submit" class="btn btn-primary btn-sm min-h-11">
+            {gettext("Save")}
           </button>
         </.form>
       </section>

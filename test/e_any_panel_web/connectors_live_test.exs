@@ -31,6 +31,15 @@ defmodule EAnyPanelWeb.ConnectorsLiveTest do
     assert has_element?(view, "#connector-toggle-chatgpt")
 
     view |> element("#connector-toggle-chatgpt") |> render_click()
-    assert has_element?(view, "#connector-toggle-chatgpt", "Açık")
+    assert has_element?(view, "#connector-toggle-chatgpt", "On")
+  end
+
+  test "connectors page follows Turkish locale", %{conn: conn} do
+    {conn, user} = login(conn)
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id, locale: "tr"})
+    {:ok, view, html} = live(conn, ~p"/admin/notingen/baglantilar")
+
+    assert html =~ "Bağla"
+    assert has_element?(view, "#connector-toggle-chatgpt", "Bağla")
   end
 end

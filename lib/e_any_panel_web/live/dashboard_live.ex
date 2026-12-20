@@ -11,14 +11,14 @@ defmodule EAnyPanelWeb.DashboardLive do
   alias EAnyPanel.Panel
 
   @tabs [
-    dashboard: "Özet",
-    proxy_hosts: "Proxy",
-    access_lists: "Access",
-    certificates: "Sertifikalar",
-    users: "Kullanıcılar",
-    activity: "Aktivite",
-    audit_logs: "Audit",
-    settings: "Ayarlar"
+    :dashboard,
+    :proxy_hosts,
+    :access_lists,
+    :certificates,
+    :users,
+    :activity,
+    :audit_logs,
+    :settings
   ]
 
   @removed_tabs %{
@@ -38,7 +38,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     socket =
       socket
       |> assign(:current_scope, %{user: user})
-      |> assign(:page_title, "Yönetim")
+      |> assign(:page_title, gettext("Admin"))
       |> assign(:tab, :dashboard)
       |> assign(:tabs, @tabs)
       |> assign(:visible_tabs, visible_tabs)
@@ -61,7 +61,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       {:navigate, path} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Bu bölüm NOTINGEN içinde.")
+         |> put_flash(:info, gettext("This section lives inside NOTINGEN."))
          |> push_navigate(to: path)}
 
       {:patch, path} ->
@@ -77,7 +77,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     else
       {:noreply,
        socket
-       |> put_flash(:error, "Bu sekmeye erişim yetkiniz yok.")
+       |> put_flash(:error, gettext("You do not have access to this tab."))
        |> push_patch(to: ~p"/admin/dashboard?tab=dashboard")}
     end
   rescue
@@ -119,7 +119,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     if tab_atom in socket.assigns.visible_tabs do
       {:noreply, push_patch(socket, to: ~p"/admin/dashboard?tab=#{tab}")}
     else
-      {:noreply, put_flash(socket, :error, "Bu sekmeye erişim yetkiniz yok.")}
+      {:noreply, put_flash(socket, :error, gettext("You do not have access to this tab."))}
     end
   rescue
     _ -> {:noreply, socket}
@@ -160,7 +160,7 @@ defmodule EAnyPanelWeb.DashboardLive do
 
       {:noreply, assign(socket, :app_users, Accounts.list_users())}
     else
-      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
+      {:noreply, put_flash(socket, :error, gettext("Only an admin can change roles."))}
     end
   end
 
@@ -172,29 +172,33 @@ defmodule EAnyPanelWeb.DashboardLive do
 
       {:noreply, assign(socket, :app_users, Accounts.list_users())}
     else
-      {:noreply, put_flash(socket, :error, "Sadece admin rol değiştirebilir.")}
+      {:noreply, put_flash(socket, :error, gettext("Only an admin can change roles."))}
     end
   end
 
   def render(assigns) do
     ~H"""
-    <.toolkit flash={@flash} scope={@current_scope} current="admin" title="Yönetim">
+    <.toolkit flash={@flash} scope={@current_scope} current="admin" title={gettext("Admin")}>
       <:actions>
         <button
           id="ops-refresh"
           type="button"
           class="btn btn-ghost btn-sm"
           phx-click="refresh"
-          title="Yenile"
+          title={gettext("Refresh")}
         >
           <.icon name="hero-arrow-path" class="size-4" />
-          <span class="hidden sm:inline">Yenile</span>
+          <span class="hidden sm:inline">{gettext("Refresh")}</span>
         </button>
       </:actions>
 
-      <nav id="ops-tabs" class="mb-5 flex gap-1 overflow-x-auto pb-1" aria-label="Yönetim sekmeleri">
+      <nav
+        id="ops-tabs"
+        class="mb-5 flex gap-1 overflow-x-auto pb-1"
+        aria-label={gettext("Admin tabs")}
+      >
         <.link
-          :for={{key, label} <- @tabs}
+          :for={key <- @tabs}
           :if={key in @visible_tabs}
           id={"ops-tab-#{key}"}
           patch={~p"/admin/dashboard?tab=#{key}"}
@@ -203,19 +207,21 @@ defmodule EAnyPanelWeb.DashboardLive do
             if(@tab == key, do: "btn-primary", else: "btn-ghost")
           ]}
         >
-          {label}
+          {tab_label(key)}
         </.link>
       </nav>
 
       <div id="ops-account" class="mb-4 text-xs opacity-60">
-        Giriş yapan: {@current_user.email}
+        {gettext("Signed in:")} {@current_user.email}
       </div>
 
       <%= case @tab do %>
         <% :dashboard -> %>
           <section id="ops-home" class="space-y-6">
             <p class="text-sm opacity-70 max-w-xl">
-              Sunucu ve erişim işleri burada. Not, bağlantı, anımsatıcı ve şifre Ben / Notlar altında.
+              {gettext(
+                "Server and access work lives here. Notes, links, reminders, and passwords stay under Me / Notes."
+              )}
             </p>
 
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -223,36 +229,36 @@ defmodule EAnyPanelWeb.DashboardLive do
                 :if={:proxy_hosts in @visible_tabs}
                 patch={~p"/admin/dashboard?tab=proxy_hosts"}
                 id="ops-stat-proxy"
-                class="rounded-xl border border-base-300 bg-base-100 p-4 hover:border-primary/40"
+                class="ntg-list-card hover:border-primary/40"
               >
-                <p class="text-xs opacity-60">Proxy</p>
+                <p class="text-xs opacity-60">{gettext("Proxy")}</p>
                 <p class="mt-1 text-2xl font-semibold">{length(@npm_proxy_hosts)}</p>
               </.link>
               <.link
                 :if={:certificates in @visible_tabs}
                 patch={~p"/admin/dashboard?tab=certificates"}
                 id="ops-stat-certs"
-                class="rounded-xl border border-base-300 bg-base-100 p-4 hover:border-primary/40"
+                class="ntg-list-card hover:border-primary/40"
               >
-                <p class="text-xs opacity-60">Sertifikalar</p>
+                <p class="text-xs opacity-60">{gettext("Certificates")}</p>
                 <p class="mt-1 text-2xl font-semibold">{length(@npm_certificates)}</p>
               </.link>
               <.link
                 :if={:users in @visible_tabs}
                 patch={~p"/admin/dashboard?tab=users"}
                 id="ops-stat-users"
-                class="rounded-xl border border-base-300 bg-base-100 p-4 hover:border-primary/40"
+                class="ntg-list-card hover:border-primary/40"
               >
-                <p class="text-xs opacity-60">Kullanıcılar</p>
+                <p class="text-xs opacity-60">{gettext("Users")}</p>
                 <p class="mt-1 text-2xl font-semibold">{length(@app_users)}</p>
               </.link>
               <.link
                 :if={:audit_logs in @visible_tabs}
                 patch={~p"/admin/dashboard?tab=audit_logs"}
                 id="ops-stat-audit"
-                class="rounded-xl border border-base-300 bg-base-100 p-4 hover:border-primary/40"
+                class="ntg-list-card hover:border-primary/40"
               >
-                <p class="text-xs opacity-60">Audit</p>
+                <p class="text-xs opacity-60">{gettext("Audit")}</p>
                 <p class="mt-1 text-2xl font-semibold">{length(@npm_audit_logs)}</p>
               </.link>
             </div>
@@ -261,34 +267,34 @@ defmodule EAnyPanelWeb.DashboardLive do
               <.link
                 navigate={~p"/admin/notingen"}
                 id="ops-go-notingen"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-document-text" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">Notlar</span>
-                  <span class="text-xs opacity-60">NOTINGEN ana akış</span>
+                  <span class="block font-medium">{gettext("Notes")}</span>
+                  <span class="text-xs opacity-60">{gettext("NOTINGEN main flow")}</span>
                 </span>
               </.link>
               <.link
                 navigate={~p"/admin/notingen/sunucular"}
                 id="ops-go-sunucular"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-server-stack" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">Sunucular</span>
-                  <span class="text-xs opacity-60">Kimsufi · Tuxee · servisler</span>
+                  <span class="block font-medium">{gettext("Servers")}</span>
+                  <span class="text-xs opacity-60">{gettext("Kimsufi · Tuxee · services")}</span>
                 </span>
               </.link>
               <.link
                 navigate={~p"/admin/passwords"}
                 id="ops-go-passwords"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-key" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">Şifreler</span>
-                  <span class="text-xs opacity-60">Kişisel kasa</span>
+                  <span class="block font-medium">{gettext("Passwords")}</span>
+                  <span class="text-xs opacity-60">{gettext("Personal vault")}</span>
                 </span>
               </.link>
               <a
@@ -296,34 +302,34 @@ defmodule EAnyPanelWeb.DashboardLive do
                 href={@vault_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-lock-closed" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">Bitwarden kasa</span>
+                  <span class="block font-medium">{gettext("Bitwarden vault")}</span>
                   <span class="text-xs opacity-60">Vaultwarden</span>
                 </span>
               </a>
               <.link
                 navigate={~p"/admin/api-tokens"}
                 id="ops-go-api"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-command-line" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">API anahtarları</span>
+                  <span class="block font-medium">{gettext("API keys")}</span>
                   <span class="text-xs opacity-60">Bearer eany_…</span>
                 </span>
               </.link>
               <.link
                 navigate={~p"/admin/profile"}
                 id="ops-go-profile"
-                class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3 hover:border-primary/40"
+                class="ntg-list-card flex items-center gap-3 hover:border-primary/40"
               >
                 <.icon name="hero-user-circle" class="size-5 shrink-0 opacity-70" />
                 <span>
-                  <span class="block font-medium">Profil</span>
-                  <span class="text-xs opacity-60">Hesap · 2FA</span>
+                  <span class="block font-medium">{gettext("Profile")}</span>
+                  <span class="text-xs opacity-60">{gettext("Account · 2FA")}</span>
                 </span>
               </.link>
             </div>
@@ -333,7 +339,7 @@ defmodule EAnyPanelWeb.DashboardLive do
             <article
               :for={h <- @npm_proxy_hosts}
               class={[
-                "rounded-xl border border-base-300 bg-base-100 p-4",
+                "ntg-list-card",
                 h.ssl == "Let's Encrypt" && "border-t-4 border-t-primary"
               ]}
             >
@@ -346,7 +352,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                 >
                   {h.domain}
                 </a>
-                <span class="badge badge-success badge-sm shrink-0">Online</span>
+                <span class="badge badge-success badge-sm shrink-0">{gettext("Online")}</span>
               </div>
               <p class="mt-1 truncate font-mono text-xs opacity-60">{h.forward_url}</p>
               <div class="mt-3 flex flex-wrap gap-1.5">
@@ -357,22 +363,24 @@ defmodule EAnyPanelWeb.DashboardLive do
                   {h.ssl}
                 </span>
                 <span class="badge badge-sm badge-outline">{h.access}</span>
-                <span :if={h.block_exploits} class="badge badge-sm badge-warning">Exploit Guard</span>
+                <span :if={h.block_exploits} class="badge badge-sm badge-warning">
+                  {gettext("Exploit Guard")}
+                </span>
               </div>
-              <p class="mt-3 text-[11px] opacity-40">Created: {h.created_on}</p>
+              <p class="mt-3 text-[11px] opacity-40">{gettext("Created:")} {h.created_on}</p>
             </article>
             <p :if={@npm_proxy_hosts == []} class="col-span-full py-8 text-center opacity-50">
-              Proxy host yok veya NPM yanıt vermedi.
+              {gettext("No proxy hosts, or NPM did not respond.")}
             </p>
           </div>
         <% :access_lists -> %>
-          <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+          <div class="ntg-list-card overflow-x-auto">
             <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Name</th>
-                  <th>Clients</th>
+                  <th>{gettext("Name")}</th>
+                  <th>{gettext("Clients")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -385,13 +393,13 @@ defmodule EAnyPanelWeb.DashboardLive do
             </table>
           </div>
         <% :certificates -> %>
-          <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+          <div class="ntg-list-card overflow-x-auto">
             <table class="table table-zebra">
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Domain</th>
-                  <th>Expires</th>
+                  <th>{gettext("Domain")}</th>
+                  <th>{gettext("Expires")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -406,19 +414,19 @@ defmodule EAnyPanelWeb.DashboardLive do
         <% :users -> %>
           <div class="space-y-8">
             <section>
-              <h2 class="mb-2 text-lg font-semibold">Panel kullanıcıları</h2>
+              <h2 class="mb-2 text-lg font-semibold">{gettext("Panel users")}</h2>
               <p class="mb-3 text-xs opacity-60">
-                admin tüm ops sekmelerini görür · manager / viewer yalnızca atanan sekmeler.
+                {gettext("admin sees every ops tab · manager / viewer only assigned tabs.")}
               </p>
-              <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+              <div class="ntg-list-card overflow-x-auto">
                 <table class="table table-zebra">
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Email</th>
-                      <th>Rol</th>
+                      <th>{gettext("Email")}</th>
+                      <th>{gettext("Role")}</th>
                       <th>2FA</th>
-                      <th>İzinler</th>
+                      <th>{gettext("Permissions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -456,17 +464,17 @@ defmodule EAnyPanelWeb.DashboardLive do
                           phx-click="toggle_user_perms"
                           phx-value-user_id={u.id}
                         >
-                          İzinler
+                          {gettext("Permissions")}
                         </button>
                         <div
                           :if={@editing_perms_user == u.id}
                           class="mt-2 rounded bg-base-200 p-2"
                         >
-                          <p class="mb-1 text-xs">Sekme bazlı yetki:</p>
+                          <p class="mb-1 text-xs">{gettext("Per-tab access:")}</p>
                           <.form for={%{}} phx-submit="save_user_perms" phx-value-user_id={u.id}>
                             <div class="flex flex-wrap gap-1">
                               <label
-                                :for={t <- Keyword.keys(@tabs)}
+                                :for={t <- @tabs}
                                 class="flex items-center gap-1 text-xs"
                               >
                                 <input
@@ -479,7 +487,9 @@ defmodule EAnyPanelWeb.DashboardLive do
                                 {t}
                               </label>
                             </div>
-                            <button type="submit" class="btn btn-xs btn-primary mt-2">Kaydet</button>
+                            <button type="submit" class="btn btn-xs btn-primary mt-2">
+                              {gettext("Save")}
+                            </button>
                           </.form>
                         </div>
                       </td>
@@ -490,15 +500,15 @@ defmodule EAnyPanelWeb.DashboardLive do
             </section>
 
             <section>
-              <h2 class="mb-2 text-lg font-semibold">NPM Users</h2>
-              <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+              <h2 class="mb-2 text-lg font-semibold">{gettext("NPM users")}</h2>
+              <div class="ntg-list-card overflow-x-auto">
                 <table class="table table-zebra">
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Email</th>
-                      <th>Name</th>
-                      <th>Status</th>
+                      <th>{gettext("Email")}</th>
+                      <th>{gettext("Name")}</th>
+                      <th>{gettext("Status")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -506,7 +516,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                       <td>{u.id}</td>
                       <td>{u.email}</td>
                       <td>{u.name}</td>
-                      <td>{if u.disabled, do: "Disabled", else: "Active"}</td>
+                      <td>{if u.disabled, do: gettext("Disabled"), else: gettext("Active")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -515,15 +525,15 @@ defmodule EAnyPanelWeb.DashboardLive do
           </div>
         <% :activity -> %>
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section class="rounded-xl border border-base-300 bg-base-100 p-4">
-              <h2 class="mb-2 font-semibold">Erişim logları</h2>
+            <section class="ntg-list-card">
+              <h2 class="mb-2 font-semibold">{gettext("Access logs")}</h2>
               <div class="overflow-x-auto">
                 <table class="table table-sm table-zebra">
                   <thead>
                     <tr>
-                      <th>Zaman</th>
-                      <th>Kullanıcı</th>
-                      <th>Nesne</th>
+                      <th>{gettext("Time")}</th>
+                      <th>{gettext("User")}</th>
+                      <th>{gettext("Object")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -535,22 +545,22 @@ defmodule EAnyPanelWeb.DashboardLive do
                       </td>
                     </tr>
                     <tr :if={@access_logs == []}>
-                      <td colspan="3" class="py-4 text-center opacity-50">Kayıt yok</td>
+                      <td colspan="3" class="py-4 text-center opacity-50">{gettext("No records")}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </section>
-            <section class="rounded-xl border border-base-300 bg-base-100 p-4">
-              <h2 class="mb-2 font-semibold">NPM activity</h2>
+            <section class="ntg-list-card">
+              <h2 class="mb-2 font-semibold">{gettext("NPM activity")}</h2>
               <div class="overflow-x-auto">
                 <table class="table table-sm table-zebra">
                   <thead>
                     <tr>
-                      <th>Zaman</th>
-                      <th>Nesne</th>
-                      <th>İşlem</th>
-                      <th>Actor</th>
+                      <th>{gettext("Time")}</th>
+                      <th>{gettext("Object")}</th>
+                      <th>{gettext("Action")}</th>
+                      <th>{gettext("Actor")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -561,7 +571,7 @@ defmodule EAnyPanelWeb.DashboardLive do
                       <td class="text-xs opacity-70">{l.actor}</td>
                     </tr>
                     <tr :if={@npm_audit_logs == []}>
-                      <td colspan="4" class="py-4 text-center opacity-50">Kayıt yok</td>
+                      <td colspan="4" class="py-4 text-center opacity-50">{gettext("No records")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -569,14 +579,14 @@ defmodule EAnyPanelWeb.DashboardLive do
             </section>
           </div>
         <% :audit_logs -> %>
-          <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+          <div class="ntg-list-card overflow-x-auto">
             <table class="table table-zebra">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Object</th>
-                  <th>Action</th>
-                  <th>Actor</th>
+                  <th>{gettext("Time")}</th>
+                  <th>{gettext("Object")}</th>
+                  <th>{gettext("Action")}</th>
+                  <th>{gettext("Actor")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -592,17 +602,21 @@ defmodule EAnyPanelWeb.DashboardLive do
         <% :settings -> %>
           <div id="ops-settings" class="max-w-lg space-y-3">
             <p class="text-sm opacity-70">
-              Panel ayarları sade tutuluyor. Ortam ve gizli değerler sunucu `.env` / compose üzerinden.
+              {gettext(
+                "Panel settings stay simple. Environment and secret values come from the server `.env` / compose."
+              )}
             </p>
             <ul class="space-y-2 text-sm">
               <li>
-                <.link navigate={~p"/admin/profile"} class="link">Profil · 2FA</.link>
+                <.link navigate={~p"/admin/profile"} class="link">{gettext("Profile")} · 2FA</.link>
               </li>
               <li>
-                <.link navigate={~p"/admin/api-tokens"} class="link">API anahtarları</.link>
+                <.link navigate={~p"/admin/api-tokens"} class="link">{gettext("API keys")}</.link>
               </li>
               <li>
-                <.link navigate={~p"/admin/notingen/sunucular"} class="link">Sunucular</.link>
+                <.link navigate={~p"/admin/notingen/sunucular"} class="link">
+                  {gettext("Servers")}
+                </.link>
               </li>
             </ul>
           </div>
@@ -615,7 +629,7 @@ defmodule EAnyPanelWeb.DashboardLive do
     Application.get_env(:e_any_panel, :vaultwarden_url, "https://vault.notingen.com")
   end
 
-  defp visible_tabs_for(%{role: "admin"}), do: Keyword.keys(@tabs)
+  defp visible_tabs_for(%{role: "admin"}), do: @tabs
   defp visible_tabs_for(%{role: "manager"} = user), do: visible_tabs_from_allowed(user)
   defp visible_tabs_for(%{role: "viewer"} = user), do: visible_tabs_from_allowed(user)
   defp visible_tabs_for(_), do: [:dashboard]
@@ -624,10 +638,10 @@ defmodule EAnyPanelWeb.DashboardLive do
     allowed =
       case Accounts.allowed_tabs_for(user) do
         :all ->
-          Keyword.keys(@tabs)
+          @tabs
 
         tabs when is_list(tabs) ->
-          Enum.filter(Keyword.keys(@tabs), &(Atom.to_string(&1) in tabs))
+          Enum.filter(@tabs, &(Atom.to_string(&1) in tabs))
 
         _ ->
           []
@@ -635,6 +649,16 @@ defmodule EAnyPanelWeb.DashboardLive do
 
     (allowed ++ @default_viewer_tabs)
     |> Enum.uniq()
-    |> Enum.filter(&(&1 in Keyword.keys(@tabs)))
+    |> Enum.filter(&(&1 in @tabs))
   end
+
+  defp tab_label(:dashboard), do: gettext("Overview")
+  defp tab_label(:proxy_hosts), do: gettext("Proxy")
+  defp tab_label(:access_lists), do: gettext("Access")
+  defp tab_label(:certificates), do: gettext("Certificates")
+  defp tab_label(:users), do: gettext("Users")
+  defp tab_label(:activity), do: gettext("Activity")
+  defp tab_label(:audit_logs), do: gettext("Audit")
+  defp tab_label(:settings), do: gettext("Settings")
+  defp tab_label(_), do: gettext("Admin")
 end

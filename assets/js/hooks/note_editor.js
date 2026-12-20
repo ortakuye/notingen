@@ -79,10 +79,7 @@ const NoteEditor = {
       const draft = localStorage.getItem(this.draftKey)
       if (draft && draft.trim() && draft.trim() !== initial.trim()) {
         initial = draft
-        if (this.statusEl) {
-          this.statusEl.dataset.state = "draft"
-          this.statusEl.textContent = ""
-        }
+        if (this.statusEl) this.statusEl.dataset.state = "draft"
       }
     } catch (_err) {
       /* private mode */
@@ -94,7 +91,9 @@ const NoteEditor = {
       element: this.el,
       extensions: [
         StarterKit.configure({heading: {levels: [1, 2, 3]}}),
-        Placeholder.configure({placeholder: "Yazmaya başlayın. / ile komut açın."}),
+        Placeholder.configure({
+          placeholder: this.el.dataset.placeholder || "Start writing. Type / for commands.",
+        }),
         TaskList,
         TaskItem.configure({nested: true}),
         Link.configure({openOnClick: false, autolink: true}),
@@ -106,7 +105,7 @@ const NoteEditor = {
           class: "note-editor-prose",
           "data-testid": "note-editor-surface",
           role: "textbox",
-          "aria-label": "Not gövdesi",
+          "aria-label": this.el.dataset.ariaLabel || "Note body",
           "aria-multiline": "true",
           enterkeyhint: "enter",
         },
@@ -126,6 +125,7 @@ const NoteEditor = {
     this.bindPasteImage()
     this.syncToolbar()
     this.applyModeUi()
+    this.focusEditor()
 
     this.handleEvent("note-editor:set", ({markdown}) => {
       const next = markdown || ""
@@ -149,7 +149,11 @@ const NoteEditor = {
       }
       if (this.statusEl) {
         this.statusEl.dataset.state = "saved"
-        this.statusEl.textContent = ""
+        const text = this.statusEl.querySelector(".ntg-status-text")
+        if (text && !text.textContent.trim()) text.textContent = this.statusEl.dataset.savedLabel || "Saved"
+        this.statusEl.classList.remove("is-saved-pop")
+        void this.statusEl.offsetWidth
+        this.statusEl.classList.add("is-saved-pop")
       }
     })
 
@@ -308,7 +312,8 @@ const NoteEditor = {
   scheduleSaveMarkdown(markdown) {
     if (this.statusEl) {
       this.statusEl.dataset.state = "saving"
-      this.statusEl.textContent = ""
+      const text = this.statusEl.querySelector(".ntg-status-text")
+      if (text) text.textContent = this.statusEl.dataset.savingLabel || "Saving…"
     }
     try {
       localStorage.setItem(this.draftKey, markdown)
@@ -316,11 +321,24 @@ const NoteEditor = {
       /* quota / private */
     }
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.saveMarkdown(markdown), 550)
+    this.timer = setTimeout(() => this.saveMarkdown(markdown), 280)
+  },
+
+  currentTitle() {
+    const input = document.getElementById("note-title-input")
+    if (input && typeof input.value === "string") return input.value
+    return this.el.dataset.title || ""
+  },
+
+  focusEditor() {
+    if (!this.editor) return
+    window.requestAnimationFrame(() => {
+      if (this.mode === "visual" && this.editor) this.editor.commands.focus("end")
+    })
   },
 
   saveMarkdown(markdown) {
-    const title = this.el.dataset.title || ""
+    const title = this.currentTitle()
     try {
       localStorage.setItem(this.draftKey, markdown)
     } catch (_err) {
