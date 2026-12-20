@@ -21,7 +21,7 @@ defmodule EAnyPanelWeb.LocaleSwitcher do
         name="locale"
         class="select select-bordered select-sm min-h-10"
         data-to={@to}
-        onchange="window.location='/locale/'+this.value+'?to='+encodeURIComponent(this.dataset.to||'/')"
+        onchange="window.location='/locale/'+this.value+'?to='+encodeURIComponent(window.location.pathname+window.location.search)"
       >
         <option :for={loc <- @locales} value={loc} selected={loc == @locale}>
           {G.locale_label(loc)}

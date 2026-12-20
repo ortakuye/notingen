@@ -58,7 +58,7 @@ Telefonda alt şerit: **Notlar · Gelen · Ben**. Anımsatıcı, Takvim, Bağlan
 ### Şifreler
 `/admin/passwords` kişisel şifre kasasıdır. `/admin/notingen` not ekranıdır. Önceki hub `/admin/notingen/alan` adresindedir.
 
-Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Değer listede kapalı durur, Göster ile açılır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.notingen.com`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
+Kişisel şifreler kullanıcıya aittir ve Cloak ile saklanır. Liste önce gelir; ekleme formu `+ Yeni şifre` çekmecesindedir. Değer listede kapalı durur, Göster ile açılır. Cihaz kasası, Vaultwarden ve panel kayıtları katlanır. Vaultwarden (`VAULTWARDEN_URL`, varsayılan `https://vault.notingen.com`) ayrı kasa olarak bağlı kalır. Eski secret kayıtları mevcut Cloak alanlarında kalır; değerler parola sayfasında gösterilmez.
 
 ### JSON API
 `Authorization: Bearer eany_…`. Belirteç SHA-256 ile saklanır, düz metin bir kez admin arayüzünde (`/admin/api-tokens`) gösterilir.

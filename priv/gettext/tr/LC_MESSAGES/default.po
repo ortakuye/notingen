@@ -11,22 +11,29 @@ msgstr ""
 "Language: tr\n"
 "Plural-Forms: nplurals=2; plural=(n>1);\n"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:321
-#: lib/e_any_panel_web/components/mobile_shell.ex:354
+#: lib/e_any_panel_web/components/mobile_shell.ex:314
+#: lib/e_any_panel_web/components/mobile_shell.ex:347
+#: lib/e_any_panel_web/live/connectors_live.ex:106
+#: lib/e_any_panel_web/live/dashboard_live.ex:320
+#: lib/e_any_panel_web/live/dashboard_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "API keys"
 msgstr "API anahtarları"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:322
-#: lib/e_any_panel_web/components/mobile_shell.ex:355
-#: lib/e_any_panel_web/components/mobile_shell.ex:381
+#: lib/e_any_panel_web/components/mobile_shell.ex:315
+#: lib/e_any_panel_web/components/mobile_shell.ex:348
+#: lib/e_any_panel_web/components/mobile_shell.ex:374
+#: lib/e_any_panel_web/live/dashboard_live.ex:41
+#: lib/e_any_panel_web/live/dashboard_live.ex:181
+#: lib/e_any_panel_web/live/dashboard_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Admin"
 msgstr "Yönetim paneli"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:316
-#: lib/e_any_panel_web/components/mobile_shell.ex:344
-#: lib/e_any_panel_web/components/mobile_shell.ex:376
+#: lib/e_any_panel_web/components/mobile_shell.ex:309
+#: lib/e_any_panel_web/components/mobile_shell.ex:337
+#: lib/e_any_panel_web/components/mobile_shell.ex:369
+#: lib/e_any_panel_web/live/connectors_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Approvals"
 msgstr "Onaylar"
@@ -36,9 +43,9 @@ msgstr "Onaylar"
 msgid "Back to panel"
 msgstr "Panele dön"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:310
+#: lib/e_any_panel_web/components/mobile_shell.ex:302
 #: lib/e_any_panel_web/live/calendar_live.ex:194
-#: lib/e_any_panel_web/live/home_live.ex:1194
+#: lib/e_any_panel_web/live/home_live.ex:1366
 #, elixir-autogen, elixir-format
 msgid "Calendar"
 msgstr "Takvim"
@@ -48,12 +55,14 @@ msgstr "Takvim"
 msgid "Capacitor shell APK — connects to the notingen.com panel. Sign-in required to download. iPhone: Safari → Add to Home Screen for now."
 msgstr "Capacitor kabuk APK — notingen.com paneline bağlanır. İndirme için giriş gerekir. iPhone: şimdilik Safari → Ana Ekrana Ekle."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:253
+#: lib/e_any_panel_web/components/mobile_shell.ex:245
+#: lib/e_any_panel_web/live/messages_live.ex:938
+#: lib/e_any_panel_web/live/passwords_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Kapat"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:246
+#: lib/e_any_panel_web/components/mobile_shell.ex:238
 #, elixir-autogen, elixir-format
 msgid "Close menu"
 msgstr "Menüyü kapat"
@@ -63,7 +72,10 @@ msgstr "Menüyü kapat"
 msgid "Code"
 msgstr "Kod"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:351
+#: lib/e_any_panel_web/components/mobile_shell.ex:344
+#: lib/e_any_panel_web/live/connectors_live.ex:73
+#: lib/e_any_panel_web/live/connectors_live.ex:175
+#: lib/e_any_panel_web/live/connectors_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Connect"
 msgstr "Bağla"
@@ -73,7 +85,8 @@ msgstr "Bağla"
 msgid "Connect to your panel."
 msgstr "Panele bağlan."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:318
+#: lib/e_any_panel_web/components/mobile_shell.ex:311
+#: lib/e_any_panel_web/live/connectors_live.ex:14
 #, elixir-autogen, elixir-format
 msgid "Connect · Apps"
 msgstr "Bağla · Uygulamalar"
@@ -98,13 +111,15 @@ msgstr "Günlük iş / ticket satırları ve vault onay akışı."
 msgid "Download Android"
 msgstr "Android indir"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:319
-#: lib/e_any_panel_web/components/mobile_shell.ex:352
+#: lib/e_any_panel_web/components/mobile_shell.ex:312
+#: lib/e_any_panel_web/components/mobile_shell.ex:345
 #, elixir-autogen, elixir-format
 msgid "Download app"
 msgstr "Uygulama indir"
 
 #: lib/e_any_panel_web/live/claim_live.ex:73
+#: lib/e_any_panel_web/live/dashboard_live.ex:426
+#: lib/e_any_panel_web/live/dashboard_live.ex:509
 #: lib/e_any_panel_web/live/session_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Email"
@@ -123,9 +138,9 @@ msgstr "Panele gir"
 msgid "Enter the code from your authenticator app."
 msgstr "Authenticator uygulamasındaki kodu girin."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:315
-#: lib/e_any_panel_web/components/mobile_shell.ex:350
-#: lib/e_any_panel_web/components/mobile_shell.ex:379
+#: lib/e_any_panel_web/components/mobile_shell.ex:308
+#: lib/e_any_panel_web/components/mobile_shell.ex:343
+#: lib/e_any_panel_web/components/mobile_shell.ex:372
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr "Dosyalar"
@@ -145,9 +160,9 @@ msgstr "İlk kurulum: bir yönetici oluşturun."
 msgid "In-panel chat with an unread badge in the Me menu."
 msgstr "Panel içi sohbet ve Ben menüsünde okunmamış rozeti."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:304
-#: lib/e_any_panel_web/components/mobile_shell.ex:334
-#: lib/e_any_panel_web/components/mobile_shell.ex:370
+#: lib/e_any_panel_web/components/mobile_shell.ex:296
+#: lib/e_any_panel_web/components/mobile_shell.ex:327
+#: lib/e_any_panel_web/components/mobile_shell.ex:363
 #, elixir-autogen, elixir-format
 msgid "Inbox"
 msgstr "Gelen"
@@ -164,6 +179,7 @@ msgstr "Doğrulama kodu geçersiz."
 
 #: lib/e_any_panel_web/live/claim_live.ex:30
 #: lib/e_any_panel_web/live/claim_live.ex:86
+#: lib/e_any_panel_web/live/messages_live.ex:991
 #, elixir-autogen, elixir-format
 msgid "Join"
 msgstr "Katıl"
@@ -188,12 +204,13 @@ msgstr "Dil"
 msgid "Leave without joining"
 msgstr "Katılmadan çık"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:311
+#: lib/e_any_panel_web/components/mobile_shell.ex:303
+#: lib/e_any_panel_web/live/home_live.ex:1747
 #, elixir-autogen, elixir-format
 msgid "Links"
 msgstr "Bağlantılar"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:294
+#: lib/e_any_panel_web/components/mobile_shell.ex:286
 #, elixir-autogen, elixir-format
 msgid "Log out"
 msgstr "Çıkış yap"
@@ -208,7 +225,7 @@ msgstr "MCP / AI"
 msgid "MCP endpoint and Connect for ChatGPT and similar clients."
 msgstr "ChatGPT ve benzeri istemciler için MCP uç noktası ve Bağla."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:212
+#: lib/e_any_panel_web/components/mobile_shell.ex:204
 #, elixir-autogen, elixir-format
 msgid "Main menu"
 msgstr "Ana menü"
@@ -218,9 +235,9 @@ msgstr "Ana menü"
 msgid "Markdown/TSV file mirror and calendar view."
 msgstr "Markdown/TSV dosya aynası ve takvim görünümü."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:239
-#: lib/e_any_panel_web/components/mobile_shell.ex:340
-#: lib/e_any_panel_web/components/mobile_shell.ex:372
+#: lib/e_any_panel_web/components/mobile_shell.ex:231
+#: lib/e_any_panel_web/components/mobile_shell.ex:333
+#: lib/e_any_panel_web/components/mobile_shell.ex:365
 #, elixir-autogen, elixir-format
 msgid "Me"
 msgstr "Ben"
@@ -230,15 +247,17 @@ msgstr "Ben"
 msgid "Member sign-in"
 msgstr "Üye girişi"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:317
-#: lib/e_any_panel_web/components/mobile_shell.ex:346
-#: lib/e_any_panel_web/components/mobile_shell.ex:378
+#: lib/e_any_panel_web/components/mobile_shell.ex:310
+#: lib/e_any_panel_web/components/mobile_shell.ex:339
+#: lib/e_any_panel_web/components/mobile_shell.ex:371
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:72
+#: lib/e_any_panel_web/live/messages_live.ex:19
+#: lib/e_any_panel_web/live/messages_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Messages"
 msgstr "Mesajlar"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:348
+#: lib/e_any_panel_web/components/mobile_shell.ex:341
 #, elixir-autogen, elixir-format
 msgid "More"
 msgstr "Diğer"
@@ -253,10 +272,14 @@ msgstr "NOTINGEN matters. Kişisel ve profesyonel operasyon merkezi: notlar, şi
 msgid "No account?"
 msgstr "Hesabın yok mu?"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:303
-#: lib/e_any_panel_web/components/mobile_shell.ex:333
-#: lib/e_any_panel_web/components/mobile_shell.ex:369
+#: lib/e_any_panel_web/components/mobile_shell.ex:295
+#: lib/e_any_panel_web/components/mobile_shell.ex:326
+#: lib/e_any_panel_web/components/mobile_shell.ex:362
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:64
+#: lib/e_any_panel_web/live/connectors_live.ex:185
+#: lib/e_any_panel_web/live/dashboard_live.ex:274
+#: lib/e_any_panel_web/live/home_live.ex:39
+#: lib/e_any_panel_web/live/home_live.ex:1750
 #, elixir-autogen, elixir-format
 msgid "Notes"
 msgstr "Notlar"
@@ -267,6 +290,8 @@ msgid "Operations hub"
 msgstr "Operasyon merkezi"
 
 #: lib/e_any_panel_web/live/claim_live.ex:81
+#: lib/e_any_panel_web/live/passwords_live.ex:191
+#: lib/e_any_panel_web/live/passwords_live.ex:388
 #: lib/e_any_panel_web/live/session_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Password"
@@ -277,17 +302,25 @@ msgstr "Şifre"
 msgid "Password accepted. Enter your 2FA code."
 msgstr "Şifre kabul edildi. 2FA kodunu girin."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:312
-#: lib/e_any_panel_web/components/mobile_shell.ex:342
-#: lib/e_any_panel_web/components/mobile_shell.ex:374
+#: lib/e_any_panel_web/components/mobile_shell.ex:304
+#: lib/e_any_panel_web/components/mobile_shell.ex:335
+#: lib/e_any_panel_web/components/mobile_shell.ex:367
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:68
+#: lib/e_any_panel_web/live/dashboard_live.ex:296
+#: lib/e_any_panel_web/live/home_live.ex:1748
+#: lib/e_any_panel_web/live/passwords_live.ex:20
+#: lib/e_any_panel_web/live/passwords_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "Passwords"
 msgstr "Şifreler"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:320
-#: lib/e_any_panel_web/components/mobile_shell.ex:353
-#: lib/e_any_panel_web/components/mobile_shell.ex:380
+#: lib/e_any_panel_web/components/mobile_shell.ex:313
+#: lib/e_any_panel_web/components/mobile_shell.ex:346
+#: lib/e_any_panel_web/components/mobile_shell.ex:373
+#: lib/e_any_panel_web/live/dashboard_live.ex:331
+#: lib/e_any_panel_web/live/dashboard_live.ex:611
+#: lib/e_any_panel_web/live/profile_live.ex:14
+#: lib/e_any_panel_web/live/profile_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Profile"
 msgstr "Profil"
@@ -297,17 +330,13 @@ msgstr "Profil"
 msgid "Quick switcher"
 msgstr "Hızlı geçiş"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:122
-#, elixir-autogen, elixir-format
-msgid "Quick switcher search"
-msgstr "Hızlı geçiş ara"
-
 #: lib/e_any_panel_web/live/session_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Register"
 msgstr "Kayıt ol"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:306
+#: lib/e_any_panel_web/components/mobile_shell.ex:298
+#: lib/e_any_panel_web/live/home_live.ex:1746
 #, elixir-autogen, elixir-format
 msgid "Reminders"
 msgstr "Anımsatıcılar"
@@ -317,24 +346,16 @@ msgstr "Anımsatıcılar"
 msgid "SHA-256 and steps"
 msgstr "SHA-256 ve adımlar"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:135
-#, elixir-autogen, elixir-format
-msgid "Search icon above or Ctrl/Cmd+K · Esc closes"
-msgstr "Üstteki ara simgesi veya Ctrl/Cmd+K · Esc kapatır"
-
 #: lib/e_any_panel_web/components/mobile_shell.ex:83
 #, elixir-autogen, elixir-format
 msgid "Search pages"
 msgstr "Sayfa ara"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:121
-#, elixir-autogen, elixir-format
-msgid "Search pages…"
-msgstr "Sayfa ara…"
-
-#: lib/e_any_panel_web/components/mobile_shell.ex:313
-#: lib/e_any_panel_web/components/mobile_shell.ex:343
-#: lib/e_any_panel_web/components/mobile_shell.ex:375
+#: lib/e_any_panel_web/components/mobile_shell.ex:305
+#: lib/e_any_panel_web/components/mobile_shell.ex:336
+#: lib/e_any_panel_web/components/mobile_shell.ex:368
+#: lib/e_any_panel_web/live/dashboard_live.ex:285
+#: lib/e_any_panel_web/live/dashboard_live.ex:618
 #, elixir-autogen, elixir-format
 msgid "Servers"
 msgstr "Sunucular"
@@ -349,7 +370,7 @@ msgstr "Oturum sona erdi, lütfen yeniden giriş yapın."
 msgid "Setup notes"
 msgstr "Kurulum notları"
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:153
+#: lib/e_any_panel_web/components/mobile_shell.ex:145
 #, elixir-autogen, elixir-format
 msgid "Side menu"
 msgstr "Sol menü"
@@ -366,9 +387,9 @@ msgstr "Giriş"
 msgid "TipTap editor, search, templates, and a mobile shell."
 msgstr "TipTap editör, arama, şablonlar ve mobil kabuk."
 
-#: lib/e_any_panel_web/components/mobile_shell.ex:314
-#: lib/e_any_panel_web/components/mobile_shell.ex:345
-#: lib/e_any_panel_web/components/mobile_shell.ex:377
+#: lib/e_any_panel_web/components/mobile_shell.ex:307
+#: lib/e_any_panel_web/components/mobile_shell.ex:338
+#: lib/e_any_panel_web/components/mobile_shell.ex:370
 #, elixir-autogen, elixir-format
 msgid "Today"
 msgstr "Bugün"
@@ -384,6 +405,8 @@ msgid "Top menu"
 msgstr "Üst menü"
 
 #: lib/e_any_panel_web/live/claim_live.ex:65
+#: lib/e_any_panel_web/live/passwords_live.ex:176
+#: lib/e_any_panel_web/live/passwords_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Username"
 msgstr "Kullanıcı adı"
@@ -477,10 +500,10 @@ msgstr "Sağlayıcı e-posta adresi paylaşmadı."
 msgid "or email"
 msgstr "veya e-posta"
 
-#: lib/e_any_panel_web/live/home_live.ex:1175
+#: lib/e_any_panel_web/live/home_live.ex:1347
 #, elixir-autogen, elixir-format
 msgid "Note views"
-msgstr ""
+msgstr "Not görünümleri"
 
 #: lib/e_any_panel_web/controllers/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
@@ -572,7 +595,7 @@ msgstr "Yaklaşan son tarih"
 msgid "Inbox empty. Use + on Notes for a new note."
 msgstr "Gelen kutusu boş. Yeni not için Notlar’daki +."
 
-#: lib/e_any_panel_web/live/home_live.ex:1451
+#: lib/e_any_panel_web/live/home_live.ex:1642
 #, elixir-autogen, elixir-format
 msgid "No notes yet. Tap + to start writing."
 msgstr "Henüz not yok. + ile yazmaya başlayın."
@@ -582,37 +605,793 @@ msgstr "Henüz not yok. + ile yazmaya başlayın."
 msgid "No shares yet. Make a note public to see it here."
 msgstr "Henüz paylaşım yok. Bir notu herkese açık yapınca burada görünür."
 
-#: lib/e_any_panel_web/live/home_live.ex:1541
+#: lib/e_any_panel_web/live/home_live.ex:1732
+#: lib/e_any_panel_web/live/passwords_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr "Sil"
 
-#: lib/e_any_panel_web/live/home_live.ex:1520
+#: lib/e_any_panel_web/live/home_live.ex:1711
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr "Aç"
 
-#: lib/e_any_panel_web/live/home_live.ex:1530
+#: lib/e_any_panel_web/live/home_live.ex:1721
+#: lib/e_any_panel_web/live/messages_live.ex:904
 #, elixir-autogen, elixir-format
 msgid "Pin"
 msgstr "Sabitle"
 
-#: lib/e_any_panel_web/live/home_live.ex:865
+#: lib/e_any_panel_web/live/home_live.ex:1027
 #, elixir-autogen, elixir-format
 msgid "Save failed"
 msgstr "Kayıt başarısız"
 
-#: lib/e_any_panel_web/live/home_live.ex:863
+#: lib/e_any_panel_web/live/home_live.ex:1025
 #, elixir-autogen, elixir-format
 msgid "Saved"
 msgstr "Kaydedildi"
 
-#: lib/e_any_panel_web/live/home_live.ex:861
+#: lib/e_any_panel_web/live/home_live.ex:1023
 #, elixir-autogen, elixir-format
 msgid "Saving…"
 msgstr "Kaydediliyor…"
 
-#: lib/e_any_panel_web/live/home_live.ex:1530
+#: lib/e_any_panel_web/live/home_live.ex:1721
 #, elixir-autogen, elixir-format
 msgid "Unpin"
 msgstr "Sabiti kaldır"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "+ New password"
+msgstr "+ Yeni şifre"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:94
+#, elixir-autogen, elixir-format
+msgid "1. URL"
+msgstr "1. URL"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:104
+#, elixir-autogen, elixir-format
+msgid "2. Bearer token"
+msgstr "2. Bearer token"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:319
+#, elixir-autogen, elixir-format
+msgid "A separate password vault lives at"
+msgstr "Ayrı parola kasası şu adreste:"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:657
+#, elixir-autogen, elixir-format
+msgid "Access"
+msgstr "Erişim"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:529
+#, elixir-autogen, elixir-format
+msgid "Access logs"
+msgstr "Erişim logları"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "Account · 2FA"
+msgstr "Hesap · 2FA"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:562
+#: lib/e_any_panel_web/live/dashboard_live.ex:588
+#, elixir-autogen, elixir-format
+msgid "Action"
+msgstr "İşlem"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:519
+#, elixir-autogen, elixir-format
+msgid "Active"
+msgstr "Aktif"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:660
+#, elixir-autogen, elixir-format
+msgid "Activity"
+msgstr "Aktivite"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:563
+#: lib/e_any_panel_web/live/dashboard_live.ex:589
+#, elixir-autogen, elixir-format
+msgid "Actor"
+msgstr "Aktör"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "Add"
+msgstr "Ekle"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Add as MCP"
+msgstr "MCP olarak ekle"
+
+#: lib/e_any_panel_web/live/profile_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "Address format"
+msgstr "Adres biçimi"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:198
+#, elixir-autogen, elixir-format
+msgid "Admin tabs"
+msgstr "Yönetim sekmeleri"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:261
+#: lib/e_any_panel_web/live/dashboard_live.ex:661
+#, elixir-autogen, elixir-format
+msgid "Audit"
+msgstr "Denetim"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "Authentication: Bearer / Authorization header →"
+msgstr "Kimlik doğrulama: Bearer / Authorization header →"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:309
+#, elixir-autogen, elixir-format
+msgid "Bitwarden vault"
+msgstr "Bitwarden kasa"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:213
+#, elixir-autogen, elixir-format
+msgid "Business process approvals — coming later"
+msgstr "İş süreci onayları — ileride"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:243
+#: lib/e_any_panel_web/live/dashboard_live.ex:658
+#, elixir-autogen, elixir-format
+msgid "Certificates"
+msgstr "Sertifikalar"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:201
+#, elixir-autogen, elixir-format
+msgid "Chat + approval cards"
+msgstr "Sohbet + onay kartları"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "ChatGPT desktop → Plugins →"
+msgstr "ChatGPT masaüstü → Eklentiler →"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:87
+#, elixir-autogen, elixir-format
+msgid "ChatGPT desktop → Settings → Plugins → MCPs → Add → Streamable HTTP. This is your private MCP server, not a directory app like Gmail."
+msgstr "ChatGPT masaüstü → Ayarlar → Eklentiler → MCP’ler → Ekle → Streamable HTTP. Dizindeki Gmail gibi uygulama değil; senin özel MCP sunucun."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:383
+#, elixir-autogen, elixir-format
+msgid "Clients"
+msgstr "İstemciler"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:210
+#: lib/e_any_panel_web/live/connectors_live.ex:214
+#, elixir-autogen, elixir-format
+msgid "Coming later"
+msgstr "İleride"
+
+#: lib/e_any_panel_web/components/mobile_shell.ex:122
+#, elixir-autogen, elixir-format
+msgid "Command field"
+msgstr "Komut alanı"
+
+#: lib/e_any_panel_web/components/mobile_shell.ex:121
+#, elixir-autogen, elixir-format
+msgid "Command: NOT · #tag · @user · not …"
+msgstr "Komut: NOT · #etiket · @kullanıcı · not …"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:185
+#: lib/e_any_panel_web/live/passwords_live.ex:200
+#: lib/e_any_panel_web/live/passwords_live.ex:227
+#, elixir-autogen, elixir-format
+msgid "Copy"
+msgstr "Kopyala"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:226
+#, elixir-autogen, elixir-format
+msgid "Copy link"
+msgstr "Linki kopyala"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:199
+#, elixir-autogen, elixir-format
+msgid "Copy password without showing it"
+msgstr "Şifreyi görüntülemeden kopyala"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:184
+#, elixir-autogen, elixir-format
+msgid "Copy username"
+msgstr "Kullanıcı adını kopyala"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:134
+#, elixir-autogen, elixir-format
+msgid "Core"
+msgstr "Çekirdek"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:44
+#: lib/e_any_panel_web/live/connectors_live.ex:51
+#, elixir-autogen, elixir-format
+msgid "Core connectors stay on"
+msgstr "Çekirdek bağlantı her zaman açık"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "Could not update"
+msgstr "Güncellenemedi"
+
+#: lib/e_any_panel_web/live/messages_live.ex:982
+#, elixir-autogen, elixir-format
+msgid "Create"
+msgstr "Oluştur"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:370
+#, elixir-autogen, elixir-format
+msgid "Created:"
+msgstr "Oluşturulma:"
+
+#: lib/e_any_panel_web/components/mobile_shell.ex:127
+#, elixir-autogen, elixir-format
+msgid "Ctrl/Cmd+K · Enter runs · #tag · @user · Esc closes"
+msgstr "Ctrl/Cmd+K · Enter çalıştırır · #etiket · @kullanıcı · Esc kapatır"
+
+#: lib/e_any_panel_web/live/profile_live.ex:166
+#, elixir-autogen, elixir-format
+msgid "Custom domain"
+msgstr "Özel domain"
+
+#: lib/e_any_panel_web/live/profile_live.ex:157
+#, elixir-autogen, elixir-format
+msgid "DNS + SSL connect later"
+msgstr "DNS + SSL sonra bağlanır"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:215
+#, elixir-autogen, elixir-format
+msgid "Deep integration — coming later"
+msgstr "Derin entegrasyon — ileride"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "Default: Notes, Messaging, Password vault, Approvals (inside messages). Everything else comes later."
+msgstr "Varsayılan: Notlar, Mesajlaşma, Şifre kasası, Onay (mesaj içinde). Diğerleri sonra."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:251
+#, elixir-autogen, elixir-format
+msgid "Delete this password?"
+msgstr "Bu şifre silinsin mi?"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "Desktop Plugins → MCPs → Streamable HTTP"
+msgstr "Masaüstü Eklentiler → MCP’ler → Streamable HTTP"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:283
+#, elixir-autogen, elixir-format
+msgid "Device passphrase"
+msgstr "Cihaz parolası"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:519
+#, elixir-autogen, elixir-format
+msgid "Disabled"
+msgstr "Kapalı"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:401
+#, elixir-autogen, elixir-format
+msgid "Domain"
+msgstr "Domain"
+
+#: lib/e_any_panel_web/live/profile_live.ex:55
+#, elixir-autogen, elixir-format
+msgid "Domain settings saved"
+msgstr "Domain ayarları kaydedildi"
+
+#: lib/e_any_panel_web/components/mobile_shell.ex:306
+#: lib/e_any_panel_web/live/home_live.ex:1749
+#, elixir-autogen, elixir-format
+msgid "Domains"
+msgstr "Domainler"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:307
+#, elixir-autogen, elixir-format
+msgid "Encrypted backup"
+msgstr "Şifreli yedek"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "Execution fabric — coming later"
+msgstr "Execution fabric — ileride"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:152
+#, elixir-autogen, elixir-format
+msgid "Expand later"
+msgstr "Sonra genişlet"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:402
+#, elixir-autogen, elixir-format
+msgid "Expires"
+msgstr "Bitiş"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:367
+#, elixir-autogen, elixir-format
+msgid "Exploit Guard"
+msgstr "Exploit Guard"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:196
+#, elixir-autogen, elixir-format
+msgid "Feed"
+msgstr "Akış"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:242
+#, elixir-autogen, elixir-format
+msgid "Hide"
+msgstr "Gizle"
+
+#: lib/e_any_panel_web/live/profile_live.ex:170
+#, elixir-autogen, elixir-format
+msgid "If you chose a custom domain, point DNS at this server and enable SSL in NPM. A notingen.com subdomain comes from the slug."
+msgstr "Özel domain seçtiysen DNS’i bu sunucuya yönlendirip NPM’de SSL aç. notingen.com alt alanı slug ile gelir."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:205
+#, elixir-autogen, elixir-format
+msgid "Inside messages; Approvals is the backup screen"
+msgstr "Mesaj içinde; Onaylar yedek ekran"
+
+#: lib/e_any_panel_web/live/messages_live.ex:988
+#, elixir-autogen, elixir-format
+msgid "Invite code"
+msgstr "Davet kodu"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:269
+#, elixir-autogen, elixir-format
+msgid "Keep a password only on this phone or computer."
+msgstr "İsterseniz şifreyi yalnızca bu telefon/bilgisayarda tutun."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:286
+#, elixir-autogen, elixir-format
+msgid "Kimsufi · Tuxee · services"
+msgstr "Kimsufi · Tuxee · servisler"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "Link"
+msgstr "Link"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:202
+#, elixir-autogen, elixir-format
+msgid "Local vault + Vaultwarden link"
+msgstr "Yerel kasa + Vaultwarden linki"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:211
+#, elixir-autogen, elixir-format
+msgid "MCP skill — coming later"
+msgstr "MCP skill — ileride"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "MCPs"
+msgstr "MCP’ler"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:197
+#, elixir-autogen, elixir-format
+msgid "Match"
+msgstr "Eşleşme"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:186
+#, elixir-autogen, elixir-format
+msgid "Messaging"
+msgstr "Mesajlaşma"
+
+#: lib/e_any_panel_web/live/messages_live.ex:914
+#, elixir-autogen, elixir-format
+msgid "Mute"
+msgstr "Sessize al"
+
+#: lib/e_any_panel_web/live/profile_live.ex:156
+#, elixir-autogen, elixir-format
+msgid "My own domain"
+msgstr "Kendi domainim"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:275
+#, elixir-autogen, elixir-format
+msgid "NOTINGEN main flow"
+msgstr "NOTINGEN ana akış"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:555
+#, elixir-autogen, elixir-format
+msgid "NPM activity"
+msgstr "NPM aktivitesi"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:503
+#, elixir-autogen, elixir-format
+msgid "NPM users"
+msgstr "NPM kullanıcıları"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:382
+#: lib/e_any_panel_web/live/dashboard_live.ex:510
+#: lib/e_any_panel_web/live/passwords_live.ex:294
+#: lib/e_any_panel_web/live/passwords_live.ex:383
+#, elixir-autogen, elixir-format
+msgid "Name"
+msgstr "Ad"
+
+#: lib/e_any_panel_web/live/messages_live.ex:853
+#: lib/e_any_panel_web/live/messages_live.ex:854
+#: lib/e_any_panel_web/live/messages_live.ex:892
+#: lib/e_any_panel_web/live/messages_live.ex:932
+#, elixir-autogen, elixir-format
+msgid "New chat"
+msgstr "Yeni sohbet"
+
+#: lib/e_any_panel_web/live/messages_live.ex:950
+#, elixir-autogen, elixir-format
+msgid "New chat (email)"
+msgstr "Yeni sohbet (e-posta)"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:366
+#, elixir-autogen, elixir-format
+msgid "New password"
+msgstr "Yeni şifre"
+
+#: lib/e_any_panel_web/live/messages_live.ex:866
+#, elixir-autogen, elixir-format
+msgid "No chats yet. Tap + to start one."
+msgstr "Henüz sohbet yok. Başlamak için + dokunun."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:162
+#, elixir-autogen, elixir-format
+msgid "No passwords yet."
+msgstr "Henüz şifre yok."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:373
+#, elixir-autogen, elixir-format
+msgid "No proxy hosts, or NPM did not respond."
+msgstr "Proxy host yok veya NPM yanıt vermedi."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:548
+#: lib/e_any_panel_web/live/dashboard_live.ex:574
+#, elixir-autogen, elixir-format
+msgid "No records"
+msgstr "Kayıt yok"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:349
+#, elixir-autogen, elixir-format
+msgid "No records to show."
+msgstr "Görüntülenecek kayıt yok."
+
+#: lib/e_any_panel_web/live/profile_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Now:"
+msgstr "Şu an:"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:536
+#: lib/e_any_panel_web/live/dashboard_live.ex:561
+#: lib/e_any_panel_web/live/dashboard_live.ex:587
+#, elixir-autogen, elixir-format
+msgid "Object"
+msgstr "Nesne"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:340
+#, elixir-autogen, elixir-format
+msgid "Older secret records stay under Cloak (AES-256-GCM). Values are not shown here; unlock them from the admin panel."
+msgstr "Eski secret kayıtları Cloak (AES-256-GCM) ile duruyor. Değerler burada gösterilmez; açmak için yönetim panelindeki kilit kullanılır."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:145
+#: lib/e_any_panel_web/live/connectors_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "On"
+msgstr "Açık"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:355
+#, elixir-autogen, elixir-format
+msgid "Online"
+msgstr "Çevrimiçi"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:163
+#: lib/e_any_panel_web/live/dashboard_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Only an admin can change roles."
+msgstr "Sadece admin rol değiştirebilir."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:331
+#, elixir-autogen, elixir-format
+msgid "Open vault"
+msgstr "Kasayı aç"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:655
+#, elixir-autogen, elixir-format
+msgid "Overview"
+msgstr "Özet"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:337
+#, elixir-autogen, elixir-format
+msgid "Panel encrypted records"
+msgstr "Paneldeki şifreli kayıtlar"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:605
+#, elixir-autogen, elixir-format
+msgid "Panel settings stay simple. Environment and secret values come from the server `.env` / compose."
+msgstr "Panel ayarları sade tutuluyor. Ortam ve gizli değerler sunucu `.env` / compose üzerinden."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:417
+#, elixir-autogen, elixir-format
+msgid "Panel users"
+msgstr "Panel kullanıcıları"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:93
+#, elixir-autogen, elixir-format
+msgid "Password deleted."
+msgstr "Şifre silindi."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:45
+#, elixir-autogen, elixir-format
+msgid "Password saved."
+msgstr "Şifre kaydedildi."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:127
+#, elixir-autogen, elixir-format
+msgid "Password tools only ask for approval; they never return a plaintext password to the model. The live panel must be open."
+msgstr "Şifre araçları yalnızca onay ister; modele düz şifre dönmez. Canlı panel açık olmalı."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:187
+#, elixir-autogen, elixir-format
+msgid "Password vault"
+msgstr "Şifre kasası"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:142
+#, elixir-autogen, elixir-format
+msgid "Passwords cannot be shared, do not appear in the feed, and are never attached to chat. The device vault never sends plaintext to the server."
+msgstr "Şifreler paylaşılamaz, akışa düşmez, sohbete eklenmez. Cihaz kasası sunucuya düz metin göndermez."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:98
+#, elixir-autogen, elixir-format
+msgid "Passwords cannot be shared."
+msgstr "Şifreler paylaşılamaz."
+
+#: lib/e_any_panel_web/live/profile_live.ex:143
+#, elixir-autogen, elixir-format
+msgid "Path"
+msgstr "Yol"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:473
+#, elixir-autogen, elixir-format
+msgid "Per-tab access:"
+msgstr "Sekme bazlı yetki:"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:429
+#: lib/e_any_panel_web/live/dashboard_live.ex:467
+#, elixir-autogen, elixir-format
+msgid "Permissions"
+msgstr "İzinler"
+
+#: lib/e_any_panel_web/live/profile_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "Personal notes and passwords stay private unless you share them. Device-only records never go to the server."
+msgstr "Kişisel notlar ve şifreler siz paylaşmadıkça gizli kalır. Cihaz-içi kayıtlar sunucuya gitmez."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:200
+#, elixir-autogen, elixir-format
+msgid "Personal notes and templates"
+msgstr "Kişisel notlar ve şablonlar"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:297
+#, elixir-autogen, elixir-format
+msgid "Personal vault"
+msgstr "Kişisel kasa"
+
+#: lib/e_any_panel_web/live/profile_live.ex:176
+#, elixir-autogen, elixir-format
+msgid "Preview:"
+msgstr "Önizleme:"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:234
+#: lib/e_any_panel_web/live/dashboard_live.ex:656
+#, elixir-autogen, elixir-format
+msgid "Proxy"
+msgstr "Proxy"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:188
+#: lib/e_any_panel_web/live/dashboard_live.ex:191
+#, elixir-autogen, elixir-format
+msgid "Refresh"
+msgstr "Yenile"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:427
+#, elixir-autogen, elixir-format
+msgid "Role"
+msgstr "Rol"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:491
+#: lib/e_any_panel_web/live/profile_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Kaydet"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:304
+#, elixir-autogen, elixir-format
+msgid "Save on device"
+msgstr "Cihaza kaydet"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:398
+#, elixir-autogen, elixir-format
+msgid "Save password"
+msgstr "Şifreyi kaydet"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:122
+#, elixir-autogen, elixir-format
+msgid "Save → Restart → check with"
+msgstr "Kaydet → Restart → kontrol:"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:148
+#, elixir-autogen, elixir-format
+msgid "Saved passwords"
+msgstr "Kayıtlı şifreler"
+
+#: lib/e_any_panel_web/live/messages_live.ex:842
+#: lib/e_any_panel_web/live/messages_live.ex:844
+#, elixir-autogen, elixir-format
+msgid "Search chats"
+msgstr "Sohbet ara"
+
+#: lib/e_any_panel_web/live/messages_live.ex:952
+#, elixir-autogen, elixir-format
+msgid "Search people"
+msgstr "Kişi ara"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:222
+#, elixir-autogen, elixir-format
+msgid "Server and access work lives here. Notes, links, reminders, and passwords stay under Me / Notes."
+msgstr "Sunucu ve erişim işleri burada. Not, bağlantı, anımsatıcı ve şifre Ben / Notlar altında."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:662
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: lib/e_any_panel_web/live/profile_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "Short name (slug)"
+msgstr "Kısa ad (slug)"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:243
+#, elixir-autogen, elixir-format
+msgid "Show"
+msgstr "Göster"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:215
+#, elixir-autogen, elixir-format
+msgid "Signed in:"
+msgstr "Giriş yapan:"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:394
+#, elixir-autogen, elixir-format
+msgid "Site"
+msgstr "Site"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:216
+#, elixir-autogen, elixir-format
+msgid "Social feed — turn on later"
+msgstr "Sosyal akış — ileride aç"
+
+#: lib/e_any_panel_web/live/messages_live.ex:979
+#, elixir-autogen, elixir-format
+msgid "Space name"
+msgstr "Alan adı"
+
+#: lib/e_any_panel_web/live/messages_live.ex:974
+#, elixir-autogen, elixir-format
+msgid "Spaces"
+msgstr "Alanlar"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:511
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr "Durum"
+
+#: lib/e_any_panel_web/live/profile_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "Subdomain"
+msgstr "Alt alan"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:123
+#, elixir-autogen, elixir-format
+msgid "Test: “Save a note titled ChatGPT trial in NOTINGEN”"
+msgstr "Test: “NOTINGEN’de ‘ChatGPT deneme’ notu kaydet”"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:271
+#, elixir-autogen, elixir-format
+msgid "The server never sees the contents."
+msgstr "Sunucu içeriği görmez."
+
+#: lib/e_any_panel_web/live/passwords_live.ex:261
+#, elixir-autogen, elixir-format
+msgid "This device only"
+msgstr "Sadece bu cihazda"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "This section lives inside NOTINGEN."
+msgstr "Bu bölüm NOTINGEN içinde."
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:534
+#: lib/e_any_panel_web/live/dashboard_live.ex:560
+#: lib/e_any_panel_web/live/dashboard_live.ex:586
+#, elixir-autogen, elixir-format
+msgid "Time"
+msgstr "Zaman"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:217
+#, elixir-autogen, elixir-format
+msgid "Turn on later"
+msgstr "İleride aç"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:116
+#, elixir-autogen, elixir-format
+msgid "Type:"
+msgstr "Tür:"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "URL: the address above"
+msgstr "URL: yukarıdaki adres"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:287
+#, elixir-autogen, elixir-format
+msgid "Unlock"
+msgstr "Aç"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:535
+#, elixir-autogen, elixir-format
+msgid "User"
+msgstr "Kullanıcı"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:252
+#: lib/e_any_panel_web/live/dashboard_live.ex:659
+#, elixir-autogen, elixir-format
+msgid "Users"
+msgstr "Kullanıcılar"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "What should be on?"
+msgstr "Ne açık olsun?"
+
+#: lib/e_any_panel_web/live/profile_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "Workspace name"
+msgstr "Workspace adı"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:80
+#: lib/e_any_panel_web/live/dashboard_live.ex:122
+#, elixir-autogen, elixir-format
+msgid "You do not have access to this tab."
+msgstr "Bu sekmeye erişim yetkiniz yok."
+
+#: lib/e_any_panel_web/live/profile_live.ex:84
+#, elixir-autogen, elixir-format
+msgid "Your NOTINGEN address"
+msgstr "NOTINGEN adresin"
+
+#: lib/e_any_panel_web/live/dashboard_live.ex:419
+#, elixir-autogen, elixir-format
+msgid "admin sees every ops tab · manager / viewer only assigned tabs."
+msgstr "admin tüm ops sekmelerini görür · manager / viewer yalnızca atanan sekmeler."
+
+#: lib/e_any_panel_web/live/connectors_live.ex:122
+#, elixir-autogen, elixir-format
+msgid "in chat"
+msgstr "ile sohbette"
+
+#: lib/e_any_panel_web/live/messages_live.ex:996
+#, elixir-autogen, elixir-format
+msgid "private"
+msgstr "özel"
+
+#: lib/e_any_panel_web/live/passwords_live.ex:300
+#, elixir-autogen, elixir-format
+msgid "username / password (device only)"
+msgstr "kullanıcı / şifre (yalnızca cihazda)"
+
+#: lib/e_any_panel_web/live/connectors_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "— name: chatgpt, scope: vault,cards,write. Copy the eany_… value once."
+msgstr "— ad: chatgpt, kapsam: vault,cards,write. eany_… değerini bir kez kopyala."

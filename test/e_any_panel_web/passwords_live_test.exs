@@ -37,5 +37,21 @@ defmodule EAnyPanelWeb.PasswordsLiveTest do
     # Masked in the page; secret is not embedded in HTML (copied via LiveView event)
     assert html =~ "••••••••"
     refute html =~ "secret-copy-value"
+    assert has_element?(view, "#new-password-btn")
+    refute has_element?(view, "#password-page-form")
+    assert has_element?(view, "#device-vault-fold")
+    assert has_element?(view, "#vaultwarden-fold")
+    assert has_element?(view, "#panel-secrets-fold")
+  end
+
+  test "add password form stays behind the new password button", %{conn: conn} do
+    {conn, _user} = admin!(conn)
+    {:ok, view, _html} = live(conn, ~p"/admin/passwords")
+
+    refute has_element?(view, "#password-add-sheet")
+    view |> element("#new-password-btn") |> render_click()
+    assert has_element?(view, "#password-add-sheet")
+    assert has_element?(view, "#password-page-form")
+    assert has_element?(view, "#save-page-password")
   end
 end

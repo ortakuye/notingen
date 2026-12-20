@@ -36,7 +36,7 @@ defmodule EAnyPanelWeb.HomeLive do
        socket
        |> assign(
          current_scope: %{user: user},
-         page_title: "Notes",
+         page_title: gettext("Notes"),
          query: "",
          note: nil,
          view: "all",
@@ -146,7 +146,7 @@ defmodule EAnyPanelWeb.HomeLive do
        action_note: nil,
        view: view,
        query: query,
-       page_title: Content.view_label(view),
+       page_title: view_title(view),
        draft_url: params["url"] || "",
        draft_title: params["title"] || "",
        domain: nil,
@@ -701,7 +701,7 @@ defmodule EAnyPanelWeb.HomeLive do
       end
 
     socket
-    |> assign(view: view, view_blocks: blocks, page_title: Content.view_label(view))
+    |> assign(view: view, view_blocks: blocks, page_title: view_title(view))
     |> maybe_load_domains()
   end
 
@@ -1347,7 +1347,7 @@ defmodule EAnyPanelWeb.HomeLive do
             aria-label={gettext("Note views")}
           >
             <button
-              :for={{key, meta} <- Content.views()}
+              :for={{key, _meta} <- Content.views()}
               id={"view-" <> key}
               type="button"
               role="tab"
@@ -1356,7 +1356,7 @@ defmodule EAnyPanelWeb.HomeLive do
               phx-click="set_view"
               phx-value-view={key}
             >
-              {meta.label}
+              {view_title(key)}
             </button>
             <.link
               id="view-calendar"
@@ -1742,4 +1742,10 @@ defmodule EAnyPanelWeb.HomeLive do
     Content.list_blocks(user_id, note_id)
     |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
   end
+
+  defp view_title("reminders"), do: gettext("Reminders")
+  defp view_title("links"), do: gettext("Links")
+  defp view_title("passwords"), do: gettext("Passwords")
+  defp view_title("domains"), do: gettext("Domains")
+  defp view_title(_), do: gettext("Notes")
 end

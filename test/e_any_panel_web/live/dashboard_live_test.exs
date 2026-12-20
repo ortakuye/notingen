@@ -22,11 +22,11 @@ defmodule EAnyPanelWeb.DashboardLiveTest do
     assert has_element?(view, "#desktop-nav-admin")
     assert html =~ "Proxy"
     assert html =~ "Access"
-    assert html =~ "Sertifikalar"
-    assert html =~ "Kullanıcılar"
+    assert html =~ "Certificates"
+    assert html =~ "Users"
     assert html =~ "Audit"
-    assert html =~ "Ayarlar"
-    assert html =~ "Giriş yapan"
+    assert html =~ "Settings"
+    assert html =~ "Signed in:"
     refute html =~ "Landing"
     refute html =~ "side-documents"
     refute html =~ ~s(href="/admin/dashboard?tab=notes")

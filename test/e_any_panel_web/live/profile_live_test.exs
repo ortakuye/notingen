@@ -21,7 +21,7 @@ defmodule EAnyPanelWeb.ProfileLiveTest do
   test "shows domain form and saves custom domain mode", %{conn: conn, tenant: tenant} do
     {:ok, view, html} = live(conn, ~p"/admin/profile")
 
-    assert html =~ "NOTINGEN adresin"
+    assert html =~ "Your NOTINGEN address"
     assert has_element?(view, "#tenant-domain-form")
     assert has_element?(view, "#tenant-url-mode")
 
@@ -37,7 +37,7 @@ defmodule EAnyPanelWeb.ProfileLiveTest do
     |> render_submit()
 
     html = render(view)
-    assert html =~ "Domain ayarları kaydedildi"
+    assert html =~ "Domain settings saved"
     assert html =~ "https://notes.acme-test.example"
 
     updated = Tenants.get_tenant(tenant.id)

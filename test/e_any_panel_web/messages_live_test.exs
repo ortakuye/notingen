@@ -50,9 +50,17 @@ defmodule EAnyPanelWeb.MessagesLiveTest do
     {:ok, view, _} = live(conn, ~p"/admin/messages")
 
     assert has_element?(view, "#inbox-search")
-    assert has_element?(view, "#spaces-panel")
+    assert has_element?(view, "#messages-new")
+    assert has_element?(view, "#conversation-list")
+    refute has_element?(view, "#spaces-panel")
+    refute has_element?(view, "#peer-search")
     assert has_element?(view, "#conv-#{conv.id}")
     assert has_element?(view, "#pin-conv-#{conv.id}")
     assert has_element?(view, "#mute-conv-#{conv.id}")
+
+    view |> element("#messages-new") |> render_click()
+    assert has_element?(view, "#messages-new-sheet")
+    assert has_element?(view, "#spaces-panel")
+    assert has_element?(view, "#peer-search")
   end
 end

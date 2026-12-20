@@ -71,6 +71,42 @@ defmodule EAnyPanelWeb.NavUsabilityTest do
     assert has_element?(view, "#view-passwords", "Passwords")
     assert has_element?(view, "#view-domains", "Domains")
     assert has_element?(view, "#view-calendar", "Calendar")
+
+    ids =
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#notes-views [id]")
+      |> Enum.map(&LazyHTML.attribute(&1, "id"))
+      |> List.flatten()
+
+    assert ids == [
+             "view-all",
+             "view-reminders",
+             "view-links",
+             "view-passwords",
+             "view-domains",
+             "view-calendar"
+           ]
+
+    assert has_element?(view, "#notes-templates")
+  end
+
+  test "template chips stay on the all notes view", %{conn: conn} do
+    conn = Plug.Test.init_test_session(conn, %{user_id: user!("chips").id})
+    {:ok, view, _} = live(conn, ~p"/admin/notingen")
+    assert has_element?(view, "#notes-templates")
+
+    {:ok, filtered, _} = live(conn, ~p"/admin/notingen?view=reminders")
+    refute has_element?(filtered, "#notes-templates")
+
+    {:ok, links, _} = live(conn, ~p"/admin/notingen?view=links")
+    refute has_element?(links, "#notes-templates")
+
+    {:ok, passwords, _} = live(conn, ~p"/admin/notingen?view=passwords")
+    refute has_element?(passwords, "#notes-templates")
+
+    {:ok, domains, _} = live(conn, ~p"/admin/notingen?view=domains")
+    refute has_element?(domains, "#notes-templates")
   end
 
   test "unread count sits on Me and Messages; inbox badge on Inbox", %{conn: conn} do

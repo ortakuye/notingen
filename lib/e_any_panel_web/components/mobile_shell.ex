@@ -73,7 +73,7 @@ defmodule EAnyPanelWeb.MobileShell do
                   locale={@locale}
                   to={~p"/admin/notingen"}
                   id="shell-locale"
-                  class="hidden sm:inline-flex"
+                  class="inline-flex max-w-[7.5rem] [&_select]:max-w-[7.5rem] [&_select]:px-2"
                 />
                 <button
                   id="header-search"

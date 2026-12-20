@@ -2023,3 +2023,38 @@ input.ntg-search {
     animation: none !important;
   }
 }
+
+.ntg-fold {
+  border-radius: var(--ntg-radius);
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.15rem 0.9rem 0.15rem;
+}
+
+.ntg-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.ntg-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ntg-fold > summary::after {
+  content: "+";
+  margin-left: auto;
+  opacity: 0.55;
+  font-weight: 700;
+}
+
+.ntg-fold[open] > summary::after {
+  content: "–";
+}
+
+.ntg-fold[open] {
+  padding-bottom: 0.9rem;
+}

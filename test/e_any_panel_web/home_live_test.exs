@@ -233,9 +233,14 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     admin = user("admin")
     conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
     {:ok, view, html} = live(conn, "/admin/passwords")
-    assert html =~ "paylaşılamaz"
+    assert html =~ "cannot be shared"
+    assert has_element?(view, "#saved-passwords")
+    assert has_element?(view, "#new-password-btn")
+    refute has_element?(view, "#password-page-form")
     assert has_element?(view, "#device-vault-passwords")
     refute html =~ "gizli-deger"
+
+    view |> element("#new-password-btn") |> render_click()
 
     view
     |> form("#password-page-form")
@@ -279,6 +284,9 @@ defmodule EAnyPanelWeb.HomeLiveTest do
 
     {:ok, messages, _} = live(conn, "/admin/messages")
     assert has_element?(messages, "#messages-home")
+    assert has_element?(messages, "#conversation-list")
+    assert has_element?(messages, "#messages-new")
+    messages |> element("#messages-new") |> render_click()
     assert has_element?(messages, "#peer-search")
     messages |> form("#peer-search", %{q: peer.email}) |> render_change()
     assert has_element?(messages, "#peer-#{peer.id}")

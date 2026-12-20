@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.20-ui-cleanup",
+  "title": "Kullanım ve görünüm temizliği",
+  "released_at": "2026-12-20T00:00:00Z",
+  "summary": "Şifre listesi önce, Bağla/Profil/Yönetim koyu tema ve dil, Mesajlar listesi üstte. Gerçek şifre yazma.",
+  "steps": [
+    {
+      "id": "sifre-liste",
+      "title": "1 · Şifre listesi önce",
+      "what": "Ben → Şifreler. Kayıtlı şifre listesi üstte durur. Ekleme formu kapalıdır. + Yeni şifre / + New password düğmesine dokun; form alttan açılır. Kaydetmek zorunda değilsin. Kapat.",
+      "path": "/admin/passwords",
+      "anchor": "#saved-passwords",
+      "expect": "saved-passwords ve new-password-btn görünür; password-page-form ilk açılışta yok",
+      "safe_note": "Gerçek şifre yazma. Listede değerler maskeli kalır."
+    },
+    {
+      "id": "sifre-katlanir",
+      "title": "2 · Kasa bölümleri katlanır",
+      "what": "Şifreler sayfasında Bu cihazda, Vaultwarden ve Panel kayıtları başlıklarına dokun. Bölümler açılıp kapanır. Şifre değeri Göster demeden görünmez.",
+      "path": "/admin/passwords",
+      "anchor": "#device-vault-fold",
+      "expect": "device-vault-fold, vaultwarden-fold, panel-secrets-fold katlanır",
+      "safe_note": "Cihaz parolası veya kasa şifresi yazma."
+    },
+    {
+      "id": "mesaj-liste",
+      "title": "3 · Mesaj listesi üstte",
+      "what": "Ben → Mesajlar. Sohbet listesi aramanın hemen altında. Yeni sohbet ve Alanlar sağdaki + ile açılır. + dokun, paneli gör, kapat.",
+      "path": "/admin/messages",
+      "anchor": "#conversation-list",
+      "expect": "conversation-list üstte; messages-new +; spaces-panel yalnızca + açılınca",
+      "safe_note": "Mesaj gövdesine şifre veya anahtar yazma."
+    },
+    {
+      "id": "bagla-koyu",
+      "title": "4 · Bağla koyu tema ve dil",
+      "what": "Ben → Diğer → Bağla. Sayfa koyu NOTINGEN paletinde. Dil Türkçe ise başlık Bağla · Uygulamalar; İngilizce ise Connect · Apps. Çekirdek kartlar Açık / On.",
+      "path": "/admin/notingen/baglantilar",
+      "anchor": "#connectors-page",
+      "expect": "connectors-page koyu kabukta; connectors-core ve chatgpt-mcp-connect durur",
+      "safe_note": "Yeni API anahtarı üretme."
+    },
+    {
+      "id": "profil-koyu",
+      "title": "5 · Profil koyu tema ve dil",
+      "what": "Ben → Diğer → Profil. Kartlar koyu temada. Adres formu durur. Kaydetmek zorunda değilsin.",
+      "path": "/admin/profile",
+      "anchor": "#profile-home",
+      "expect": "profile-home ve tenant-domain-form görünür",
+      "safe_note": "Canlı domain değiştirme."
+    },
+    {
+      "id": "yonetim-koyu",
+      "title": "6 · Yönetim koyu tema ve dil",
+      "what": "Ben → Diğer → Yönetim paneli. Sekmeler ve kısayollar koyu temada. Dil değişince etiketler aynı dilde kalır. Gizli değer açma.",
+      "path": "/admin/dashboard",
+      "anchor": "#ops-tabs",
+      "expect": "ops-tabs, ops-home, ops-account görünür; karışık açık tema yok",
+      "safe_note": "Paneldeki gizli değerleri açma."
+    },
+    {
+      "id": "not-cipler",
+      "title": "7 · Not çipleri ve şablonlar",
+      "what": "Notlar'da çip sırası: Notlar, Anımsatıcılar, Bağlantılar, Şifreler, Domainler, Takvim. Şablon çipleri yalnızca tüm notlar görünümünde. Anımsatıcılar'a geç; şablon sırası kaybolur.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-views",
+      "expect": "view-all … view-calendar sırası; notes-templates yalnızca view=all",
+      "safe_note": "Şablonla not açmak zorunda değilsin."
+    }
+  ]
+}
