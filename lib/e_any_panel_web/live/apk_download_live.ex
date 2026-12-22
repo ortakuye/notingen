@@ -6,7 +6,7 @@ defmodule EAnyPanelWeb.ApkDownloadLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if user.role != "admin" do
+    if not EAnyPanel.Accounts.personal_workspace?(user) do
       {:ok,
        socket
        |> put_flash(:error, "Yalnızca yönetici.")

@@ -26,6 +26,14 @@ defmodule EAnyPanel.TenantsTest do
     assert Tenants.ensure_primary_tenant!(user).id == tenant.id
   end
 
+  test "guest tenant slug uses the friendly display name" do
+    {:ok, guest} = Accounts.create_guest_user(locale: "en")
+    tenant = Tenants.primary_for_user(guest)
+    refute tenant.slug =~ "guest-"
+    assert tenant.name == guest.display_name
+    assert tenant.slug =~ ~r/^[a-z0-9-]+$/
+  end
+
   test "resolve_host matches custom domain", %{tenant: tenant} do
     assert {:ok, updated} =
              Tenants.update_tenant_domains(tenant, %{

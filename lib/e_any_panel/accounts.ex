@@ -7,7 +7,7 @@ defmodule EAnyPanel.Accounts do
   """
   import Ecto.Query, warn: false
   alias EAnyPanel.Repo
-  alias EAnyPanel.Accounts.{User, UserIdentity}
+  alias EAnyPanel.Accounts.{GuestNames, User, UserIdentity}
   alias EAnyPanel.Tenants
 
   def list_users, do: Repo.all(User)
@@ -24,7 +24,10 @@ defmodule EAnyPanel.Accounts do
   @doc "Role'a göre erişilebilir sekmeler. admin her şeyi görür, diğerleri sadece allowed_tabs'takileri."
   def allowed_tabs_for(%User{} = user) do
     cond do
-      user.role == "admin" ->
+      guest?(user) ->
+        []
+
+      admin?(user) ->
         @all_tabs
 
       is_binary(user.allowed_tabs) and user.allowed_tabs != "" ->
@@ -39,21 +42,53 @@ defmodule EAnyPanel.Accounts do
   end
 
   @doc "Kullanıcı belirli bir sekmeye erişebilir mi?"
-  def can_access_tab?(%User{role: "admin"}, _tab), do: true
-  def can_access_tab?(%User{}, "dashboard"), do: true
-
   def can_access_tab?(%User{} = user, tab) do
-    tab in allowed_tabs_for(user)
+    cond do
+      guest?(user) -> false
+      admin?(user) -> true
+      tab == "dashboard" -> true
+      true -> tab in allowed_tabs_for(user)
+    end
   end
 
-  @doc "Update user role + allowed tabs (admin only)."
+  @doc "True only for a registered (non-guest) admin."
+  def admin?(%User{} = user), do: not guest?(user) and user.role == "admin"
+  def admin?(_), do: false
+
+  @doc "Personal NOTINGEN workspace: registered admin or try-before-register guest."
+  def personal_workspace?(%User{} = user), do: guest?(user) or admin?(user)
+  def personal_workspace?(_), do: false
+
+  @doc "Update user role + allowed tabs (admin only). Guests cannot become admin."
   def update_user_roles(user, attrs) do
-    user
-    |> Ecto.Changeset.cast(attrs, [:role, :allowed_tabs])
-    |> Ecto.Changeset.validate_inclusion(:role, @roles)
-    |> case do
-      %Ecto.Changeset{valid?: true} = cs -> Repo.update(cs)
-      cs -> {:error, cs}
+    attrs = stringify_keys(attrs)
+    requested_role = Map.get(attrs, "role") || user.role
+
+    cond do
+      guest?(user) and requested_role == "admin" ->
+        {:error, :guest_cannot_be_admin}
+
+      guest?(user) ->
+        {:error, :guest_cannot_change_role}
+
+      true ->
+        changeset =
+          user
+          |> Ecto.Changeset.cast(attrs, [:role, :allowed_tabs])
+          |> Ecto.Changeset.validate_inclusion(:role, @roles)
+
+        changeset =
+          if Ecto.Changeset.get_field(changeset, :guest) == true and
+               Ecto.Changeset.get_field(changeset, :role) == "admin" do
+            Ecto.Changeset.add_error(changeset, :role, "misafir üye olmadan yönetici olamaz")
+          else
+            changeset
+          end
+
+        case changeset do
+          %Ecto.Changeset{valid?: true} = cs -> Repo.update(cs)
+          cs -> {:error, cs}
+        end
     end
   end
 
@@ -210,16 +245,44 @@ defmodule EAnyPanel.Accounts do
   def guest?(%User{guest: true}), do: true
   def guest?(_), do: false
 
+  @doc "Visible name for UI. Guests get a warm generated name, never a raw id."
+  def display_label(user, locale \\ "tr")
+
+  def display_label(%User{} = user, locale) do
+    custom = user.display_name |> to_string() |> String.trim()
+
+    cond do
+      custom != "" and not GuestNames.robotic?(custom) ->
+        custom
+
+      guest?(user) ->
+        GuestNames.for_user(user, locale)
+
+      is_binary(user.username) and user.username != "" ->
+        user.username
+
+      is_binary(user.email) and user.email != "" ->
+        user.email
+
+      true ->
+        "NOTINGEN"
+    end
+  end
+
+  def display_label(_, _), do: "NOTINGEN"
+
   @doc "Create an ephemeral guest user for try-before-register."
-  def create_guest_user do
+  def create_guest_user(opts \\ []) do
     uuid = Ecto.UUID.generate()
+    locale = Keyword.get(opts, :locale, "tr")
+    email = "guest-#{uuid}@guest.notingen.local"
 
     attrs = %{
-      email: "guest-#{uuid}@guest.notingen.local",
+      email: email,
       hashed_password: Argon2.hash_pwd_salt(Ecto.UUID.generate()),
-      role: "admin",
       guest: true,
-      allowed_tabs: "[]"
+      allowed_tabs: "[]",
+      display_name: GuestNames.generate("guest:" <> uuid, locale)
     }
 
     case %User{} |> User.guest_changeset(attrs) |> Repo.insert() do
@@ -231,6 +294,19 @@ defmodule EAnyPanel.Accounts do
         other
     end
   end
+
+  @doc "Guest may override the generated display name."
+  def update_guest_display_name(%User{} = user, name) do
+    if guest?(user) do
+      user
+      |> User.display_name_changeset(%{display_name: name})
+      |> Repo.update()
+    else
+      {:error, :not_guest}
+    end
+  end
+
+  def update_guest_display_name(_, _), do: {:error, :not_guest}
 
   @doc "Claim a guest account with username, email, and password."
   def claim_guest_user(%User{guest: true} = user, attrs) when is_map(attrs) do
@@ -387,8 +463,9 @@ defmodule EAnyPanel.Accounts do
     attrs = %{
       "email" => email,
       "username" => username,
-      "role" => guest.role || "admin",
-      "guest" => false
+      "role" => "admin",
+      "guest" => false,
+      "display_name" => guest.display_name
     }
 
     case guest |> User.oauth_changeset(attrs) |> Repo.update() do
@@ -493,5 +570,9 @@ defmodule EAnyPanel.Accounts do
   @doc "Number of existing users (used to decide if setup is needed)."
   def user_count, do: Repo.aggregate(User, :count)
 
-  def setup_needed?, do: user_count() == 0
+  def registered_user_count do
+    Repo.aggregate(from(u in User, where: u.guest == false), :count)
+  end
+
+  def setup_needed?, do: registered_user_count() == 0
 end

@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.22-guest-names-admin-lock",
+  "title": "Misafir adı ve yönetici kilidi",
+  "released_at": "2026-12-22T00:00:00Z",
+  "summary": "Misafirler sıcak görünen ad alır. Üye olmadan yönetici olunamaz. Gerçek şifre yazmayın.",
+  "steps": [
+    {
+      "id": "profil-gorunen-ad",
+      "title": "1 · Profilde görünen ad",
+      "what": "Ben → Profil. Üstte görünen ad durur. Üye hesapta e-posta altta kalır. Misafirsen ham guest kimliği görünmez; adı değiştirebilirsin.",
+      "path": "/admin/profile",
+      "anchor": "#profile-display-name",
+      "expect": "profile-display-name görünür; misafir e-postası ham kimlik olarak durmaz",
+      "safe_note": "Gerçek şifre veya müşteri adı yazma. Deneme adı kullan."
+    },
+    {
+      "id": "yonetim-uye-admin",
+      "title": "2 · Yönetim üye yöneticide",
+      "what": "Masaüstü menüde veya Ben → Diğer içinde Yönetim / Admin durur. Aç. Ops paneli üye yöneticiye aittir. Kullanıcı listesinde misafir satırında rol seçici yoktur.",
+      "path": "/admin/dashboard",
+      "anchor": "#ops-home",
+      "expect": "ops-home ve ops-account görünür; misafir oturumu bu sayfayı açamaz",
+      "safe_note": "Rol değiştirme. Kullanıcı silme. Gerçek e-posta listesini dışarı kopyalama."
+    },
+    {
+      "id": "notlar-misafir-sonra",
+      "title": "3 · Notlar kişisel alanda kalır",
+      "what": "Notlar'a dön. Kişisel not alanı açık kalır. Yönetim ayrıdır. Misafir denemek için gizli pencerede panele gir; Yönetim menüsü görünmemeli.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "notes-home açık; kişisel not akışı durur",
+      "safe_note": "Gerçek müşteri notu kullanma. Misafir denemesinde şifre yazma."
+    }
+  ]
+}

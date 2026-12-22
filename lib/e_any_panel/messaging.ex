@@ -528,7 +528,7 @@ defmodule EAnyPanel.Messaging do
       inserted_at: m.inserted_at,
       edited_at: m.edited_at,
       deleted_at: m.deleted_at,
-      user_email: m.user && m.user.email,
+      user_email: m.user && EAnyPanel.Accounts.display_label(m.user),
       attachment_type: m.attachment_type,
       attachment_id: m.attachment_id,
       reply_to_id: m.reply_to_id,
@@ -576,8 +576,11 @@ defmodule EAnyPanel.Messaging do
   defp decorate_message(%Message{} = m) do
     reply_preview =
       case m.reply_to do
-        %Message{body: body, user: %{email: email}} ->
-          %{body: String.slice(body || "", 0, 80), user_email: email}
+        %Message{body: body, user: %EAnyPanel.Accounts.User{} = user} ->
+          %{
+            body: String.slice(body || "", 0, 80),
+            user_email: EAnyPanel.Accounts.display_label(user)
+          }
 
         %Message{body: body} ->
           %{body: String.slice(body || "", 0, 80), user_email: nil}

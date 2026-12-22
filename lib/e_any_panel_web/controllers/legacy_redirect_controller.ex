@@ -9,7 +9,7 @@ defmodule EAnyPanelWeb.LegacyRedirectController do
   def admin_home(conn, _params) do
     user = conn.assigns.current_user
 
-    if user.role == "admin" do
+    if EAnyPanel.Accounts.personal_workspace?(user) do
       redirect(conn, to: ~p"/admin/notingen")
     else
       redirect(conn, to: ~p"/admin/dashboard")

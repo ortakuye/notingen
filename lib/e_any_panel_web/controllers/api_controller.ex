@@ -50,7 +50,7 @@ defmodule EAnyPanelWeb.ApiController do
 
     case Panel.create_bookmark(attrs) do
       {:ok, bookmark} ->
-        if user.role == "admin" do
+        if EAnyPanel.Accounts.personal_workspace?(user) do
           _ = Content.add_link_block(user.id, attrs)
         end
 

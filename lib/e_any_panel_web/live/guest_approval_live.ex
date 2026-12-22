@@ -2,9 +2,13 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
   @moduledoc "Public guest approval page. No account required. Secrets stay masked."
   use EAnyPanelWeb, :live_view
 
+  alias EAnyPanel.Accounts.GuestNames
   alias EAnyPanel.GuestApprovals
 
   def mount(%{"token" => token}, _session, socket) do
+    locale = socket.assigns[:locale] || "tr"
+    friendly = GuestNames.for_token(token, locale)
+
     case GuestApprovals.fetch_public(token) do
       {:ok, view} ->
         {:ok,
@@ -15,8 +19,10 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
            view: view,
            error: nil,
            signed: view.status == "signed",
+           friendly_name: friendly,
            form:
-             to_form(%{"signer_name" => "", "pin" => "", "method" => view.signature_tier},
+             to_form(
+               %{"signer_name" => friendly, "pin" => "", "method" => view.signature_tier},
                as: :guest
              )
          )
@@ -34,6 +40,7 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
            view: nil,
            error: "Bu onay linki geçersiz veya süresi dolmuş.",
            signed: false,
+           friendly_name: friendly,
            form: to_form(%{}, as: :guest)
          )}
     end
@@ -108,7 +115,10 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
 
           <div :if={!@signed} class="mt-6 grid gap-4">
             <.form for={@form} id="guest-pin-form" phx-submit="sign_pin" class="grid gap-2">
-              <.input field={@form[:signer_name]} label="Adınız" />
+              <.input field={@form[:signer_name]} id="guest-signer-name" label="Adınız" />
+              <p id="guest-friendly-name" class="text-xs opacity-60">
+                Boş bırakırsan adın {@friendly_name} olur. İstersen kendi adını yaz.
+              </p>
               <.input :if={@view.pin_required?} field={@form[:pin]} type="password" label="PIN" />
               <button id="guest-pin-submit" type="submit" class="btn btn-primary min-h-11">
                 Onayla
@@ -127,7 +137,12 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
               >
               </canvas>
               <.form for={@form} id="guest-wet-form" phx-submit="sign_wet" class="mt-2 grid gap-2">
-                <input type="hidden" name="guest[signer_name]" value="" id="guest-wet-name" />
+                <input
+                  type="hidden"
+                  name="guest[signer_name]"
+                  value={@friendly_name}
+                  id="guest-wet-name"
+                />
                 <input type="hidden" name="guest[signature_svg]" id="guest-signature-svg" />
                 <input type="hidden" name="guest[signature_png]" id="guest-signature-png" />
                 <button id="guest-wet-submit" type="submit" class="btn btn-outline min-h-11">
@@ -170,6 +185,11 @@ defmodule EAnyPanelWeb.GuestApprovalLive do
   end
 
   defp do_sign(socket, params) do
+    params =
+      params
+      |> Map.put("locale", socket.assigns[:locale] || "tr")
+      |> Map.put_new("signer_name", socket.assigns.friendly_name)
+
     case GuestApprovals.sign(socket.assigns.token, params) do
       {:ok, _} ->
         {:ok, view} = GuestApprovals.fetch_public(socket.assigns.token)

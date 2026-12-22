@@ -248,31 +248,27 @@ defmodule EAnyPanel.Tenants do
     end
   end
 
-  defp default_name(%User{email: email}) when is_binary(email) do
-    email
-    |> String.split("@")
-    |> List.first()
-    |> to_string()
-    |> String.replace(~r/[^a-zA-Z0-9]+/, " ")
-    |> String.trim()
-    |> case do
-      "" -> "NOTINGEN"
-      name -> String.slice(name, 0, 80)
-    end
+  defp default_name(%User{} = user) do
+    EAnyPanel.Accounts.display_label(user)
   end
 
   defp default_name(_), do: "NOTINGEN"
 
   defp unique_slug_for(%User{} = user) do
+    source =
+      if user.guest do
+        EAnyPanel.Accounts.display_label(user)
+      else
+        user.email
+        |> to_string()
+        |> String.split("@")
+        |> List.first()
+        |> to_string()
+      end
+
     base =
-      user.email
-      |> to_string()
-      |> String.split("@")
-      |> List.first()
-      |> to_string()
-      |> String.downcase()
-      |> String.replace(~r/[^a-z0-9]+/, "-")
-      |> String.trim("-")
+      source
+      |> slugify()
       |> case do
         "" -> "tenant-#{user.id}"
         slug -> String.slice(slug, 0, 40)
@@ -280,6 +276,20 @@ defmodule EAnyPanel.Tenants do
 
     base = if base in Tenant.reserved_slugs(), do: "tenant-#{user.id}", else: base
     ensure_unique_slug(base, user.id)
+  end
+
+  defp slugify(value) do
+    value
+    |> to_string()
+    |> String.downcase()
+    |> String.replace("ğ", "g")
+    |> String.replace("ü", "u")
+    |> String.replace("ş", "s")
+    |> String.replace("ı", "i")
+    |> String.replace("ö", "o")
+    |> String.replace("ç", "c")
+    |> String.replace(~r/[^a-z0-9]+/, "-")
+    |> String.trim("-")
   end
 
   defp ensure_unique_slug(base, user_id, attempt \\ 0) do

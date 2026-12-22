@@ -83,9 +83,7 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
-  defp personal_toolkit_allowed?(%{role: "admin"}), do: true
-  defp personal_toolkit_allowed?(%{guest: true}), do: true
-  defp personal_toolkit_allowed?(_), do: false
+  defp personal_toolkit_allowed?(user), do: EAnyPanel.Accounts.personal_workspace?(user)
 
   defp wizard_banner(user_id) do
     case TestWizards.current_wizard() do

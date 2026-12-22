@@ -6,7 +6,7 @@ defmodule EAnyPanel.GuestApprovals do
   """
 
   import Ecto.Query
-  alias EAnyPanel.{Capabilities, Content, Hub, Nodeingen, Privacy, Repo}
+  alias EAnyPanel.{Accounts.GuestNames, Capabilities, Content, Hub, Nodeingen, Privacy, Repo}
   alias EAnyPanel.GuestApprovals.{Share, Signature}
 
   @providers [
@@ -86,7 +86,13 @@ defmodule EAnyPanel.GuestApprovals do
          {:ok, provider} <- fetch_provider(attrs["method"] || share.signature_tier),
          {:ok, artifact} <- capture_artifact(provider.id(), attrs) do
       now = DateTime.utc_now() |> DateTime.truncate(:second)
-      signer = String.trim(attrs["signer_name"] || "")
+
+      signer =
+        GuestNames.signer_name(
+          attrs["signer_name"],
+          token,
+          attrs["locale"] || "tr"
+        )
 
       payload = %{
         "share_id" => share.id,
