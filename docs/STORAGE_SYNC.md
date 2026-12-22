@@ -9,3 +9,6 @@
 - Devices hold selected copies; NOTINGEN (or explicit file root) is SSOT per target policy.
 - No silent overwrite of OneNote / hub / DURUM; import on-demand with conflicts listed.
 - PWA: network-only for auth/notes; never cache secrets.
+- Hub notes stay in encrypted DB. Optional MD copy is off until the owner turns it on.
+- When MD copy is on, the server writes `NOTINGEN_FILES_DIR/user-<id>/notlar/.../*.md` and DOX `AGENTS.md` contracts. Laptop copy uses a user-picked folder.
+- Password blocks and vault secrets never enter the MD copy.

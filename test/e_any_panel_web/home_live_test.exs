@@ -325,6 +325,36 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert saved.body =~ "Buy oat milk"
   end
 
+  test "note menu can turn optional markdown copy on", %{conn: conn} do
+    admin = user("admin")
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
+
+    {:ok, note} =
+      Hub.save(admin.id, nil, %{
+        "kind" => "note",
+        "title" => "Ajan notu",
+        "body" => "DOX",
+        "status" => "open"
+      })
+
+    {:ok, view, _} = live(conn, ~p"/admin/notingen/n/#{note.id}")
+    view |> element("#note-menu-btn-#{note.id}") |> render_click()
+    assert has_element?(view, "#note-md-mirror-open")
+
+    view |> element("#note-md-mirror-open") |> render_click()
+    assert has_element?(view, "#md-mirror-sheet")
+    assert has_element?(view, "#md-mirror-enable")
+    assert has_element?(view, "#md-mirror-folder-ajanlar")
+    assert has_element?(view, "#md-mirror-pick-folder")
+    assert has_element?(view, "#md-mirror-download")
+
+    view |> element("#md-mirror-folder-ajanlar") |> render_click()
+    updated = Hub.get!(admin.id, note.id)
+    assert updated.md_mirror
+    assert updated.md_folder == "ajanlar"
+    assert has_element?(view, "#note-md-mirror-status")
+  end
+
   test "viewer cannot open notes", %{conn: conn} do
     viewer = user("viewer")
 
