@@ -22,6 +22,7 @@ defmodule EAnyPanel.HubEntry do
     field :visibility, :string, default: "private"
     field :public_slug, :string
     field :shared_at, :utc_datetime
+    field :rev, :integer, default: 1
 
     timestamps(type: :utc_datetime)
   end

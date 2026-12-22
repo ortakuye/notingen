@@ -24,7 +24,7 @@ defmodule EAnyPanelWeb.HomeLive do
 
   alias EAnyPanel.Domains.Import
 
-  alias EAnyPanel.Content.{Migrate, Templates}
+  alias EAnyPanel.Content.{CaseTrack, Migrate, Templates}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -72,7 +72,10 @@ defmodule EAnyPanelWeb.HomeLive do
          domain_passwords: [],
          caps: capability_flags(user.id),
          guest_share_url: nil,
-         note_blocks: []
+         note_blocks: [],
+         save_conflict: nil,
+         note_revisions: [],
+         case_track?: false
        )
        |> load_notes()}
     else
@@ -109,31 +112,17 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_params(%{"id" => id}, _uri, socket) do
     user_id = socket.assigns.current_user.id
-    note = Hub.get!(user_id, id)
-    has_password? = note_has_password?(user_id, note.id)
-    link_cards = LinkPreview.cards_from_text(note.body || "")
-    domain = Domains.get_by_note(user_id, note.id)
 
-    {:noreply,
-     socket
-     |> assign(
-       note: note,
-       note_has_password?: has_password?,
-       page_title: note.title,
-       editor_status: "",
-       view: if(domain, do: "domains", else: "all"),
-       share_confirm: nil,
-       share_sheet_open?: false,
-       note_menu_open?: false,
-       action_note: nil,
-       link_cards: link_cards,
-       domain: domain,
-       guest_share_url: nil,
-       note_blocks: Content.list_blocks(user_id, note.id),
-       caps: capability_flags(user_id)
-     )
-     |> maybe_load_domain_refs()
-     |> push_event("note-editor:set", %{markdown: note.body || ""})}
+    case Hub.get(user_id, id) do
+      nil ->
+        {:noreply,
+         socket
+         |> put_flash(:error, gettext("Note not found."))
+         |> push_navigate(to: ~p"/admin/notingen")}
+
+      note ->
+        {:noreply, open_note(socket, user_id, note)}
+    end
   end
 
   def handle_params(params, _uri, socket) do
@@ -252,28 +241,91 @@ defmodule EAnyPanelWeb.HomeLive do
         |> Map.get("title", note.title)
         |> note_title(body)
 
-      case Hub.save(socket.assigns.current_user.id, note.id, %{
-             "kind" => "note",
-             "title" => title,
-             "body" => body || "",
-             "status" => note.status || "open",
-             "pinned" => note.pinned,
-             "tags" => note.tags || ""
-           }) do
+      save_note_body(socket, note, title, body || "", params["expected_rev"] || params["rev"])
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("retry_note_save", params, socket) do
+    handle_event("autosave_note", params, socket)
+  end
+
+  def handle_event("resolve_note_conflict", %{"choice" => "server"}, socket) do
+    case socket.assigns.save_conflict do
+      %{server: server} ->
+        {:noreply,
+         socket
+         |> assign(
+           note: server,
+           save_conflict: nil,
+           editor_status: "saved",
+           page_title: server.title,
+           note_revisions: Hub.list_revisions(socket.assigns.current_user.id, server.id),
+           case_track?: CaseTrack.tracked?(server)
+         )
+         |> push_event("note-editor:set", %{
+           markdown: server.body || "",
+           rev: server.rev || 1,
+           force: true
+         })
+         |> push_event("note-editor:saved", %{saved: true, rev: server.rev || 1})}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("resolve_note_conflict", %{"choice" => "local"} = params, socket) do
+    note = socket.assigns.note
+    conflict = socket.assigns.save_conflict
+
+    if note && conflict do
+      body = params["body"] || conflict.local_body || ""
+      title = params["title"] || conflict.local_title || note.title
+
+      save_note_body(socket, %{note | rev: conflict.server.rev}, title, body, conflict.server.rev)
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("restore_note_revision", %{"rev" => rev}, socket) do
+    note = socket.assigns.note
+
+    if note do
+      case Hub.restore_revision(
+             socket.assigns.current_user.id,
+             note.id,
+             rev,
+             note.rev
+           ) do
         {:ok, updated} ->
-          # Don't reload the whole list while editing — keeps autosave fast on mobile.
           {:noreply,
            socket
            |> assign(
              note: updated,
+             save_conflict: nil,
              editor_status: "saved",
              page_title: updated.title,
-             link_cards: LinkPreview.cards_from_text(updated.body || "")
+             note_revisions: Hub.list_revisions(socket.assigns.current_user.id, updated.id),
+             case_track?: CaseTrack.tracked?(updated)
            )
-           |> push_event("note-editor:saved", %{saved: true})}
+           |> push_event("note-editor:set", %{
+             markdown: updated.body || "",
+             rev: updated.rev || 1,
+             force: true
+           })
+           |> push_event("note-editor:saved", %{saved: true, rev: updated.rev || 1})}
+
+        {:error, {:conflict, current}} ->
+          {:noreply, put_conflict(socket, current, note.body, note.title)}
 
         {:error, _} ->
-          {:noreply, assign(socket, editor_status: "error")}
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> put_flash(:error, gettext("Could not restore that revision."))}
       end
     else
       {:noreply, socket}
@@ -283,20 +335,81 @@ defmodule EAnyPanelWeb.HomeLive do
   def handle_event("update_meta", %{"note" => attrs}, socket) do
     note = socket.assigns.note
 
-    case Hub.save(socket.assigns.current_user.id, note.id, %{
-           "kind" => "note",
-           "title" => attrs["title"] || note.title,
-           "body" => note.body || "",
-           "status" => note.status || "open",
-           "pinned" => note.pinned,
-           "tags" => attrs["tags"] || ""
-         }) do
-      {:ok, updated} ->
-        {:noreply,
-         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
+    if note do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => attrs["title"] || note.title,
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => attrs["tags"] || ""
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           assign(socket,
+             note: updated,
+             page_title: updated.title,
+             editor_status: "saved",
+             case_track?: CaseTrack.tracked?(updated)
+           )}
 
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_note_status", %{"status" => status}, socket)
+      when status in ~w(open waiting done) do
+    note = socket.assigns.note
+
+    if note do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "status" => status
+           }) do
+        {:ok, updated} ->
+          {:noreply, assign(socket, note: updated, case_track?: CaseTrack.tracked?(updated))}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, gettext("Status could not be saved."))}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_note_source", %{"url" => url}, socket) do
+    note = socket.assigns.note
+
+    if note do
+      case CaseTrack.normalize_source_url(url) do
+        {:ok, safe} ->
+          case Hub.save(socket.assigns.current_user.id, note.id, %{
+                 "kind" => "note",
+                 "url" => safe
+               }) do
+            {:ok, updated} ->
+              {:noreply, assign(socket, note: updated)}
+
+            {:error, _} ->
+              {:noreply, put_flash(socket, :error, gettext("Source link could not be saved."))}
+          end
+
+        {:error, :secret_url} ->
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext("Do not store passwords, tokens, or activation links.")
+           )}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, gettext("Use an http or https link."))}
+      end
+    else
+      {:noreply, socket}
     end
   end
 
@@ -758,6 +871,139 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
+  defp open_note(socket, user_id, note) do
+    try do
+      has_password? = note_has_password?(user_id, note.id)
+      link_cards = safe_link_cards(note.body || "")
+      domain = Domains.get_by_note(user_id, note.id)
+
+      socket
+      |> assign(
+        note: note,
+        note_has_password?: has_password?,
+        page_title: note.title,
+        editor_status: "",
+        view: if(domain, do: "domains", else: "all"),
+        share_confirm: nil,
+        share_sheet_open?: false,
+        note_menu_open?: false,
+        action_note: nil,
+        link_cards: link_cards,
+        domain: domain,
+        guest_share_url: nil,
+        note_blocks: Content.list_blocks(user_id, note.id),
+        caps: capability_flags(user_id),
+        save_conflict: nil,
+        note_revisions: Hub.list_revisions(user_id, note.id),
+        case_track?: CaseTrack.tracked?(note)
+      )
+      |> maybe_load_domain_refs()
+      |> push_event("note-editor:set", %{markdown: note.body || "", rev: note.rev || 1})
+    rescue
+      _ ->
+        socket
+        |> assign(
+          note: note,
+          note_has_password?: false,
+          page_title: note.title,
+          editor_status: "",
+          view: "all",
+          share_confirm: nil,
+          share_sheet_open?: false,
+          note_menu_open?: false,
+          action_note: nil,
+          link_cards: [],
+          domain: nil,
+          guest_share_url: nil,
+          note_blocks: [],
+          caps: capability_flags(user_id),
+          save_conflict: nil,
+          note_revisions: [],
+          case_track?: CaseTrack.tracked?(note)
+        )
+        |> push_event("note-editor:set", %{markdown: note.body || "", rev: note.rev || 1})
+    end
+  end
+
+  defp safe_link_cards(body) do
+    LinkPreview.cards_from_text(body)
+  rescue
+    _ -> []
+  end
+
+  defp save_note_body(socket, note, title, body, expected_rev) do
+    try do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => title,
+             "body" => body,
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => note.tags || "",
+             "expected_rev" => expected_rev || note.rev
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(
+             note: updated,
+             editor_status: "saved",
+             page_title: updated.title,
+             save_conflict: nil,
+             note_revisions: Hub.list_revisions(socket.assigns.current_user.id, updated.id),
+             case_track?: CaseTrack.tracked?(updated)
+           )
+           |> push_event("note-editor:saved", %{saved: true, rev: updated.rev || 1})}
+
+        {:error, {:conflict, current}} ->
+          {:noreply, put_conflict(socket, current, body, title)}
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> push_event("note-editor:save-failed", %{
+             reason: changeset_reason(changeset)
+           })}
+
+        {:error, _} ->
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> push_event("note-editor:save-failed", %{reason: "save_failed"})}
+      end
+    rescue
+      _ ->
+        {:noreply,
+         socket
+         |> assign(editor_status: "error")
+         |> push_event("note-editor:save-failed", %{reason: "save_failed"})}
+    end
+  end
+
+  defp put_conflict(socket, current, local_body, local_title) do
+    socket
+    |> assign(
+      editor_status: "conflict",
+      save_conflict: %{
+        server: current,
+        local_body: local_body,
+        local_title: local_title
+      }
+    )
+    |> push_event("note-editor:conflict", %{
+      rev: current.rev || 1,
+      body: current.body || ""
+    })
+  end
+
+  defp changeset_reason(changeset) do
+    cond do
+      Keyword.has_key?(changeset.errors, :body) -> "too_long"
+      true -> "invalid"
+    end
+  end
+
   defp load_notes(socket) do
     assign(
       socket,
@@ -1099,6 +1345,10 @@ defmodule EAnyPanelWeb.HomeLive do
               data-state={@editor_status}
               data-saving-label={gettext("Saving…")}
               data-saved-label={gettext("Saved")}
+              data-failed-label={gettext("Save failed")}
+              data-pending-label={gettext("Save pending")}
+              data-conflict-label={gettext("Save conflict")}
+              data-draft-label={gettext("Unsaved draft")}
               class="ntg-status-bar"
               aria-live="polite"
             >
@@ -1111,11 +1361,75 @@ defmodule EAnyPanelWeb.HomeLive do
                     {gettext("Saved")}
                   <% "error" -> %>
                     {gettext("Save failed")}
+                  <% "pending" -> %>
+                    {gettext("Save pending")}
+                  <% "conflict" -> %>
+                    {gettext("Save conflict")}
+                  <% "draft" -> %>
+                    {gettext("Unsaved draft")}
                   <% _ -> %>
                 <% end %>
               </span>
             </span>
           </div>
+
+          <div
+            :if={@editor_status in ["error", "pending", "conflict"]}
+            id="note-save-banner"
+            class="ntg-save-banner mt-2"
+            role="status"
+          >
+            <%= cond do %>
+              <% @editor_status == "error" -> %>
+                <p>{gettext("Save failed. Your draft is kept on this device.")}</p>
+                <button
+                  id="note-save-retry"
+                  type="button"
+                  class="ntg-chip-btn"
+                >
+                  {gettext("Retry save")}
+                </button>
+              <% @editor_status == "pending" -> %>
+                <p>{gettext("Save pending. Reconnect to finish saving.")}</p>
+              <% @editor_status == "conflict" -> %>
+                <p>{gettext("This note changed elsewhere. Choose which copy to keep.")}</p>
+            <% end %>
+          </div>
+
+          <div
+            :if={@save_conflict}
+            id="note-save-conflict"
+            class="ntg-save-conflict mt-2"
+          >
+            <p class="text-sm font-medium">{gettext("Save conflict")}</p>
+            <p class="mt-1 text-xs opacity-70">
+              {gettext("The server copy and this device copy are both kept until you choose.")}
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                id="note-conflict-keep-local"
+                type="button"
+                class="ntg-chip-btn"
+              >
+                {gettext("Keep this device copy")}
+              </button>
+              <button
+                id="note-conflict-use-server"
+                type="button"
+                class="ntg-chip-btn"
+                phx-click="resolve_note_conflict"
+                phx-value-choice="server"
+              >
+                {gettext("Use server copy")}
+              </button>
+            </div>
+          </div>
+
+          <EAnyPanelWeb.CaseTrack.panel
+            :if={@case_track?}
+            note={@note}
+            revisions={@note_revisions}
+          />
 
           <section id="note-share-box" class="sr-only" aria-hidden="true">
             <span id="note-visibility">{@note.visibility || "private"}</span>
@@ -1214,6 +1528,7 @@ defmodule EAnyPanelWeb.HomeLive do
               phx-hook="NoteEditor"
               phx-update="ignore"
               data-markdown={@note.body || ""}
+              data-rev={@note.rev || 1}
               data-title={@note.title}
               data-placeholder={gettext("Start writing. Type / for commands.")}
               data-aria-label={gettext("Note body")}
@@ -1911,6 +2226,7 @@ defmodule EAnyPanelWeb.HomeLive do
   defp template_title(%{slug: "yapilacaklar"}), do: gettext("Todos")
   defp template_title(%{slug: "gunluk"}), do: gettext("Journal")
   defp template_title(%{slug: "toplanti"}), do: gettext("Meeting note")
+  defp template_title(%{slug: "sap-erisim"}), do: gettext("SAP access / support")
   defp template_title(%{title: title}), do: title
   defp template_title(_), do: gettext("Template")
 

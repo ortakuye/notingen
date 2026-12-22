@@ -1,0 +1,53 @@
+{
+  "version": "2026.12.22-sap-access-save",
+  "title": "SAP erişim notu ve güvenli kayıt",
+  "released_at": "2026-12-22T18:00:00Z",
+  "summary": "SAP erişim/destek şablonu durum, kaynak, bekleyen adım, ücret/karar ve tarihçe gösterir. Kayıt düşünce taslak cihazda kalır. Gerçek şifre, token veya aktivasyon bağlantısı yazmayın.",
+  "steps": [
+    {
+      "id": "sap-sablon-ac",
+      "title": "1 · SAP erişim şablonu",
+      "what": "Notlar'da şablon şeridinden SAP erişim / destek'e dokun. Yeni not açılır. Üstte durum, kaynak, bekleyen adım, ücret/karar ve tarihçe durur.",
+      "path": "/admin/notingen",
+      "anchor": "#tpl-sap-erisim",
+      "expect": "tpl-sap-erisim görünür; tıklanınca case-track açılır",
+      "safe_note": "Gerçek müşteri adı, şifre, token veya aktivasyon bağlantısı yazma."
+    },
+    {
+      "id": "sap-kaynak-durum",
+      "title": "2 · Durum ve kaynak",
+      "what": "Açık / Bekliyor / Kapandı seç. Kaynak alanına yalnızca genel https bağlantısı yaz. Şifre, token veya aktivasyon içeren adres kaydolmamalı.",
+      "path": "/admin/notingen",
+      "anchor": "#case-track",
+      "expect": "case-status-open ve case-source-url görünür",
+      "safe_note": "Gerçek destek portalı şifresi veya tek kullanımlık aktivasyon linki yapıştırma."
+    },
+    {
+      "id": "not-kayit-durumu",
+      "title": "3 · Kayıt durumu",
+      "what": "Notu aç, bir satır yaz. Durum önce Kaydediliyor, sonra Kaydedildi olur. Ağ kesilirse Bekliyor veya Kayıt başarısız görünür; taslak cihazda kalır.",
+      "path": "/admin/notingen",
+      "anchor": "#editor-status",
+      "expect": "editor-status kayıt durumunu gösterir",
+      "safe_note": "Deneme metni kullan. Mevcut müşteri notunu silme veya üzerine yazma."
+    },
+    {
+      "id": "not-listeden-ac",
+      "title": "4 · Listeden nota geç",
+      "what": "Not listesine dön. Karta dokun. Editör açılır. Internal Server Error olmamalı. Olmayan bir not adresi Notlar'a döner.",
+      "path": "/admin/notingen",
+      "anchor": "#simple-notes",
+      "expect": "simple-notes kartı editörü açar",
+      "safe_note": "Canlı müşteri notunu değiştirme. Yalnız deneme notunda dene."
+    },
+    {
+      "id": "yeni-not-govde",
+      "title": "5 · Yeni not gövdesi",
+      "what": "Yeni not aç. Başlığı kaydet. Gövdeye iki satır yaz. Durum Kaydedildi olur. Sayfayı yenile. İki satır durmalı. Liste kartında gövde başı görünür.",
+      "path": "/admin/notingen",
+      "anchor": "#desktop-new-note",
+      "expect": "yeni not gövdesi yenilemeden sonra durur",
+      "safe_note": "Deneme metni kullan. Mevcut notları silme."
+    }
+  ]
+}
