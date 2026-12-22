@@ -102,6 +102,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through [:browser, :auth_required]
 
     get "/admin/documents/:id/download", DocumentController, :download
+    get "/admin/notingen/n/:id/md", NoteMdController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
     get "/admin/notingen/windows", DesktopController, :download_windows

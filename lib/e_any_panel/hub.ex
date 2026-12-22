@@ -39,17 +39,37 @@ defmodule EAnyPanel.Hub do
 
   def save(user_id, nil, attrs) do
     attrs = ensure_private_default(attrs)
-    %HubEntry{user_id: user_id} |> HubEntry.changeset(attrs) |> Repo.insert()
+
+    case %HubEntry{user_id: user_id} |> HubEntry.changeset(attrs) |> Repo.insert() do
+      {:ok, entry} ->
+        _ = EAnyPanel.Notes.MdMirror.sync_if_enabled(user_id, entry)
+        {:ok, entry}
+
+      other ->
+        other
+    end
   end
 
   def save(user_id, id, attrs) do
     # Visibility can only leave private through Sharing.share!/3, never via save/3.
-    attrs = Map.drop(stringify(attrs), ["visibility", "public_slug", "shared_at"])
-    get!(user_id, id) |> HubEntry.changeset(attrs) |> Repo.update()
+    attrs =
+      attrs
+      |> stringify()
+      |> Map.drop(["visibility", "public_slug", "shared_at", "md_mirror", "md_folder"])
+
+    case get!(user_id, id) |> HubEntry.changeset(attrs) |> Repo.update() do
+      {:ok, entry} ->
+        _ = EAnyPanel.Notes.MdMirror.sync_if_enabled(user_id, entry)
+        {:ok, entry}
+
+      other ->
+        other
+    end
   end
 
   def delete(user_id, id) do
     entry = get!(user_id, id)
+    _ = EAnyPanel.Notes.MdMirror.remove(user_id, entry)
     _ = EAnyPanel.Domains.delete_for_note(user_id, entry.id)
     Repo.delete(entry)
   end

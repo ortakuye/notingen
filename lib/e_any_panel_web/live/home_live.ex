@@ -9,6 +9,7 @@ defmodule EAnyPanelWeb.HomeLive do
     GuestApprovals,
     Hub,
     Inbox,
+    Notes.MdMirror,
     Infra,
     LinkPreview,
     LiveTriggers,
@@ -51,6 +52,8 @@ defmodule EAnyPanelWeb.HomeLive do
          share_sheet_open?: false,
          note_menu_open?: false,
          note_menu_id: nil,
+         md_mirror_open?: false,
+         md_mirror_laptop: nil,
          action_note: nil,
          link_cards: [],
          note_has_password?: false,
@@ -125,6 +128,7 @@ defmodule EAnyPanelWeb.HomeLive do
        share_confirm: nil,
        share_sheet_open?: false,
        note_menu_open?: false,
+       md_mirror_open?: false,
        action_note: nil,
        link_cards: link_cards,
        domain: domain,
@@ -151,6 +155,7 @@ defmodule EAnyPanelWeb.HomeLive do
      |> assign(
        note: nil,
        action_note: nil,
+       md_mirror_open?: false,
        view: view,
        query: query,
        page_title: view_title(view),
@@ -270,7 +275,8 @@ defmodule EAnyPanelWeb.HomeLive do
              page_title: updated.title,
              link_cards: LinkPreview.cards_from_text(updated.body || "")
            )
-           |> push_event("note-editor:saved", %{saved: true})}
+           |> push_event("note-editor:saved", %{saved: true})
+           |> maybe_push_md_mirror(updated)}
 
         {:error, _} ->
           {:noreply, assign(socket, editor_status: "error")}
@@ -293,7 +299,9 @@ defmodule EAnyPanelWeb.HomeLive do
          }) do
       {:ok, updated} ->
         {:noreply,
-         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
+         socket
+         |> assign(note: updated, page_title: updated.title, editor_status: "saved")
+         |> maybe_push_md_mirror(updated)}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
@@ -576,6 +584,84 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_event("close_note_menu", _, socket) do
     {:noreply, assign(socket, note_menu_open?: false, note_menu_id: nil)}
+  end
+
+  def handle_event("open_md_mirror", _, socket) do
+    {:noreply, assign(socket, md_mirror_open?: true, note_menu_open?: false)}
+  end
+
+  def handle_event("close_md_mirror", _, socket) do
+    {:noreply, assign(socket, md_mirror_open?: false)}
+  end
+
+  def handle_event("set_md_mirror", params, socket) do
+    note = socket.assigns.note
+    enabled? = params["enabled"] in ["true", "1", true]
+    folder = params["folder"] || note.md_folder || "notlar"
+
+    case MdMirror.set(socket.assigns.current_user.id, note.id, enabled?, folder) do
+      {:ok, updated} ->
+        {:noreply,
+         socket
+         |> assign(note: updated, md_mirror_open?: true)
+         |> put_flash(
+           :info,
+           if(enabled?,
+             do: "MD kopyası açık. Sunucuya yazıldı; laptop için klasör seçin.",
+             else: "MD kopyası kapatıldı."
+           )
+         )
+         |> maybe_push_md_mirror(updated)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "MD kopyası kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("md_mirror_laptop", %{"ok" => true} = params, socket) do
+    picked? = params["picked"] in [true, "true"]
+
+    msg =
+      if picked? do
+        "Laptop klasörü seçildi. Açık MD kopyası oraya da yazılır."
+      else
+        "Laptop MD kopyası yazıldı."
+      end
+
+    socket =
+      socket
+      |> assign(md_mirror_laptop: :ok)
+      |> put_flash(:info, msg)
+
+    socket =
+      if picked? do
+        maybe_push_md_mirror(socket, socket.assigns.note)
+      else
+        socket
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("md_mirror_laptop", %{"reason" => "folder"}, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :folder)
+     |> put_flash(:info, "Sunucu kopyası hazır. Laptop için klasör seçin veya MD indirin.")}
+  end
+
+  def handle_event("md_mirror_laptop", %{"reason" => "unsupported"}, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :unsupported)
+     |> put_flash(:info, "Bu tarayıcı klasör yazamaz. MD indir ile laptop kopyası alın.")}
+  end
+
+  def handle_event("md_mirror_laptop", _, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :error)
+     |> put_flash(:error, "Laptop MD kopyası yazılamadı. MD indir kullanın.")}
   end
 
   def handle_event("ask_share", %{"visibility" => visibility}, socket)
@@ -1030,6 +1116,14 @@ defmodule EAnyPanelWeb.HomeLive do
                 {if @note.pinned, do: gettext("Unpin"), else: gettext("Pin")}
               </button>
               <button
+                id="note-md-mirror-open"
+                type="button"
+                class="ntg-menu-item"
+                phx-click="open_md_mirror"
+              >
+                MD kopyası
+              </button>
+              <button
                 id={"delete-note-#{@note.id}"}
                 type="button"
                 class="ntg-menu-item text-error"
@@ -1055,7 +1149,18 @@ defmodule EAnyPanelWeb.HomeLive do
       </:actions>
 
       <%= if @note do %>
-        <section id="note-editor-page" class="ntg-editor min-w-0 overflow-x-hidden">
+        <section
+          id="note-editor-page"
+          class="ntg-editor min-w-0 overflow-x-hidden"
+          phx-hook="MdMirror"
+        >
+          <p
+            :if={@note.md_mirror}
+            id="note-md-mirror-status"
+            class="mb-2 text-xs opacity-70"
+          >
+            MD kopyası açık · {MdMirror.folder_label(@note.md_folder)} · sunucu
+          </p>
           <.form
             for={to_form(%{"title" => @note.title, "tags" => @note.tags || ""}, as: :note)}
             id={"note-meta-form-#{@note.id}"}
@@ -1843,6 +1948,69 @@ defmodule EAnyPanelWeb.HomeLive do
       <% end %>
 
       <div
+        :if={@md_mirror_open? && @note}
+        id="md-mirror-sheet"
+        class="ntg-sheet-backdrop"
+        phx-click="close_md_mirror"
+      >
+        <div
+          class="ntg-sheet"
+          id="md-mirror-sheet-panel"
+          role="dialog"
+          aria-label="MD kopyası"
+          phx-click-away="close_md_mirror"
+        >
+          <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+          <p class="text-sm font-semibold">MD kopyası</p>
+          <p class="mt-1 text-xs opacity-60">
+            İstersen bu not `.md` olarak sunucuda ve laptopta durur. Kaynak kayıt veritabanıdır.
+            Şifre bloğu dosyaya yazılmaz. Her klasörde DOX `AGENTS.md` sözleşmesi durur.
+          </p>
+          <div class="mt-4 grid gap-2">
+            <button
+              id="md-mirror-enable"
+              type="button"
+              class="btn btn-primary min-h-11"
+              phx-click="set_md_mirror"
+              phx-value-enabled={if(@note.md_mirror, do: "false", else: "true")}
+              phx-value-folder={@note.md_folder || "notlar"}
+            >
+              {if @note.md_mirror, do: "MD kopyasını kapat", else: "MD kopyasını aç"}
+            </button>
+            <p class="text-xs font-semibold uppercase tracking-wide opacity-50">Klasör</p>
+            <div id="md-mirror-folders" class="grid grid-cols-3 gap-2">
+              <button
+                :for={folder <- MdMirror.folders()}
+                id={"md-mirror-folder-#{folder}"}
+                type="button"
+                class={["btn btn-sm min-h-11", @note.md_folder == folder && "btn-primary"]}
+                phx-click="set_md_mirror"
+                phx-value-enabled="true"
+                phx-value-folder={folder}
+              >
+                {MdMirror.folder_label(folder)}
+              </button>
+            </div>
+            <button
+              id="md-mirror-pick-folder"
+              type="button"
+              class="btn btn-outline min-h-11"
+              data-md-pick-folder
+            >
+              Laptop klasörü seç
+            </button>
+            <.link
+              id="md-mirror-download"
+              href={~p"/admin/notingen/n/#{@note.id}/md"}
+              class="btn btn-ghost min-h-11"
+            >
+              MD indir
+            </.link>
+          </div>
+        </div>
+      </div>
+
+      <div
         :if={@action_note}
         id="note-actions"
         class="ntg-sheet-backdrop"
@@ -1893,6 +2061,16 @@ defmodule EAnyPanelWeb.HomeLive do
     </EAnyPanelWeb.MobileShell.shell>
     """
   end
+
+  defp maybe_push_md_mirror(socket, %{md_mirror: true} = note) do
+    push_event(
+      socket,
+      "md-mirror:write",
+      MdMirror.laptop_payload(socket.assigns.current_user.id, note)
+    )
+  end
+
+  defp maybe_push_md_mirror(socket, _note), do: socket
 
   defp note_has_password?(user_id, note_id) do
     Content.list_blocks(user_id, note_id)

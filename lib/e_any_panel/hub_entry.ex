@@ -22,6 +22,8 @@ defmodule EAnyPanel.HubEntry do
     field :visibility, :string, default: "private"
     field :public_slug, :string
     field :shared_at, :utc_datetime
+    field :md_mirror, :boolean, default: false
+    field :md_folder, :string, default: "notlar"
 
     timestamps(type: :utc_datetime)
   end
@@ -71,6 +73,13 @@ defmodule EAnyPanel.HubEntry do
     |> unique_constraint([:user_id, :external_id], name: :hub_entries_user_id_external_id_index)
     |> unique_constraint(:public_slug)
     |> required_for_kind()
+  end
+
+  def md_mirror_changeset(entry, attrs) do
+    entry
+    |> cast(attrs, [:md_mirror, :md_folder])
+    |> validate_required([:md_mirror, :md_folder])
+    |> validate_inclusion(:md_folder, ~w(notlar sunucular ajanlar))
   end
 
   defp put_default_visibility(changeset) do
