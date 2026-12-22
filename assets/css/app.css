@@ -1249,8 +1249,31 @@ body {
   background: var(--color-success);
 }
 
-.ntg-save-dot[data-state="error"] {
+.ntg-save-dot[data-state="error"],
+.ntg-save-dot[data-state="conflict"] {
   background: var(--color-error);
+}
+
+.ntg-save-dot[data-state="pending"],
+.ntg-save-dot[data-state="draft"] {
+  background: var(--color-warning);
+}
+
+.ntg-save-banner,
+.ntg-save-conflict,
+.ntg-case-track {
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.ntg-save-banner,
+.ntg-save-conflict {
+  background: color-mix(in oklab, var(--color-warning) 12%, transparent);
+}
+
+.ntg-chip-btn.is-active {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 55%, transparent);
 }
 
 .ntg-longpress-active {

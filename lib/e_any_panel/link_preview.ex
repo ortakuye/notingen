@@ -31,6 +31,8 @@ defmodule EAnyPanel.LinkPreview do
       {:ok, meta} -> meta
       _ -> fallback_card(url)
     end
+  rescue
+    _ -> fallback_card(url)
   end
 
   def card(_), do: fallback_card("")

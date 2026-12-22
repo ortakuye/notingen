@@ -64,6 +64,9 @@ const NoteEditor = {
     this.slashIndex = 0
     this.mode = "visual"
     this.draftKey = `notingen-draft:${this.el.id}`
+    this.rev = parseInt(this.el.dataset.rev || "1", 10) || 1
+    this.pending = false
+    this.lastMarkdown = this.el.dataset.markdown || ""
 
     this.wrap = this.el.parentElement
     this.menu = this.wrap.querySelector("[data-slash-menu]")
@@ -75,11 +78,13 @@ const NoteEditor = {
       this.wrap.querySelector("[data-editor-status]")
 
     let initial = this.el.dataset.markdown || ""
+    let restoredDraft = false
     try {
       const draft = localStorage.getItem(this.draftKey)
       if (draft && draft.trim() && draft.trim() !== initial.trim()) {
         initial = draft
-        if (this.statusEl) this.statusEl.dataset.state = "draft"
+        restoredDraft = true
+        this.setStatus("draft", this.statusEl?.dataset.draftLabel || "Unsaved draft")
       }
     } catch (_err) {
       /* private mode */
@@ -123,39 +128,55 @@ const NoteEditor = {
     this.bindModes()
     this.bindSource()
     this.bindPasteImage()
+    this.bindSaveActions()
     this.syncToolbar()
     this.applyModeUi()
     this.focusEditor()
 
-    this.handleEvent("note-editor:set", ({markdown}) => {
+    this.handleEvent("note-editor:set", ({markdown, rev, force}) => {
       const next = markdown || ""
+      if (typeof rev === "number") this.rev = rev
+      const current = this.currentMarkdown()
+      if (!force && this.pending && current.trim() !== next.trim()) return
+      if (!force && current.trim() === next.trim()) return
       if (this.mode === "source" && this.source) {
-        if (this.source.value.trim() === next.trim()) return
         this.source.value = next
         return
       }
       if (!this.editor) return
-      const current = htmlToMarkdown(this.editor.getHTML())
-      if (next.trim() === current.trim()) return
       this.editor.commands.setContent(markdownToHtml(next), false)
       if (this.source) this.source.value = next
     })
 
-    this.handleEvent("note-editor:saved", () => {
+    this.handleEvent("note-editor:saved", ({rev}) => {
+      this.pending = false
+      if (typeof rev === "number") this.rev = rev
+      this.lastMarkdown = this.currentMarkdown()
       try {
         localStorage.removeItem(this.draftKey)
       } catch (_err) {
         /* ignore */
       }
+      this.setStatus("saved", this.statusEl?.dataset.savedLabel || "Saved")
       if (this.statusEl) {
-        this.statusEl.dataset.state = "saved"
-        const text = this.statusEl.querySelector(".ntg-status-text")
-        if (text && !text.textContent.trim()) text.textContent = this.statusEl.dataset.savedLabel || "Saved"
         this.statusEl.classList.remove("is-saved-pop")
         void this.statusEl.offsetWidth
         this.statusEl.classList.add("is-saved-pop")
       }
     })
+
+    this.handleEvent("note-editor:save-failed", () => {
+      this.pending = true
+      this.setStatus("error", this.statusEl?.dataset.failedLabel || "Save failed")
+    })
+
+    this.handleEvent("note-editor:conflict", ({rev}) => {
+      this.pending = true
+      if (typeof rev === "number") this.serverRev = rev
+      this.setStatus("conflict", this.statusEl?.dataset.conflictLabel || "Save conflict")
+    })
+
+    if (restoredDraft) this.scheduleSaveMarkdown(initial)
 
     // Don't close slash on every host click — only when tapping outside menu.
     this._outside = (e) => {
@@ -167,10 +188,47 @@ const NoteEditor = {
     document.addEventListener("pointerdown", this._outside)
   },
 
+  disconnected() {
+    this.pending = true
+    this.setStatus("pending", this.statusEl?.dataset.pendingLabel || "Save pending")
+  },
+
+  reconnected() {
+    if (this.pending) this.saveMarkdown(this.currentMarkdown())
+  },
+
   destroyed() {
     if (this.timer) clearTimeout(this.timer)
     document.removeEventListener("pointerdown", this._outside)
+    document.removeEventListener("click", this._saveActions)
     this.editor?.destroy()
+  },
+
+  bindSaveActions() {
+    this._saveActions = (e) => {
+      const retry = e.target.closest("#note-save-retry")
+      const keepLocal = e.target.closest("#note-conflict-keep-local")
+      if (!retry && !keepLocal) return
+      e.preventDefault()
+      if (retry) this.saveMarkdown(this.currentMarkdown())
+      if (keepLocal) {
+        this.pushEvent("resolve_note_conflict", {
+          choice: "local",
+          body: this.currentMarkdown(),
+          title: this.currentTitle(),
+        })
+      }
+    }
+    document.addEventListener("click", this._saveActions)
+  },
+
+  setStatus(state, label) {
+    if (!this.statusEl) return
+    this.statusEl.dataset.state = state
+    const text = this.statusEl.querySelector(".ntg-status-text")
+    if (text && label) text.textContent = label
+    const dot = this.statusEl.querySelector(".ntg-save-dot")
+    if (dot) dot.dataset.state = state
   },
 
   bindModes() {
@@ -310,11 +368,8 @@ const NoteEditor = {
   },
 
   scheduleSaveMarkdown(markdown) {
-    if (this.statusEl) {
-      this.statusEl.dataset.state = "saving"
-      const text = this.statusEl.querySelector(".ntg-status-text")
-      if (text) text.textContent = this.statusEl.dataset.savingLabel || "Saving…"
-    }
+    this.pending = true
+    this.setStatus("saving", this.statusEl?.dataset.savingLabel || "Saving…")
     try {
       localStorage.setItem(this.draftKey, markdown)
     } catch (_err) {
@@ -346,7 +401,8 @@ const NoteEditor = {
     }
     const hidden = document.getElementById("md-note-body-hidden")
     if (hidden) hidden.value = markdown
-    this.pushEvent("autosave_note", {body: markdown, title})
+    this.pending = true
+    this.pushEvent("autosave_note", {body: markdown, title, expected_rev: this.rev})
   },
 
   bindPasteImage() {
