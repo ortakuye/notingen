@@ -20,7 +20,7 @@ defmodule EAnyPanelWeb.PasswordsLive do
      |> assign(:page_title, gettext("Passwords"))
      |> assign(:vault_url, vault_url())
      |> assign(:secrets, secrets)
-     |> assign(:admin?, user.role == "admin")
+     |> assign(:admin?, EAnyPanel.Accounts.admin?(user))
      |> assign(:revealed, MapSet.new())
      |> assign(:revealed_values, %{})
      |> assign(:add_open?, false)

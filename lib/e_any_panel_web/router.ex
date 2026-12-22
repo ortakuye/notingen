@@ -149,6 +149,15 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/links/save", LinkSaveLive, :index
       live "/admin/passwords", PasswordsLive, :index
       live "/admin/api-tokens", ApiTokensLive, :index
+    end
+
+    live_session :require_registered_admin,
+      on_mount: [
+        {EAnyPanelWeb.UserAuth, :require_authenticated_user},
+        {EAnyPanelWeb.UserAuth, :require_registered_admin},
+        {EAnyPanelWeb.LocaleHook, :default},
+        {EAnyPanelWeb.QuickSwitcherHook, :default}
+      ] do
       live "/admin/dashboard", DashboardLive, :index
     end
   end

@@ -18,10 +18,17 @@ defmodule Mix.Tasks.EAnyPanel.CreateAdmin do
 
     totp_secret = NimbleTOTP.secret()
 
+    if String.ends_with?(String.downcase(email), "@guest.notingen.local") do
+      Mix.shell().error("Guest accounts cannot become admin. Register a real member first.")
+      exit({:shutdown, 1})
+    end
+
     case Accounts.create_user(%{
            email: email,
            password: password,
-           totp_secret: Base.encode32(totp_secret)
+           totp_secret: Base.encode32(totp_secret),
+           role: "admin",
+           guest: false
          }) do
       {:ok, user} ->
         Mix.shell().info("Admin created: #{user.email}")

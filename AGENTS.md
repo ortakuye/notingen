@@ -375,6 +375,7 @@ And **never** do this:
 
 ## NOTINGEN ownership and workflow
 - `/admin/notingen` authenticated personal hub; Cloak on sensitive bodies
+- Guests: warm display names; never admin until they register as a member. `/admin/dashboard` is registered-only
 - Bugün / ticket / dakika: `/admin/notingen/isler` (`ActivitiesLive`); data in `hub_entries` kind=activity (+ ticket_no, transport_no, sap_module, billable)
 - Owner files for hub: `lib/e_any_panel/hub.ex`, `hub_entry.ex`, `hub/notingen_bridge.ex`; `lib/e_any_panel_web/live/activities_live.ex`, `home_live.ex`
 - Domainler: note variant (`?view=domains`). Code: `lib/e_any_panel/domains.ex`, `lib/e_any_panel_web/components/domain_note.ex`, `docs/DOMAINLER.md`. Vault only, no plaintext passwords

@@ -7,13 +7,14 @@ defmodule EAnyPanelWeb.ApkController do
 
   def download(conn, _params) do
     case conn.assigns[:current_user] do
-      %{role: "admin"} ->
-        serve_latest(conn)
-
-      %{role: _} ->
-        conn
-        |> put_status(:forbidden)
-        |> text("Forbidden")
+      user when is_map(user) ->
+        if EAnyPanel.Accounts.personal_workspace?(user) do
+          serve_latest(conn)
+        else
+          conn
+          |> put_status(:forbidden)
+          |> text("Forbidden")
+        end
 
       _ ->
         conn

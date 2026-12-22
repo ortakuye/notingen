@@ -46,7 +46,7 @@ defmodule EAnyPanelWeb.MobileShell do
         data-theme={if(@force_dark, do: "dark", else: nil)}
       >
         <div class="min-h-screen w-full md:flex md:items-start">
-          <.desktop_nav current={@current} unread={@unread} locale={@locale} />
+          <.desktop_nav current={@current} unread={@unread} locale={@locale} scope={@scope} />
           <div class={[
             "mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
             "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
@@ -103,6 +103,7 @@ defmodule EAnyPanelWeb.MobileShell do
           unread={@unread}
           inbox_badge={@inbox_badge}
           locale={@locale}
+          scope={@scope}
         />
 
         <button
@@ -148,8 +149,11 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
   attr :locale, :string, default: "en"
+  attr :scope, :map, default: nil
 
   def desktop_nav(assigns) do
+    assigns = assign(assigns, :desktop_groups, desktop_groups(scope_user(assigns[:scope])))
+
     ~H"""
     <aside
       id="desktop-nav"
@@ -166,7 +170,7 @@ defmodule EAnyPanelWeb.MobileShell do
         </span>
       </.link>
       <nav class="flex flex-1 flex-col gap-3">
-        <div :for={{group, items} <- desktop_groups()}>
+        <div :for={{group, items} <- @desktop_groups}>
           <p class="mb-1 px-3 text-xs font-semibold uppercase tracking-wide opacity-60">{group}</p>
           <div class="flex flex-col gap-1">
             <.link
@@ -211,8 +215,11 @@ defmodule EAnyPanelWeb.MobileShell do
   attr :unread, :integer, default: 0
   attr :inbox_badge, :integer, default: 0
   attr :locale, :string, default: "en"
+  attr :scope, :map, default: nil
 
   def bottom_tabs(assigns) do
+    assigns = assign(assigns, :more_sections, more_sections(scope_user(assigns[:scope])))
+
     ~H"""
     <nav id="mobile-tabbar" class="mobile-tabbar" aria-label={gettext("Main menu")}>
       <.link
@@ -268,7 +275,7 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
           <.logout_button id="more-logout-top" class="more-sheet-link text-error" />
           <section
-            :for={{sid, group, items} <- more_sections(true)}
+            :for={{sid, group, items} <- @more_sections}
             id={"more-section-" <> sid}
             class="more-sheet-section"
           >
@@ -312,7 +319,7 @@ defmodule EAnyPanelWeb.MobileShell do
   end
 
   @doc "Every in-app page the quick switcher can open."
-  def switcher_entries do
+  def switcher_entries(user \\ nil) do
     [
       entry(gettext("Notes"), ~p"/admin/notingen", "notes not ara"),
       entry(gettext("Inbox"), ~p"/admin/notingen/gelen", "inbox gelen mesaj onay"),
@@ -337,6 +344,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
       entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
+    |> reject_admin_unless_allowed(user)
   end
 
   defp entry(label, href, keywords) do
@@ -351,7 +359,7 @@ defmodule EAnyPanelWeb.MobileShell do
     ]
   end
 
-  defp more_sections(_include_files?) do
+  defp more_sections(user) do
     [
       {"ben", gettext("Me"),
        [
@@ -362,24 +370,27 @@ defmodule EAnyPanelWeb.MobileShell do
          {"messages", ~p"/admin/messages", gettext("Messages")}
        ]},
       {"diger", gettext("More"),
-       [
-         {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-         {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
-         {"modules", ~p"/admin/notingen/moduller", "Modules"},
-         {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
-         {"profile", ~p"/admin/profile", gettext("Profile")},
-         {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
-         {"admin", ~p"/admin/dashboard", gettext("Admin")}
-       ]}
+       reject_admin_nav(
+         [
+           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+           {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+           {"modules", ~p"/admin/notingen/moduller", "Modules"},
+           {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
+           {"profile", ~p"/admin/profile", gettext("Profile")},
+           {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+           {"admin", ~p"/admin/dashboard", gettext("Admin")}
+         ],
+         user
+       )}
     ]
   end
 
   defp more_ids do
-    more_sections(true)
+    more_sections(nil)
     |> Enum.flat_map(fn {_sid, _group, items} -> Enum.map(items, &elem(&1, 0)) end)
   end
 
-  defp desktop_groups do
+  defp desktop_groups(user) do
     [
       {"NOTINGEN",
        [
@@ -387,18 +398,40 @@ defmodule EAnyPanelWeb.MobileShell do
          {"inbox", ~p"/admin/notingen/gelen", gettext("Inbox")}
        ]},
       {gettext("Me"),
-       [
-         {"passwords", ~p"/admin/passwords", gettext("Passwords")},
-         {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-         {"approvals", ~p"/admin/approvals", gettext("Approvals")},
-         {"work", ~p"/admin/notingen/isler", gettext("Today")},
-         {"messages", ~p"/admin/messages", gettext("Messages")},
-         {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-         {"profile", ~p"/admin/profile", gettext("Profile")},
-         {"admin", ~p"/admin/dashboard", gettext("Admin")}
-       ]}
+       reject_admin_nav(
+         [
+           {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+           {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+           {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+           {"work", ~p"/admin/notingen/isler", gettext("Today")},
+           {"messages", ~p"/admin/messages", gettext("Messages")},
+           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+           {"profile", ~p"/admin/profile", gettext("Profile")},
+           {"admin", ~p"/admin/dashboard", gettext("Admin")}
+         ],
+         user
+       )}
     ]
   end
+
+  defp reject_admin_nav(items, user) do
+    if show_admin_nav?(user) do
+      items
+    else
+      Enum.reject(items, fn {id, _href, _label} -> id == "admin" end)
+    end
+  end
+
+  defp reject_admin_unless_allowed(entries, user) do
+    if show_admin_nav?(user) do
+      entries
+    else
+      Enum.reject(entries, &(&1.href == "/admin/dashboard"))
+    end
+  end
+
+  defp show_admin_nav?(nil), do: true
+  defp show_admin_nav?(user), do: not EAnyPanel.Accounts.guest?(user)
 
   defp resolve_unread(%{unread: n}) when is_integer(n) and n >= 0, do: n
 

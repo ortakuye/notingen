@@ -13,6 +13,8 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - Messaging card attachments (`vault_request`) must be non-secret summaries only
 - Connectors: core kinds always on; optional kinds default off
 - HTTP out: use `Req` via existing clients (`HttpClient` / panel clients)
+- Guests get a persisted warm `display_name` (`Accounts.GuestNames`); robotic `guest-*` labels stay off UI
+- Guests (`guest: true`) never receive `admin`. `Accounts.admin?/1` requires a registered member. Claim/OAuth membership may grant admin for the personal workspace
 
 ## Work Guidance
 - Prefer extending existing contexts over new top-level apps

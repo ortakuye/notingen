@@ -37,11 +37,11 @@ defmodule EAnyPanel.Command do
       match?([_ | _], Regex.run(~r/\Ahttps?:\/\//i, q)) ->
         [
           item("link-url", "action", "Save link", q, nil, "link", %{"url" => q})
-        ] ++ navigate_matches(q)
+        ] ++ navigate_matches(user_id, q)
 
       true ->
         action_matches(user_id, q) ++
-          navigate_matches(q) ++ tag_inline(user_id, q) ++ mention_inline(user_id, q)
+          navigate_matches(user_id, q) ++ tag_inline(user_id, q) ++ mention_inline(user_id, q)
     end
     |> Enum.uniq_by(& &1.id)
     |> Enum.take(12)
@@ -192,8 +192,10 @@ defmodule EAnyPanel.Command do
     note_action
   end
 
-  defp navigate_matches(q) do
-    MobileShell.switcher_entries()
+  defp navigate_matches(user_id, q) do
+    user = EAnyPanel.Accounts.get_user(user_id)
+
+    MobileShell.switcher_entries(user)
     |> Enum.filter(&match_nav?(&1, q))
     |> Enum.map(fn e ->
       item("nav-#{e.href}", "nav", e.label, nil, e.href, nil, %{})
@@ -266,11 +268,7 @@ defmodule EAnyPanel.Command do
     }
   end
 
-  defp mention_label(%User{username: username}) when is_binary(username) and username != "",
-    do: username
-
-  defp mention_label(%User{email: email}) when is_binary(email),
-    do: email |> String.split("@") |> hd()
+  defp mention_label(%User{} = user), do: EAnyPanel.Accounts.display_label(user)
 
   defp mention_label(_), do: "user"
 

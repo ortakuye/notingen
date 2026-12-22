@@ -45,6 +45,22 @@ defmodule EAnyPanelWeb.UserAuth do
   end
 
   @doc """
+  Plug that blocks guest sessions from ops admin surfaces.
+  """
+  def require_registered_admin(conn, _opts) do
+    user = conn.assigns[:current_user]
+
+    if user && not Accounts.guest?(user) do
+      conn
+    else
+      conn
+      |> put_flash(:error, "Yönetim için üye girişi gerekir.")
+      |> redirect(to: "/admin/notingen")
+      |> halt()
+    end
+  end
+
+  @doc """
   Plug that redirects an already authenticated user to the dashboard.
   """
   def redirect_if_user_is_authenticated(conn, _opts) do
@@ -82,11 +98,21 @@ defmodule EAnyPanelWeb.UserAuth do
 
           {:cont, socket}
         else
-          {:halt, redirect(socket, to: Routes.session_path(socket, :new))}
+          {:halt, Phoenix.LiveView.redirect(socket, to: Routes.session_path(socket, :new))}
         end
 
       _ ->
-        {:halt, redirect(socket, to: Routes.session_path(socket, :new))}
+        {:halt, Phoenix.LiveView.redirect(socket, to: Routes.session_path(socket, :new))}
+    end
+  end
+
+  def on_mount(:require_registered_admin, _params, _session, socket) do
+    user = socket.assigns[:current_user]
+
+    if user && not Accounts.guest?(user) do
+      {:cont, socket}
+    else
+      {:halt, Phoenix.LiveView.redirect(socket, to: "/admin/notingen")}
     end
   end
 
@@ -96,7 +122,7 @@ defmodule EAnyPanelWeb.UserAuth do
         user = Accounts.get_user(user_id)
 
         if user do
-          {:halt, redirect(socket, to: Routes.dashboard_path(socket, :index))}
+          {:halt, Phoenix.LiveView.redirect(socket, to: Routes.dashboard_path(socket, :index))}
         else
           {:cont, socket}
         end

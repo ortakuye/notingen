@@ -33,6 +33,18 @@ defmodule EAnyPanelWeb.DashboardLive do
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
+
+    if Accounts.guest?(user) do
+      {:ok,
+       socket
+       |> put_flash(:error, "Yönetim için üye girişi gerekir.")
+       |> redirect(to: "/admin/notingen")}
+    else
+      mount_admin(socket, user)
+    end
+  end
+
+  defp mount_admin(socket, user) do
     visible_tabs = visible_tabs_for(user)
 
     socket =
@@ -145,7 +157,7 @@ defmodule EAnyPanelWeb.DashboardLive do
   end
 
   def handle_event("update_user_role", %{"user_id" => id, "role" => role}, socket) do
-    if socket.assigns.current_user.role == "admin" do
+    if Accounts.admin?(socket.assigns.current_user) do
       with user when not is_nil(user) <- Accounts.get_user(id) do
         allowed =
           case role do
@@ -155,17 +167,32 @@ defmodule EAnyPanelWeb.DashboardLive do
             _ -> "[]"
           end
 
-        Accounts.update_user_roles(user, %{role: role, allowed_tabs: allowed})
-      end
+        case Accounts.update_user_roles(user, %{role: role, allowed_tabs: allowed}) do
+          {:error, :guest_cannot_be_admin} ->
+            {:noreply,
+             socket
+             |> put_flash(:error, "Misafir üye olmadan yönetici olamaz.")
+             |> assign(:app_users, Accounts.list_users())}
 
-      {:noreply, assign(socket, :app_users, Accounts.list_users())}
+          {:error, :guest_cannot_change_role} ->
+            {:noreply,
+             socket
+             |> put_flash(:error, "Misafir üye olmadan rol alamaz.")
+             |> assign(:app_users, Accounts.list_users())}
+
+          _ ->
+            {:noreply, assign(socket, :app_users, Accounts.list_users())}
+        end
+      else
+        _ -> {:noreply, assign(socket, :app_users, Accounts.list_users())}
+      end
     else
       {:noreply, put_flash(socket, :error, gettext("Only an admin can change roles."))}
     end
   end
 
   def handle_event("save_user_perms", %{"user_id" => id, "tabs" => tabs}, socket) do
-    if socket.assigns.current_user.role == "admin" do
+    if Accounts.admin?(socket.assigns.current_user) do
       with user when not is_nil(user) <- Accounts.get_user(id) do
         Accounts.update_user_roles(user, %{role: user.role, allowed_tabs: Jason.encode!(tabs)})
       end
@@ -212,7 +239,7 @@ defmodule EAnyPanelWeb.DashboardLive do
       </nav>
 
       <div id="ops-account" class="mb-4 text-xs opacity-60">
-        {gettext("Signed in:")} {@current_user.email}
+        {gettext("Signed in:")} {Accounts.display_label(@current_user)}
       </div>
 
       <%= case @tab do %>
@@ -432,29 +459,39 @@ defmodule EAnyPanelWeb.DashboardLive do
                   <tbody>
                     <tr :for={u <- @app_users}>
                       <td>{u.id}</td>
-                      <td>{u.email}</td>
                       <td>
-                        <.form
-                          for={%{}}
-                          phx-submit="update_user_role"
-                          phx-value-user_id={u.id}
-                          class="inline"
-                        >
-                          <select
-                            name="role"
-                            class="select select-xs select-bordered"
-                            phx-change="update_user_role"
+                        <span id={"ops-user-label-#{u.id}"}>{Accounts.display_label(u)}</span>
+                        <span :if={u.guest} class="ml-1 text-xs opacity-60">misafir</span>
+                        <span :if={!u.guest} class="block text-xs opacity-50">{u.email}</span>
+                      </td>
+                      <td>
+                        <%= if u.guest do %>
+                          <span id={"ops-user-guest-role-#{u.id}"} class="text-xs opacity-70">
+                            üye olunca
+                          </span>
+                        <% else %>
+                          <.form
+                            for={%{}}
+                            phx-submit="update_user_role"
                             phx-value-user_id={u.id}
+                            class="inline"
                           >
-                            <option
-                              :for={r <- ["viewer", "manager", "admin"]}
-                              value={r}
-                              selected={u.role == r}
+                            <select
+                              name="role"
+                              class="select select-xs select-bordered"
+                              phx-change="update_user_role"
+                              phx-value-user_id={u.id}
                             >
-                              {r}
-                            </option>
-                          </select>
-                        </.form>
+                              <option
+                                :for={r <- ["viewer", "manager", "admin"]}
+                                value={r}
+                                selected={u.role == r}
+                              >
+                                {r}
+                              </option>
+                            </select>
+                          </.form>
+                        <% end %>
                       </td>
                       <td>{if u.totp_secret, do: "✓", else: "—"}</td>
                       <td>
@@ -629,10 +666,15 @@ defmodule EAnyPanelWeb.DashboardLive do
     Application.get_env(:e_any_panel, :vaultwarden_url, "https://vault.notingen.com")
   end
 
-  defp visible_tabs_for(%{role: "admin"}), do: @tabs
-  defp visible_tabs_for(%{role: "manager"} = user), do: visible_tabs_from_allowed(user)
-  defp visible_tabs_for(%{role: "viewer"} = user), do: visible_tabs_from_allowed(user)
-  defp visible_tabs_for(_), do: [:dashboard]
+  defp visible_tabs_for(user) do
+    cond do
+      Accounts.guest?(user) -> []
+      Accounts.admin?(user) -> @tabs
+      match?(%{role: "manager"}, user) -> visible_tabs_from_allowed(user)
+      match?(%{role: "viewer"}, user) -> visible_tabs_from_allowed(user)
+      true -> [:dashboard]
+    end
+  end
 
   defp visible_tabs_from_allowed(user) do
     allowed =

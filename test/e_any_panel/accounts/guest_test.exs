@@ -7,8 +7,13 @@ defmodule EAnyPanel.Accounts.GuestTest do
   test "create_guest_user then claim keeps hub data under same user id" do
     assert {:ok, guest} = Accounts.create_guest_user()
     assert guest.guest
-    assert guest.role == "admin"
+    assert guest.role == "viewer"
+    refute Accounts.admin?(guest)
     assert String.ends_with?(guest.email, "@guest.notingen.local")
+    assert is_binary(guest.display_name)
+    refute guest.display_name =~ ~r/guest/i
+    refute guest.display_name =~ ~r/\d{3,}/
+    assert Accounts.display_label(guest) == guest.display_name
 
     assert {:ok, _entry} =
              Hub.save(guest.id, nil, %{
@@ -25,6 +30,8 @@ defmodule EAnyPanel.Accounts.GuestTest do
              })
 
     refute claimed.guest
+    assert claimed.role == "admin"
+    assert Accounts.admin?(claimed)
     assert claimed.username == "ada"
     assert claimed.email == "ada@example.com"
     assert length(Hub.list(claimed.id, "note", "", "")) >= 1

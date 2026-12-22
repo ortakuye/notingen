@@ -74,6 +74,7 @@ defmodule EAnyPanel.GuestApprovalsTest do
                "signature_svg" => "<svg></svg>"
              })
 
+    assert sig.signer_name == "Ayşe"
     assert sig.legal_claim == "wet_capture"
     refute sig.legal_claim == "qualified_5070"
     assert is_binary(sig.payload_hash)
@@ -97,5 +98,19 @@ defmodule EAnyPanel.GuestApprovalsTest do
 
     assert sig.legal_claim == "external_esignature"
     assert is_binary(sig.artifact_hash)
+  end
+
+  test "blank signer name stores a friendly guest name" do
+    user = user!()
+    Capabilities.enable(user.id, "guest_approvals")
+    note = note!(user)
+
+    {:ok, _share, token} =
+      GuestApprovals.create_share(user.id, note.id, %{"signature_tier" => "pin"})
+
+    assert {:ok, sig} = GuestApprovals.sign(token, %{"signer_name" => "", "method" => "pin"})
+    refute sig.signer_name in [nil, ""]
+    refute sig.signer_name =~ ~r/guest/i
+    refute sig.signer_name =~ ~r/\d{3,}/
   end
 end

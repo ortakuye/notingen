@@ -98,7 +98,9 @@ defmodule EAnyPanelWeb.SessionController do
   end
 
   defp create_and_enter_guest(conn) do
-    case Accounts.create_guest_user() do
+    locale = get_session(conn, :locale) || "tr"
+
+    case Accounts.create_guest_user(locale: locale) do
       {:ok, user} ->
         conn
         |> put_session(:user_id, user.id)

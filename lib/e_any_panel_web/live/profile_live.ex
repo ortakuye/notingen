@@ -1,6 +1,7 @@
 defmodule EAnyPanelWeb.ProfileLive do
   use EAnyPanelWeb, :live_view
 
+  alias EAnyPanel.Accounts
   alias EAnyPanel.Tenants
 
   def mount(_params, _session, socket) do
@@ -16,7 +17,31 @@ defmodule EAnyPanelWeb.ProfileLive do
        public_url: Tenants.default_public_url(tenant),
        preview_url: Tenants.default_public_url(tenant)
      )
-     |> assign_tenant_form(tenant)}
+     |> assign_tenant_form(tenant)
+     |> assign_guest_name_form(user)}
+  end
+
+  def handle_event("save_guest_name", %{"guest_name" => params}, socket) do
+    user = socket.assigns.current_user
+
+    case Accounts.update_guest_display_name(user, params["display_name"]) do
+      {:ok, updated} ->
+        {:noreply,
+         socket
+         |> assign(:current_user, updated)
+         |> assign(:current_scope, %{
+           user: updated,
+           tenant: socket.assigns[:current_tenant] || socket.assigns.tenant
+         })
+         |> assign_guest_name_form(updated)
+         |> put_flash(:info, gettext("Display name saved"))}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, guest_name_form: to_form(changeset, as: :guest_name))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not save display name"))}
+    end
   end
 
   def handle_event("validate_domain", %{"tenant" => params}, socket) do
@@ -63,6 +88,14 @@ defmodule EAnyPanelWeb.ProfileLive do
     assign(socket, form: to_form(Tenants.Tenant.domain_changeset(tenant, %{}), as: :tenant))
   end
 
+  defp assign_guest_name_form(socket, user) do
+    assign(
+      socket,
+      :guest_name_form,
+      to_form(%{"display_name" => Accounts.display_label(user)}, as: :guest_name)
+    )
+  end
+
   def render(assigns) do
     ~H"""
     <EAnyPanelWeb.MobileShell.shell
@@ -72,7 +105,27 @@ defmodule EAnyPanelWeb.ProfileLive do
       title={gettext("Profile")}
     >
       <section id="profile-home" class="ntg-list-card">
-        <p class="font-semibold">{@current_user.email}</p>
+        <p id="profile-display-name" class="font-semibold">
+          {Accounts.display_label(@current_user, @locale || "tr")}
+        </p>
+        <p :if={!@current_user.guest} id="profile-email" class="mt-1 text-sm opacity-70">
+          {@current_user.email}
+        </p>
+        <p :if={@current_user.guest} id="profile-guest-note" class="mt-1 text-sm opacity-70">
+          {gettext("Guest name. Join to keep this workspace.")}
+        </p>
+        <.form
+          :if={@current_user.guest}
+          for={@guest_name_form}
+          id="profile-guest-name-form"
+          phx-submit="save_guest_name"
+          class="mt-3 grid gap-2"
+        >
+          <.input field={@guest_name_form[:display_name]} label={gettext("Display name")} />
+          <button id="profile-guest-name-save" type="submit" class="btn btn-primary min-h-11">
+            {gettext("Save name")}
+          </button>
+        </.form>
         <p class="mt-2 text-sm opacity-70">
           {gettext(
             "Personal notes and passwords stay private unless you share them. Device-only records never go to the server."

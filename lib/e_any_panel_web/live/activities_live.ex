@@ -7,7 +7,7 @@ defmodule EAnyPanelWeb.ActivitiesLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if user.role == "admin" do
+    if EAnyPanel.Accounts.personal_workspace?(user) do
       today = LocalTime.today()
 
       {:ok,

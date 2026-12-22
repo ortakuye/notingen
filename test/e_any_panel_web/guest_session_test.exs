@@ -11,11 +11,15 @@ defmodule EAnyPanelWeb.GuestSessionTest do
 
     user = Accounts.get_user(get_session(conn, :user_id))
     assert user.guest
+    refute Accounts.admin?(user)
+    assert is_binary(user.display_name)
+    refute user.display_name =~ ~r/guest/i
 
     conn = recycle(conn) |> Plug.Test.init_test_session(%{user_id: user.id})
     {:ok, view, _html} = live(conn, ~p"/admin/notingen")
     refute has_element?(view, "#guest-claim-banner")
     assert has_element?(view, "#desktop-logout")
+    refute has_element?(view, "#desktop-nav-admin")
   end
 
   test "guest logout redirects to membership before leaving", %{conn: conn} do

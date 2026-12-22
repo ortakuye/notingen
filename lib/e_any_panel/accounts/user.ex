@@ -10,6 +10,7 @@ defmodule EAnyPanel.Accounts.User do
     field :role, :string, default: "viewer"
     field :allowed_tabs, :string, default: "[]"
     field :guest, :boolean, default: false
+    field :display_name, :string
 
     field :password, :string, virtual: true
 
@@ -21,14 +22,26 @@ defmodule EAnyPanel.Accounts.User do
   @doc false
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:email, :username, :password, :totp_secret, :role, :allowed_tabs, :guest])
+    |> cast(attrs, [
+      :email,
+      :username,
+      :password,
+      :totp_secret,
+      :role,
+      :allowed_tabs,
+      :guest,
+      :display_name
+    ])
     |> update_change(:email, &normalize_email/1)
     |> update_change(:username, &normalize_username/1)
     |> update_change(:password, &normalize_password/1)
+    |> update_change(:display_name, &normalize_display_name/1)
     |> validate_required([:email, :password])
     |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "geçerli bir e-posta girin")
     |> validate_username()
     |> validate_inclusion(:role, ~w(admin manager viewer))
+    |> validate_display_name()
+    |> reject_guest_admin()
     |> unique_constraint(:email)
     |> unique_constraint(:username)
     |> put_password_hash()
@@ -37,23 +50,28 @@ defmodule EAnyPanel.Accounts.User do
   @doc "Ephemeral try-before-register user (no real email/password yet)."
   def guest_changeset(user, attrs \\ %{}) do
     user
-    |> cast(attrs, [:email, :hashed_password, :role, :allowed_tabs, :guest])
+    |> cast(attrs, [:email, :hashed_password, :allowed_tabs, :display_name])
+    |> update_change(:display_name, &normalize_display_name/1)
     |> validate_required([:email, :hashed_password])
     |> put_change(:guest, true)
-    |> put_change(:role, "admin")
+    |> put_change(:role, "viewer")
+    |> validate_display_name()
+    |> reject_guest_admin()
     |> unique_constraint(:email)
   end
 
   @doc "OAuth-only account (no local password required)."
   def oauth_changeset(user, attrs) do
     user
-    |> cast(attrs, [:email, :username, :role, :allowed_tabs, :guest])
+    |> cast(attrs, [:email, :username, :role, :allowed_tabs, :display_name])
     |> update_change(:email, &normalize_email/1)
     |> update_change(:username, &normalize_username/1)
+    |> update_change(:display_name, &normalize_display_name/1)
     |> validate_required([:email])
     |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "enter a valid email")
     |> validate_username_optional()
     |> validate_inclusion(:role, ~w(admin manager viewer))
+    |> validate_display_name()
     |> put_change(:guest, false)
     |> unique_constraint(:email)
     |> unique_constraint(:username)
@@ -78,9 +96,19 @@ defmodule EAnyPanel.Accounts.User do
       end
     end)
     |> put_change(:guest, false)
+    |> put_change(:role, "admin")
     |> unique_constraint(:email)
     |> unique_constraint(:username)
     |> put_password_hash()
+  end
+
+  @doc "Guest may choose a friendly display name."
+  def display_name_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:display_name])
+    |> update_change(:display_name, &normalize_display_name/1)
+    |> validate_required([:display_name])
+    |> validate_display_name()
   end
 
   defp validate_username(changeset) do
@@ -98,6 +126,33 @@ defmodule EAnyPanel.Accounts.User do
       _ -> validate_username(changeset)
     end
   end
+
+  defp reject_guest_admin(changeset) do
+    guest? = get_field(changeset, :guest) == true
+    role = get_field(changeset, :role)
+
+    if guest? and role == "admin" do
+      add_error(changeset, :role, "misafir üye olmadan yönetici olamaz")
+    else
+      changeset
+    end
+  end
+
+  defp validate_display_name(changeset) do
+    changeset
+    |> validate_length(:display_name, min: 2, max: 40)
+    |> validate_format(:display_name, ~r/^[\p{L}\p{N}][\p{L}\p{N} .'\-]*$/u,
+      message: "harf ile başlayan sade bir ad girin"
+    )
+  end
+
+  defp normalize_display_name(nil), do: nil
+
+  defp normalize_display_name(name) when is_binary(name) do
+    name |> String.trim() |> String.replace(~r/\s+/u, " ")
+  end
+
+  defp normalize_display_name(name), do: name
 
   defp normalize_username(nil), do: nil
 
