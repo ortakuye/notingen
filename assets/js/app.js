@@ -28,6 +28,7 @@ import topbar from "../vendor/topbar"
 import NoteEditor from "./hooks/note_editor"
 import NoteMeta from "./hooks/note_meta"
 import LocalMarkdown from "./hooks/local_markdown"
+import MdMirror from "./hooks/md_mirror"
 import DeviceVault from "./hooks/device_vault"
 import ChatThread from "./hooks/chat_thread"
 import QuickSwitcher from "./hooks/quick_switcher"
@@ -73,6 +74,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     NoteEditor,
     NoteMeta,
     LocalMarkdown,
+    MdMirror,
     DeviceVault,
     ChatThread,
     QuickSwitcher,

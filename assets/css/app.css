@@ -1154,7 +1154,7 @@ body {
   position: absolute;
   right: 0;
   top: calc(100% + 0.35rem);
-  z-index: 40;
+  z-index: 55;
   min-width: 10.5rem;
   padding: 0.35rem;
   border-radius: 14px;
@@ -1502,6 +1502,11 @@ input.ntg-search {
 .notingen-app #notingen-header,
 .notingen-app #desktop-nav {
   animation: ntg-shell-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.notingen-app #notingen-header {
+  position: relative;
+  z-index: 50;
 }
 
 @media (prefers-reduced-motion: reduce) {

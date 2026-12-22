@@ -19,3 +19,4 @@ NOTINGEN notları bugün `hub_entries` (şifreli DB) + isteğe bağlı `file_doc
 - Autosave sunucu hedefi yoksa gövde yazmaz.
 - Cihazlar arası köprü: sunucu ve/veya GitHub; doğrudan P2P Later.
 - Drive/OneDrive yalnızca adapter stub.
+- Hub notları için isteğe bağlı MD kopyası 2026-12-22: kullanıcı açınca sunucu dosyası + laptop klasörü; DOX `AGENTS.md` ağacı; varsayılan kapalı.

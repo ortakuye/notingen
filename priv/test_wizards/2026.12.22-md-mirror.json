@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.22-md-mirror",
+  "title": "İsteğe bağlı MD kopyası",
+  "released_at": "2026-12-22T19:10:00Z",
+  "summary": "Not menüsünden MD kopyası açılır. Dosya sunucuda ve istenirse laptop klasöründe durur. Şifre yazılmaz.",
+  "steps": [
+    {
+      "id": "md-menu",
+      "title": "1 · Not menüsünde MD kopyası",
+      "what": "Notlar'da bir deneme notu aç. Üç nokta menüsünden MD kopyası'nı aç. Kaynak kayıt yine notun kendisidir.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Not açılınca menüde MD kopyası görünür",
+      "safe_note": "Gerçek müşteri notu veya şifre yazma. Deneme metni kullan."
+    },
+    {
+      "id": "md-ajan-klasor",
+      "title": "2 · Ajan klasörü ve DOX",
+      "what": "MD kopyası sayfasında Ajan klasörünü seç. Kopyayı aç. Durum satırında MD kopyası açık yazmalı. Laptop için klasör seç veya MD indir.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Not açılıp MD kopyası seçilince md-mirror-sheet, md-mirror-folder-ajanlar ve md-mirror-download görünür",
+      "safe_note": "Laptop klasörüne gerçek sır koyma. AGENTS.md sözleşme dosyasıdır, günlük değildir."
+    },
+    {
+      "id": "md-sunucu",
+      "title": "3 · Sunucu bağlantısını MD kaydet",
+      "what": "Ben → Sunucular. Bir sunucu aç. Bağlantıyı MD kaydet. SSH hedefi yazılabilir; şifre ve anahtar yazılmaz.",
+      "path": "/admin/notingen/sunucular",
+      "anchor": "#servers-list",
+      "expect": "Sunucu detayında server-md-mirror görünür",
+      "safe_note": "SSH anahtarı, parola veya gerçek IP yapıştırma. Deneme host kullan."
+    }
+  ]
+}

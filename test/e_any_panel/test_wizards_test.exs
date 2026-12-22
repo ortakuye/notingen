@@ -14,10 +14,13 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.22-guest-names-admin-lock"
+    assert wizard.version == "2026.12.22-md-mirror"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "profil-gorunen-ad"))
-    assert Enum.any?(wizard.steps, &(&1.id == "yonetim-uye-admin"))
+    assert Enum.any?(wizard.steps, &(&1.id == "md-menu"))
+    assert Enum.any?(wizard.steps, &(&1.id == "md-ajan-klasor"))
+    previous_guest = TestWizards.get_wizard("2026.12.22-guest-names-admin-lock")
+    assert Enum.any?(previous_guest.steps, &(&1.id == "profil-gorunen-ad"))
+    assert Enum.any?(previous_guest.steps, &(&1.id == "yonetim-uye-admin"))
     previous_nodeingen = TestWizards.get_wizard("2026.12.20-nodeingen-modular")
     assert Enum.any?(previous_nodeingen.steps, &(&1.id == "temel-sade"))
     assert Enum.any?(previous_nodeingen.steps, &(&1.id == "kanit-dogrula"))
@@ -48,7 +51,7 @@ defmodule EAnyPanel.TestWizardsTest do
 
     assert Enum.any?(
              TestWizards.list_wizards(),
-             &(&1.version == "2026.12.22-guest-names-admin-lock")
+             &(&1.version == "2026.12.22-md-mirror")
            )
   end
 

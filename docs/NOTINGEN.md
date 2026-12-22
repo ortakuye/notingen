@@ -35,6 +35,9 @@
 ### Dosyalar (Markdown ve TSV)
 Veritabanı satırı kaynak kayıttır; gövde Cloak ile şifrelenir. Her kayıt aynı zamanda `NOTINGEN_FILES_DIR/user-<id>/<klasör>/<ad>.md|.tsv` dosyasına kayıpsız yazılır. “Dosyadan içe al” bir `.md`, `.markdown`, `.txt` veya `.tsv` dosyasını yeni kayıt yapar. “Diskten içe al” dosyayı geri okur, “Aynayı yaz” dosyaları yeniden üretir, “İndir” gerçek dosyayı verir. Hub `hub_entries` ve panel `notes` tablolarına dokunulmaz. Ayna düz metindir; dizin özel bir volume olmalıdır.
 
+### Hub notu MD kopyası
+Not kaydı varsayılan olarak yalnızca veritabanındadır. Not menüsündeki **MD kopyası** açılırsa aynı not `notlar/`, `notlar/sunucular/` veya `notlar/ajanlar/` altında `.md` olur. Klasörlerde DOX `AGENTS.md` durur. Laptop kopyası kullanıcının seçtiği klasöre yazılır. Şifre bloğu dosyaya girmez.
+
 ### Yer imleri
 Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı ekleme, Netscape HTML içe/dışa aktarma (`/admin/bookmarks` ve `/admin/bookmarks/export`). Eski kategori alanı duruyor.
 
