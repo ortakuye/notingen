@@ -33,3 +33,7 @@ config :phoenix_live_view,
 
 # NpmClient disabled in test (no token at runtime, avoids compile-env mismatch)
 config :e_any_panel, EAnyPanel.NpmClient, base_url: "http://core-nginx:81", token: "test-token"
+
+# Membership quota CLI is absent in test unless a case injects a runner.
+config :e_any_panel, EAnyPanel.MembershipQuotas.AntigravityCli,
+  runner: fn -> {:error, :cli_missing} end

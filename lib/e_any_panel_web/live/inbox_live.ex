@@ -3,7 +3,7 @@ defmodule EAnyPanelWeb.InboxLive do
 
   use EAnyPanelWeb, :live_view
 
-  alias EAnyPanel.Inbox
+  alias EAnyPanel.{Inbox, MembershipQuotas}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -18,7 +18,8 @@ defmodule EAnyPanelWeb.InboxLive do
      |> assign(
        current_scope: %{user: user},
        page_title: "Gelen",
-       inbox: Inbox.summary(user.id)
+       inbox: Inbox.summary(user.id),
+       quota_alerts: MembershipQuotas.approaching(user.id)
      )}
   end
 
@@ -28,7 +29,12 @@ defmodule EAnyPanelWeb.InboxLive do
   def handle_info(_, socket), do: {:noreply, socket}
 
   defp reload(socket) do
-    assign(socket, inbox: Inbox.summary(socket.assigns.current_user.id))
+    user_id = socket.assigns.current_user.id
+
+    assign(socket,
+      inbox: Inbox.summary(user_id),
+      quota_alerts: MembershipQuotas.approaching(user_id)
+    )
   end
 
   def render(assigns) do
@@ -45,6 +51,18 @@ defmodule EAnyPanelWeb.InboxLive do
         <p class="text-sm opacity-70">
           Mesaj ve onay burada birikir. Notu aç, düzenle, Gönder ile çıkar.
         </p>
+
+        <.link
+          :if={@quota_alerts != []}
+          id="quota-reset-strip"
+          navigate={~p"/admin/notingen/kotalar"}
+          class="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3"
+        >
+          <p class="text-sm font-semibold">Üyelik kotası sıfırlanması yaklaşıyor</p>
+          <p class="mt-1 text-xs opacity-80">
+            {length(@quota_alerts)} pencere. Kalan kotayı sıfırlanmadan önce kontrol et.
+          </p>
+        </.link>
 
         <div
           :if={@inbox.badge == 0}
