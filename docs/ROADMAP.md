@@ -5,7 +5,7 @@
 **Masraf:** `EXPENSE_MANAGEMENT.md` · **ERP:** `ERP_INTEGRATIONS.md` / `SAP_INTEGRATION.md` / `LRP_INTEGRATION.md`  
 **Slogan:** Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.
 
-**Deneme:** `/admin/notingen/deneme` · güncel `2026.12.17-tauri-cli` (önceki: `2026.12.16-notingen-demo`)
+**Deneme:** `/admin/notingen/deneme` · güncel `2026.12.23-uyelik-kotalari` (önceki: `2026.12.22-guest-names-admin-lock`)
 
 ---
 

@@ -339,6 +339,11 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
       entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
       entry("Modules", ~p"/admin/notingen/moduller", "modul capability nodeingen"),
+      entry(
+        "Üyelik kotaları",
+        ~p"/admin/notingen/kotalar",
+        "kota quota cursor chatgpt antigravity"
+      ),
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
@@ -375,6 +380,7 @@ defmodule EAnyPanelWeb.MobileShell do
            {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
            {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
            {"modules", ~p"/admin/notingen/moduller", "Modules"},
+           {"quotas", ~p"/admin/notingen/kotalar", "Üyelik kotaları"},
            {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
            {"profile", ~p"/admin/profile", gettext("Profile")},
            {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
@@ -405,6 +411,7 @@ defmodule EAnyPanelWeb.MobileShell do
            {"approvals", ~p"/admin/approvals", gettext("Approvals")},
            {"work", ~p"/admin/notingen/isler", gettext("Today")},
            {"messages", ~p"/admin/messages", gettext("Messages")},
+           {"quotas", ~p"/admin/notingen/kotalar", "Üyelik kotaları"},
            {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
            {"profile", ~p"/admin/profile", gettext("Profile")},
            {"admin", ~p"/admin/dashboard", gettext("Admin")}

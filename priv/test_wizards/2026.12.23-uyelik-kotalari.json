@@ -1,0 +1,44 @@
+{
+  "version": "2026.12.23-uyelik-kotalari",
+  "title": "Üyelik kotaları",
+  "released_at": "2026-12-23T18:00:00Z",
+  "summary": "Cursor, ChatGPT ve Google Antigravity kalan üyelik kotası, sıfırlanma zamanı ve elle güncelleme. Gerçek şifre veya token yazmayın.",
+  "steps": [
+    {
+      "id": "kotalar-sayfa",
+      "title": "1 · Kota sayfasını aç",
+      "what": "Ben → Diğer → Üyelik kotaları. Üç sağlayıcı kartı durur. Kalan kota boşsa uydurma sayı görünmez.",
+      "path": "/admin/notingen/kotalar",
+      "anchor": "#quota-home",
+      "expect": "quota-home, quota-provider-cursor, quota-provider-chatgpt ve quota-provider-antigravity görünür",
+      "safe_note": "Gerçek üyelik şifresi, çerez veya token yazma."
+    },
+    {
+      "id": "kotalar-otomatik-dene",
+      "title": "2 · Otomatik kaynağı dene",
+      "what": "Otomatik kaynakları dene düğmesine bas. Cursor ve ChatGPT için otomatik yok yazar. Antigravity CLI yoksa kaynak yok yazar. Kalan kota kendiliğinden dolmaz.",
+      "path": "/admin/notingen/kotalar",
+      "anchor": "#quota-refresh",
+      "expect": "Cursor ve ChatGPT otomatik yok; boş pencerede Kalan kota girilmedi kalır",
+      "safe_note": "API anahtarı veya oturum çerezi isteme."
+    },
+    {
+      "id": "kotalar-elle-kaydet",
+      "title": "3 · Elle kota kaydet",
+      "what": "ChatGPT haftalık pencerede Elle güncelle. Deneme oranı 40, sıfırlanma zamanı ve Europe/Istanbul seç. Kaydet. Kalan oran, saat dilimi, kaynak Elle kayıt görünür.",
+      "path": "/admin/notingen/kotalar",
+      "anchor": "#quota-edit-chatgpt-weekly",
+      "expect": "quota-remaining-chatgpt-weekly ve quota-source-chatgpt-weekly güncellenir",
+      "safe_note": "Gerçek kota yerine deneme sayısı kullan. Müşteri verisi yazma."
+    },
+    {
+      "id": "kotalar-gelen-uyari",
+      "title": "4 · Gelen uyarısı",
+      "what": "Sıfırlanması 24 saat içinde olan ve kalanı girilmiş bir pencere varsa Gelen'de kota şeridi çıkar. Yoksa şerit görünmez. Notlar ana ekranı sade kalır.",
+      "path": "/admin/notingen/gelen",
+      "anchor": "#inbox-home",
+      "expect": "inbox-home açık; kota şeridi yalnızca yaklaşan sıfırlanmada durur",
+      "safe_note": "Üretim kotası için gerçek hesap bilgisi yapıştırma."
+    }
+  ]
+}

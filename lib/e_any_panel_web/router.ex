@@ -137,6 +137,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/kotalar", MembershipQuotasLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
