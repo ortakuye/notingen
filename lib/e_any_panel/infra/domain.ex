@@ -4,6 +4,7 @@ defmodule EAnyPanel.Infra.Domain do
 
   @statuses ~w(active expired transferred sold candidate archived)
   @ownership ~w(unverified pending verified)
+  @sources ~w(unknown user_list email rdap whois manual panel)
 
   schema "infra_domains" do
     belongs_to :user, EAnyPanel.Accounts.User
@@ -21,6 +22,9 @@ defmodule EAnyPanel.Infra.Domain do
     field :ownership_status, :string, default: "unverified"
     field :evidence_url, :string
     field :registrar, :string
+    field :contact_email, :string
+    field :registrar_source, :string
+    field :expires_source, :string
     field :purchased_on, :date
     field :registered_on, :date
     field :renewed_on, :date
@@ -56,6 +60,8 @@ defmodule EAnyPanel.Infra.Domain do
   end
 
   def statuses, do: @statuses
+  def ownership_statuses, do: @ownership
+  def sources, do: @sources
 
   def changeset(domain, attrs) do
     domain
@@ -70,6 +76,9 @@ defmodule EAnyPanel.Infra.Domain do
       :ownership_status,
       :evidence_url,
       :registrar,
+      :contact_email,
+      :registrar_source,
+      :expires_source,
       :purchased_on,
       :registered_on,
       :renewed_on,
@@ -98,9 +107,14 @@ defmodule EAnyPanel.Infra.Domain do
       :checked_at
     ])
     |> update_change(:name, &normalize_name/1)
+    |> update_change(:contact_email, &blank_to_nil/1)
+    |> update_change(:registrar_source, &blank_to_nil/1)
+    |> update_change(:expires_source, &blank_to_nil/1)
     |> validate_required([:name, :status])
     |> validate_inclusion(:status, @statuses)
     |> validate_inclusion(:ownership_status, @ownership)
+    |> validate_optional_inclusion(:registrar_source, @sources)
+    |> validate_optional_inclusion(:expires_source, @sources)
     |> validate_format(
       :name,
       ~r/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
@@ -114,6 +128,25 @@ defmodule EAnyPanel.Infra.Domain do
   def days_left(%__MODULE__{expires_on: expires_on}, today) do
     Date.diff(expires_on, today)
   end
+
+  defp validate_optional_inclusion(changeset, field, allowed) do
+    case get_field(changeset, field) do
+      nil -> changeset
+      "" -> changeset
+      _ -> validate_inclusion(changeset, field, allowed)
+    end
+  end
+
+  defp blank_to_nil(nil), do: nil
+
+  defp blank_to_nil(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp blank_to_nil(value), do: value
 
   defp normalize_name(nil), do: nil
 

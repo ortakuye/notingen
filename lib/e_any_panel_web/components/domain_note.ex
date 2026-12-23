@@ -3,9 +3,11 @@ defmodule EAnyPanelWeb.DomainNote do
 
   use EAnyPanelWeb, :html
 
+  alias EAnyPanel.Domains
   alias EAnyPanel.Infra.Domain
 
   attr :domains, :list, required: true
+  attr :inventory, :list, default: []
   attr :filter, :string, required: true
   attr :query, :string, required: true
   attr :import_open?, :boolean, default: false
@@ -17,8 +19,26 @@ defmodule EAnyPanelWeb.DomainNote do
     ~H"""
     <section id="domains-home" class="grid min-w-0 gap-3">
       <p class="text-sm opacity-70">
-        Domain de bir not. Ada dokun; kayıt, kasa, DNS ve sunucu notun içinde.
+        Kayıt firması, hesap, bitiş ve kalan gün bir arada. Ada dokun, notta düzenle.
       </p>
+
+      <div id="domain-attention" class="grid grid-cols-3 gap-2">
+        <p id="domain-count-soon" class="rounded-2xl border border-base-300 px-3 py-2 text-center text-xs">
+          <span class="block text-base font-semibold">{count_soon(@inventory)}</span>
+          90 gün
+        </p>
+        <p
+          id="domain-count-unknown"
+          class="rounded-2xl border border-warning/40 px-3 py-2 text-center text-xs"
+        >
+          <span class="block text-base font-semibold">{count_unknown(@inventory)}</span>
+          Bilinmeyen
+        </p>
+        <p id="domain-count-all" class="rounded-2xl border border-base-300 px-3 py-2 text-center text-xs">
+          <span class="block text-base font-semibold">{length(@inventory)}</span>
+          Kayıt
+        </p>
+      </div>
 
       <div id="domain-filters" class="flex flex-wrap gap-2">
         <.link
@@ -26,6 +46,7 @@ defmodule EAnyPanelWeb.DomainNote do
             {id, label} <- [
               {"all", "Tümü"},
               {"soon", "90 gün"},
+              {"unknown", "Bilinmeyen"},
               {"candidate", "Aday"},
               {"archive", "Arşiv"}
             ]
@@ -52,14 +73,41 @@ defmodule EAnyPanelWeb.DomainNote do
           :for={domain <- @domains}
           id={"domain-card-#{domain.id}"}
           navigate={~p"/admin/notingen/n/#{domain.note_id}"}
-          class="ntg-pin-card grid gap-1 px-4 py-4"
+          class={[
+            "ntg-pin-card grid gap-2 px-4 py-4",
+            urgency_card_class(domain)
+          ]}
         >
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
             <p class="truncate text-base font-semibold">{domain.name}</p>
-            <span class="text-xs opacity-70">{status_label(domain.status)}</span>
+            <span class={["shrink-0 text-xs font-semibold", urgency_text_class(domain)]}>
+              {days_badge(domain)}
+            </span>
           </div>
-          <p class="truncate text-xs opacity-60">
-            {domain.registrar || "Firma yok"} · {expiry_text(domain)}
+          <dl class="grid gap-1 text-sm">
+            <div class="flex justify-between gap-2">
+              <dt class="opacity-60">Kayıt</dt>
+              <dd id={"domain-card-registrar-#{domain.id}"} class={unknown_class(registrar_text(domain))}>
+                {registrar_text(domain)}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="opacity-60">Hesap</dt>
+              <dd id={"domain-card-account-#{domain.id}"} class={unknown_class(account_text(domain))}>
+                {account_text(domain)}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="opacity-60">Bitiş</dt>
+              <dd id={"domain-card-expiry-#{domain.id}"} class={unknown_class(expiry_date_text(domain))}>
+                {expiry_date_text(domain)}
+              </dd>
+            </div>
+          </dl>
+          <p class="text-xs opacity-60">
+            {status_label(domain.status)} · {ownership_label(domain.ownership_status)}
+            <span :if={domain.dns_provider}> · DNS {domain.dns_provider}</span>
+            <span :if={domain.hosting_provider}> · Hosting {domain.hosting_provider}</span>
           </p>
         </.link>
         <p :if={@domains == []} id="domains-empty" class="text-sm opacity-60">
@@ -89,6 +137,7 @@ defmodule EAnyPanelWeb.DomainNote do
         <summary class="cursor-pointer text-sm font-semibold">Sağlayıcı üyelikleri</summary>
         <p :for={account <- @accounts} id={"account-#{account.id}"} class="mt-2 text-sm">
           {account.company}
+          <span :if={account.username} class="opacity-70">{account.username}</span>
           <span :if={account.login_email} class="opacity-70">{account.login_email}</span>
         </p>
         <form id="new-account-form" phx-submit="create_account" class="mt-3 grid gap-2">
@@ -97,6 +146,11 @@ defmodule EAnyPanelWeb.DomainNote do
             class="input input-bordered min-h-11"
             placeholder="Firma"
             required
+          />
+          <input
+            name="account[username]"
+            class="input input-bordered min-h-11"
+            placeholder="Giriş kullanıcı adı"
           />
           <input
             name="account[login_email]"
@@ -133,6 +187,8 @@ defmodule EAnyPanelWeb.DomainNote do
     >
       <span id="domain-expiry-summary">{expiry_text(@domain)}</span>
       <span class="opacity-60">·</span>
+      <span id="domain-account-summary">{account_text(@domain)}</span>
+      <span class="opacity-60">·</span>
       <span id="domain-password-mask-summary">
         {if @password, do: "Kasa bağlı", else: "Kasa bağlı değil"}
       </span>
@@ -161,12 +217,25 @@ defmodule EAnyPanelWeb.DomainNote do
 
       <div id="domain-access" class="grid gap-2 rounded-2xl border border-base-300 p-4">
         <p class="text-xs font-semibold uppercase tracking-wide opacity-50">Kayıt ve erişim</p>
-        <p id="domain-expiry" class="text-sm">{expiry_text(@domain)}</p>
-        <p class="text-sm opacity-70">
-          {@domain.registrar || "Firma yok"} · {status_label(@domain.status)}
+        <p id="domain-expiry" class={["text-sm font-semibold", urgency_text_class(@domain)]}>
+          {expiry_text(@domain)}
         </p>
-        <.copy_row id="copy-username" label="Kullanıcı" value={@account && @account.username} />
-        <.copy_row id="copy-email" label="E-posta" value={@account && @account.login_email} />
+        <p id="domain-registrar" class="text-sm">
+          Kayıt: {registrar_text(@domain)}
+          <span class="opacity-60"> · {source_label(@domain.registrar_source)}</span>
+        </p>
+        <p class="text-sm opacity-70">
+          {status_label(@domain.status)} · {ownership_label(@domain.ownership_status)}
+        </p>
+        <p id="domain-expires-source" class="text-xs opacity-60">
+          Bitiş kaynağı: {source_label(@domain.expires_source)}
+        </p>
+        <.copy_row id="copy-username" label="Giriş kullanıcı adı" value={@account && @account.username} />
+        <.copy_row id="copy-email" label="Giriş e-postası" value={@account && @account.login_email} />
+        <.copy_row id="copy-contact" label="İletişim e-postası" value={@domain.contact_email} />
+        <p class="text-xs opacity-60">
+          İletişim e-postası giriş adı değildir. Hesap, kanıt yoksa boş kalır.
+        </p>
         <div class="flex items-center gap-2 text-sm">
           <span>Şifre</span>
           <span id="domain-password-mask">
@@ -195,6 +264,7 @@ defmodule EAnyPanelWeb.DomainNote do
       </div>
 
       <dl id="domain-tech" class="grid gap-1 text-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide opacity-50">DNS ve hosting</p>
         <div class="flex justify-between gap-2">
           <dt>DNS</dt>
           <dd>{@domain.dns_provider || "—"}</dd>
@@ -259,7 +329,7 @@ defmodule EAnyPanelWeb.DomainNote do
         </form>
       </div>
 
-      <details id="domain-fields" class="rounded-2xl border border-base-300 p-3">
+      <details id="domain-fields" class="rounded-2xl border border-base-300 p-3" open>
         <summary class="cursor-pointer text-sm font-semibold">Kayıt alanları</summary>
         <form id="domain-edit-form" phx-submit="domain_save" class="mt-3 grid gap-2">
           <input type="hidden" name="domain[name]" value={@domain.name} />
@@ -272,17 +342,58 @@ defmodule EAnyPanelWeb.DomainNote do
               {status_label(status)}
             </option>
           </select>
+          <select name="domain[ownership_status]" class="select select-bordered min-h-11">
+            <option
+              :for={status <- Domain.ownership_statuses()}
+              value={status}
+              selected={@domain.ownership_status == status}
+            >
+              {ownership_label(status)}
+            </option>
+          </select>
           <input
             name="domain[registrar]"
             value={@domain.registrar}
             class="input input-bordered min-h-11"
-            placeholder="Firma"
+            placeholder="Kayıt firması"
           />
+          <select name="domain[registrar_source]" class="select select-bordered min-h-11">
+            <option value="">Kayıt kaynağı</option>
+            <option
+              :for={source <- Domain.sources()}
+              value={source}
+              selected={@domain.registrar_source == source}
+            >
+              {source_label(source)}
+            </option>
+          </select>
           <input
             name="domain[expires_on]"
             type="date"
             value={@domain.expires_on && Date.to_iso8601(@domain.expires_on)}
             class="input input-bordered min-h-11"
+          />
+          <select name="domain[expires_source]" class="select select-bordered min-h-11">
+            <option value="">Bitiş kaynağı</option>
+            <option
+              :for={source <- Domain.sources()}
+              value={source}
+              selected={@domain.expires_source == source}
+            >
+              {source_label(source)}
+            </option>
+          </select>
+          <input
+            name="domain[contact_email]"
+            value={@domain.contact_email}
+            class="input input-bordered min-h-11"
+            placeholder="İletişim e-postası, giriş adı değil"
+          />
+          <input
+            name="domain[evidence_url]"
+            value={@domain.evidence_url}
+            class="input input-bordered min-h-11"
+            placeholder="Kanıt bağlantısı"
           />
           <input
             name="domain[dns_provider]"
@@ -326,7 +437,7 @@ defmodule EAnyPanelWeb.DomainNote do
               value={account.id}
               selected={@domain.provider_account_id == account.id}
             >
-              {account.company}
+              {account_option(account)}
             </option>
           </select>
           <select name="domain[personal_password_id]" class="select select-bordered min-h-11">
@@ -427,10 +538,89 @@ defmodule EAnyPanelWeb.DomainNote do
   def status_label("archived"), do: "Arşiv"
   def status_label(other), do: other
 
-  def expiry_text(%{expires_on: nil}), do: "Bitiş yok"
+  def ownership_label("verified"), do: "Sahiplik doğrulandı"
+  def ownership_label("pending"), do: "Sahiplik bekliyor"
+  def ownership_label("unverified"), do: "Sahiplik doğrulanmadı"
+  def ownership_label(_), do: "Sahiplik doğrulanmadı"
+
+  def source_label("user_list"), do: "kullanıcı listesi"
+  def source_label("email"), do: "e-posta"
+  def source_label("rdap"), do: "RDAP"
+  def source_label("whois"), do: "WHOIS"
+  def source_label("manual"), do: "elle"
+  def source_label("panel"), do: "panel"
+  def source_label("unknown"), do: "kaynak yok"
+  def source_label(_), do: "kaynak yok"
+
+  def expiry_text(%{expires_on: nil}), do: "Bitiş bilinmiyor"
 
   def expiry_text(domain) do
     days = Domain.days_left(domain, Date.utc_today())
-    "Bitiş: #{Calendar.strftime(domain.expires_on, "%d.%m.%Y")} · #{days} gün"
+    "Bitiş: #{Calendar.strftime(domain.expires_on, "%d.%m.%Y")} · #{days_phrase(days)}"
   end
+
+  defp expiry_date_text(%{expires_on: nil}), do: "Bitiş bilinmiyor"
+
+  defp expiry_date_text(domain) do
+    Calendar.strftime(domain.expires_on, "%d.%m.%Y")
+  end
+
+  defp days_badge(domain) do
+    case Domain.days_left(domain, Date.utc_today()) do
+      nil -> "Bilinmiyor"
+      days -> days_phrase(days)
+    end
+  end
+
+  defp days_phrase(days) when days < 0, do: "süresi geçmiş"
+  defp days_phrase(0), do: "bugün bitiyor"
+  defp days_phrase(days), do: "#{days} gün"
+
+  defp registrar_text(domain), do: Domains.registrar_label(domain) || "Firma bilinmiyor"
+
+  defp account_text(domain) do
+    case Domains.account_identity(domain) do
+      {:username, value} -> value
+      {:login_email, value} -> value
+      :unknown -> "Hesap bilinmiyor"
+    end
+  end
+
+  defp account_option(account) do
+    login = account.username || account.login_email
+    if login, do: "#{account.company} · #{login}", else: account.company
+  end
+
+  defp unknown_class("Firma bilinmiyor"), do: "font-semibold text-warning"
+  defp unknown_class("Hesap bilinmiyor"), do: "font-semibold text-warning"
+  defp unknown_class("Bitiş bilinmiyor"), do: "font-semibold text-warning"
+  defp unknown_class(_), do: nil
+
+  defp urgency_card_class(domain) do
+    case Domains.urgency(domain) do
+      :overdue -> "border-error"
+      :soon -> "border-warning"
+      :unknown -> "border-warning/50"
+      :upcoming -> "border-warning/30"
+      _ -> nil
+    end
+  end
+
+  defp urgency_text_class(domain) do
+    case Domains.urgency(domain) do
+      :overdue -> "text-error"
+      :soon -> "text-warning"
+      :unknown -> "text-warning"
+      :upcoming -> "text-warning"
+      _ -> "opacity-70"
+    end
+  end
+
+  defp count_soon(domains) do
+    Enum.count(domains, fn domain ->
+      Domains.urgency(domain) in [:overdue, :soon, :upcoming]
+    end)
+  end
+
+  defp count_unknown(domains), do: Enum.count(domains, &Domains.unknown?/1)
 end

@@ -247,8 +247,10 @@ defmodule EAnyPanel.Domains do
       id: domain.id,
       name: domain.name,
       status: domain.status,
-      registrar: domain.registrar || (account && account.company),
+      registrar: registrar_label(domain),
+      registrar_source: domain.registrar_source,
       expires_on: domain.expires_on && Date.to_iso8601(domain.expires_on),
+      expires_source: domain.expires_source,
       days_left: Domain.days_left(domain, Date.utc_today()),
       auto_renew: domain.auto_renew,
       dns_provider: domain.dns_provider,
@@ -256,8 +258,10 @@ defmodule EAnyPanel.Domains do
       email_provider: domain.email_provider,
       ssl_issuer: domain.ssl_issuer,
       ssl_expires_on: domain.ssl_expires_on && Date.to_iso8601(domain.ssl_expires_on),
+      contact_email: domain.contact_email,
       login_email: account && account.login_email,
       username: account && account.username,
+      account_known: account_known?(domain),
       password_id: domain.personal_password_id || (account && account.personal_password_id),
       password_linked:
         not is_nil(domain.personal_password_id || (account && account.personal_password_id)),
@@ -267,6 +271,38 @@ defmodule EAnyPanel.Domains do
       ownership_status: domain.ownership_status,
       note_id: domain.note_id
     }
+  end
+
+  def registrar_label(%Domain{provider_account: %ProviderAccount{} = account} = domain) do
+    present(domain.registrar) || present(account.company)
+  end
+
+  def registrar_label(%Domain{} = domain), do: present(domain.registrar)
+
+  def account_identity(%Domain{provider_account: %ProviderAccount{} = account}) do
+    cond do
+      present(account.username) -> {:username, account.username}
+      present(account.login_email) -> {:login_email, account.login_email}
+      true -> :unknown
+    end
+  end
+
+  def account_identity(%Domain{}), do: :unknown
+
+  def account_known?(%Domain{} = domain), do: account_identity(domain) != :unknown
+
+  def unknown?(%Domain{} = domain) do
+    is_nil(domain.expires_on) or is_nil(registrar_label(domain)) or not account_known?(domain)
+  end
+
+  def urgency(%Domain{} = domain, today \\ Date.utc_today()) do
+    case Domain.days_left(domain, today) do
+      nil -> :unknown
+      days when days < 0 -> :overdue
+      days when days <= 30 -> :soon
+      days when days <= 90 -> :upcoming
+      _ -> :ok
+    end
   end
 
   def expiring(user_id, days) do
@@ -545,13 +581,26 @@ defmodule EAnyPanel.Domains do
   defp match_query?(_domain, ""), do: true
 
   defp match_query?(domain, query) do
-    [domain.name, domain.registrar, domain.dns_provider, domain.project, domain.tags]
+    account = domain.provider_account
+
+    [
+      domain.name,
+      domain.registrar,
+      domain.contact_email,
+      domain.dns_provider,
+      domain.project,
+      domain.tags,
+      account && account.company,
+      account && account.username,
+      account && account.login_email
+    ]
     |> Enum.any?(fn v -> v && String.contains?(String.downcase(v), query) end)
   end
 
   defp match_filter?(_domain, "all"), do: true
   defp match_filter?(domain, "candidate"), do: domain.status == "candidate"
   defp match_filter?(domain, "archive"), do: domain.status in ["archived", "sold", "transferred"]
+  defp match_filter?(domain, "unknown"), do: unknown?(domain)
 
   defp match_filter?(domain, "soon") do
     case Domain.days_left(domain, Date.utc_today()) do
@@ -563,8 +612,25 @@ defmodule EAnyPanel.Domains do
   defp match_filter?(_, _), do: true
 
   defp sort_key(domain) do
-    {domain.expires_on || ~D[9999-12-31], domain.name}
+    {urgency_rank(urgency(domain)), domain.expires_on || ~D[9999-12-31], domain.name}
   end
+
+  defp urgency_rank(:overdue), do: 0
+  defp urgency_rank(:soon), do: 1
+  defp urgency_rank(:unknown), do: 2
+  defp urgency_rank(:upcoming), do: 3
+  defp urgency_rank(_), do: 4
+
+  defp present(nil), do: nil
+
+  defp present(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp present(_), do: nil
 
   defp record_key(rec) do
     name = Map.get(rec, :name) || Map.get(rec, "name")

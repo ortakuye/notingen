@@ -68,6 +68,7 @@ defmodule EAnyPanelWeb.HomeLive do
          domain_import?: false,
          domain_preview: nil,
          domain_accounts: [],
+         domain_inventory: [],
          domain_hosts: [],
          domain_passwords: [],
          caps: capability_flags(user.id),
@@ -787,12 +788,12 @@ defmodule EAnyPanelWeb.HomeLive do
       user_id = socket.assigns.current_user.id
       _ = Domains.sync_reminders(user_id)
 
+      inventory = Domains.list(user_id, q: socket.assigns.query, filter: "all")
+      filter = socket.assigns.domain_filter || "all"
+
       assign(socket,
-        domains:
-          Domains.list(user_id,
-            q: socket.assigns.query,
-            filter: socket.assigns.domain_filter || "all"
-          ),
+        domain_inventory: inventory,
+        domains: Domains.list(user_id, q: socket.assigns.query, filter: filter),
         domain_accounts: Domains.list_accounts(user_id),
         domain_passwords: PersonalPasswords.list(user_id),
         domain_hosts: Infra.list_hosts(user_id)
@@ -1536,6 +1537,7 @@ defmodule EAnyPanelWeb.HomeLive do
           <EAnyPanelWeb.DomainNote.index
             :if={@view == "domains"}
             domains={@domains}
+            inventory={@domain_inventory}
             filter={@domain_filter}
             query={@query}
             import_open?={@domain_import?}
