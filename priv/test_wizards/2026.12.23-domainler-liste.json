@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.23-domainler-liste",
+  "title": "Domainler: tek bakış",
+  "released_at": "2026-12-23T08:00:00Z",
+  "summary": "Notlar → Domainler. Firma, hesap, bitiş ve kalan gün aynı kartta. Bilinmeyenler ayrı süzülür.",
+  "steps": [
+    {
+      "id": "domain-liste-bakis",
+      "title": "1 · Tek bakış",
+      "what": "Notlar → Domainler. Kartta kayıt firması, hesap, bitiş ve kalan gün görünsün. ornek.test ekle; hesap ve bitiş yoksa Bilinmeyen olarak işaretlensin.",
+      "path": "/admin/notingen?view=domains",
+      "anchor": "#domains-home",
+      "expect": "domain-attention, domains-list ve new-domain-form",
+      "safe_note": "Gerçek şifre, müşteri domaini veya kişisel envanter yazma. Test için ornek.test kullan."
+    },
+    {
+      "id": "domain-bilinmeyen",
+      "title": "2 · Bilinmeyen",
+      "what": "Bilinmeyen süzgecine bas. Hesabı, firması veya bitişi eksik kayıtlar kalsın.",
+      "path": "/admin/notingen?view=domains&filtre=unknown",
+      "anchor": "#domain-filter-unknown",
+      "expect": "domain-filter-unknown",
+      "safe_note": "Canlı hesap adı veya iletişim e-postası uydurma."
+    },
+    {
+      "id": "domain-duzenle",
+      "title": "3 · Düzenle",
+      "what": "Kartı aç. Kayıt alanlarında firma, bitiş, iletişim e-postası ve kaynak görünsün. İletişim e-postasını giriş adı sanma. Kaydet.",
+      "path": "/admin/notingen?view=domains",
+      "anchor": "#domain-edit-form",
+      "expect": "domain-edit-form, domain-access ve domain-open-vault",
+      "safe_note": "Kasa şifresini ekrana yapıştırma. Satın alma veya DNS değiştirme."
+    }
+  ]
+}

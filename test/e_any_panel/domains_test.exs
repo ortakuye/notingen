@@ -158,6 +158,74 @@ defmodule EAnyPanel.DomainsTest do
     assert parsed.expires_on == ~D[2027-05-13]
   end
 
+  test "contact email stays off the login account until a membership is linked" do
+    user = user!()
+
+    {:ok, domain} =
+      Domains.create(user.id, %{
+        "name" => "contact-only.test",
+        "registrar" => "ExampleReg",
+        "contact_email" => "owner@example.test",
+        "registrar_source" => "email",
+        "expires_on" => Date.add(Date.utc_today(), 40),
+        "expires_source" => "whois"
+      })
+
+    loaded = Domains.get(user.id, domain.id)
+    assert loaded.contact_email == "owner@example.test"
+    assert loaded.provider_account_id == nil
+    assert Domains.account_identity(loaded) == :unknown
+    assert Domains.unknown?(loaded)
+    public = Domains.public_map(loaded)
+    assert public.contact_email == "owner@example.test"
+    assert public.username == nil
+    assert public.login_email == nil
+    refute public.account_known
+    refute Map.has_key?(public, :password)
+  end
+
+  test "unknown filter and soon sort keep missing fields visible" do
+    user = user!()
+    soon = Date.add(Date.utc_today(), 20)
+    later = Date.add(Date.utc_today(), 200)
+
+    {:ok, _} =
+      Domains.create(user.id, %{
+        "name" => "later.test",
+        "registrar" => "ExampleReg",
+        "expires_on" => later
+      })
+
+    {:ok, missing} = Domains.create(user.id, %{"name" => "missing.test"})
+
+    {:ok, account} =
+      Domains.create_account(user.id, %{
+        "company" => "ExampleReg",
+        "username" => "panel-user",
+        "login_email" => "login@example.test"
+      })
+
+    {:ok, _} =
+      Domains.create(user.id, %{
+        "name" => "soon.test",
+        "registrar" => "ExampleReg",
+        "expires_on" => soon,
+        "provider_account_id" => account.id
+      })
+
+    names = Enum.map(Domains.list(user.id), & &1.name)
+    assert names == ["soon.test", "missing.test", "later.test"]
+
+    unknown = Domains.list(user.id, filter: "unknown") |> Enum.map(& &1.name)
+    assert "missing.test" in unknown
+    assert "later.test" in unknown
+    refute "soon.test" in unknown
+
+    soon_names = Domains.list(user.id, filter: "soon") |> Enum.map(& &1.name)
+    assert soon_names == ["soon.test"]
+    assert Domains.get(user.id, missing.id).registrar == nil
+  end
+
   test "csv preview flags duplicates and ignores password columns" do
     user = user!()
     {:ok, _} = Domains.create(user.id, %{"name" => "already.test"})

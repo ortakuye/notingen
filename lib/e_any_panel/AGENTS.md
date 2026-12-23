@@ -31,4 +31,4 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `connectors/` — Bağla catalog + user_connectors
 - `capabilities/` — opt-in modules (live triggers, guest approvals, ERP webhooks, emergency vault, NODEINGEN proofs)
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
-- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields
+- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar, account link, expiry, source and DNS/SSL fields. Contact email is not a login username.

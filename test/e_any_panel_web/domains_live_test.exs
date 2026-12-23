@@ -52,6 +52,11 @@ defmodule EAnyPanelWeb.DomainsLiveTest do
     assert has_element?(view, "#domains-home")
     assert has_element?(view, "#view-domains")
     assert has_element?(view, "#domain-card-#{domain.id}")
+    assert has_element?(view, "#domain-attention")
+    assert has_element?(view, "#domain-filter-unknown")
+    assert has_element?(view, "#domain-card-registrar-#{domain.id}", "ExampleReg")
+    assert has_element?(view, "#domain-card-account-#{domain.id}", "Hesap bilinmiyor")
+    assert has_element?(view, "#domain-card-expiry-#{domain.id}", "13.05.2027")
     refute has_element?(view, "#more-domains")
     assert has_element?(view, "#new-domain-form")
 
@@ -65,7 +70,34 @@ defmodule EAnyPanelWeb.DomainsLiveTest do
     assert has_element?(card, "#domain-edit-form")
     assert has_element?(card, "#domain-note-banner")
     assert has_element?(card, "#domain-note-summary")
+    assert has_element?(card, "#domain-account-summary", "Hesap bilinmiyor")
+    assert has_element?(card, "#domain-registrar", "ExampleReg")
     assert has_element?(card, "#note-title-input")
+  end
+
+  test "saving contact email does not create a login account", %{conn: conn} do
+    user = admin!()
+    {:ok, domain} = Domains.create(user.id, %{"name" => "edit-contact.test"})
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+    {:ok, card, _} = live(conn, ~p"/admin/notingen/n/#{domain.note_id}")
+
+    card
+    |> form("#domain-edit-form",
+      domain: %{
+        name: "edit-contact.test",
+        registrar: "ExampleReg",
+        contact_email: "owner@example.test",
+        registrar_source: "email",
+        expires_source: "whois"
+      }
+    )
+    |> render_submit()
+
+    saved = Domains.get(user.id, domain.id)
+    assert saved.contact_email == "owner@example.test"
+    assert saved.registrar == "ExampleReg"
+    assert saved.provider_account_id == nil
+    assert Domains.list_accounts(user.id) == []
   end
 
   test "import preview requires confirmation", %{conn: conn} do
