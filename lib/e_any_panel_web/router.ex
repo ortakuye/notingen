@@ -104,6 +104,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/akis/paylas", AkisShareController, :create
     get "/admin/notingen/windows", DesktopController, :download_windows
     get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
 
@@ -138,6 +139,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/akis", AkisLive, :index
       live "/admin/notingen/gelisim", SkillPathLive, :index
       live "/admin/notingen/gelisim/profil", SkillPathLive, :profile
       live "/admin/notingen/gelisim/idoller", SkillPathLive, :idols

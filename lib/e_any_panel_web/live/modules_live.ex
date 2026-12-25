@@ -163,6 +163,24 @@ defmodule EAnyPanelWeb.ModulesLive do
         </div>
 
         <section
+          :if={enabled?(@items, "akis")}
+          id="akis-module-panel"
+          class="rounded-2xl border border-base-300 p-4"
+        >
+          <h2 class="font-semibold">Akış</h2>
+          <p class="mt-1 text-sm opacity-70">
+            Kişisel RSS ve link pinleri. Ortak Akış yalnızca sizin yayınladığınız not kartlarını gösterir.
+          </p>
+          <.link
+            id="akis-module-open"
+            navigate={~p"/admin/notingen/akis"}
+            class="btn btn-primary btn-sm mt-3 min-h-11"
+          >
+            Akış'ı aç
+          </.link>
+        </section>
+
+        <section
           :if={enabled?(@items, "skill_path")}
           id="skill-path-panel"
           class="rounded-2xl border border-base-300 p-4"

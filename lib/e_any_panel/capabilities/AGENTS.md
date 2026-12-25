@@ -5,11 +5,11 @@ Capability / Module Registry. Basic notes stay uncluttered. Advanced modules sta
 
 ## Ownership
 - `EAnyPanel.Capabilities` + `user_capabilities`
-- Child contexts: `LiveTriggers`, `GuestApprovals`, `ErpWebhooks`, `EmergencyVault`, `Nodeingen`
+- Child contexts: `LiveTriggers`, `GuestApprovals`, `ErpWebhooks`, `EmergencyVault`, `Nodeingen`, `SkillPath`, `Akis`
 - UI: `ModulesLive`, guest `/g/:token`, `POST/GET /api/approvals`
 
 ## Local Contracts
-- All opt-in modules default off/hidden, including `skill_path` (Gelişim Yolu / Futbol)
+- All opt-in modules default off/hidden, including `skill_path` (Gelişim Yolu / Futbol) and `akis` (Akış)
 - Note write and approval stay local; chain/webhook/anchor work is async
 - Guest links show only explicitly allowed shareable blocks; password/vault never
 - Drawn/PIN/scanned signatures never claim qualified 5070 e-signature
@@ -25,7 +25,7 @@ Capability / Module Registry. Basic notes stay uncluttered. Advanced modules sta
 - Keep HomeLive chrome unchanged unless a module is enabled
 
 ## Verification
-- `mix test test/e_any_panel/capabilities_test.exs test/e_any_panel/nodeingen_test.exs test/e_any_panel/guest_approvals_test.exs test/e_any_panel/erp_webhooks_test.exs test/e_any_panel/live_triggers_test.exs test/e_any_panel/emergency_vault_test.exs test/e_any_panel/skill_path_test.exs`
+- `mix test test/e_any_panel/capabilities_test.exs test/e_any_panel/nodeingen_test.exs test/e_any_panel/guest_approvals_test.exs test/e_any_panel/erp_webhooks_test.exs test/e_any_panel/live_triggers_test.exs test/e_any_panel/emergency_vault_test.exs test/e_any_panel/skill_path_test.exs test/e_any_panel/akis_test.exs`
 
 ## Child DOX Index
 - (none)

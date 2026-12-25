@@ -847,6 +847,8 @@ defmodule EAnyPanelWeb.HomeLive do
                "title" => title
              }) do
           {:ok, _} ->
+            _ = maybe_pin_akis(socket.assigns.current_user.id, url, title)
+
             socket
             |> assign(share_captured?: true, draft_url: "", draft_title: "")
             |> put_flash(:info, "Bağlantı yakalandı")
@@ -855,6 +857,14 @@ defmodule EAnyPanelWeb.HomeLive do
           {:error, _} ->
             assign(socket, draft_url: url, draft_title: title)
         end
+    end
+  end
+
+  defp maybe_pin_akis(user_id, url, title) do
+    if EAnyPanel.Akis.enabled?(user_id) do
+      EAnyPanel.Akis.pin_url(user_id, url, title: title, source: "share")
+    else
+      :ok
     end
   end
 
