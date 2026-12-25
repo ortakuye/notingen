@@ -1,0 +1,98 @@
+{
+  "version": "2026.12.25-gelisim-yolu-futbol",
+  "title": "Gelişim Yolu · Futbol",
+  "released_at": "2026-12-25T18:00:00Z",
+  "summary": "Modül varsayılan kapalı. Açınca Duolingo gibi yol, 1 satır not, hareket kartı, idol ligi. Gerçek çocuk videosu kullanmayın.",
+  "steps": [
+    {
+      "id": "notlar-sade",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Gelişim Yolu kapalıyken yol veya futbol paneli görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #skill-home ve #skill-path yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "modul-ac",
+      "title": "2 · Modülü aç",
+      "what": "Ben → Modüller. Gelişim Yolu / Futbol Kapalıdır. Açık yapın. Yolu aç bağlantısı çıksın.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#module-skill_path",
+      "expect": "#module-toggle-skill_path Açık olur; #skill-path-panel ve #skill-path-open görünür",
+      "safe_note": "Modülü açmak notları herkese açmaz."
+    },
+    {
+      "id": "profil",
+      "title": "3 · Sporcu profili",
+      "what": "Gelişim → Ben. Doğum yılı, boy, kilo, mevki, ayak ve haftalık saat yazıp kaydedin. Grafik alanı görünsün.",
+      "path": "/admin/notingen/gelisim/profil",
+      "anchor": "#skill-profile-form",
+      "expect": "#skill-profile-form, #skill-history ve #player-card görünür",
+      "safe_note": "Gerçek sağlık raporu yüklemeyin. Test ölçüleri kullanın."
+    },
+    {
+      "id": "idol",
+      "title": "4 · İdol kartı",
+      "what": "İdol kartlarından birini seçin. Oyuncu kartı ve yakınlık yüzdesi görünsün. Kartlar özgün SVG olsun.",
+      "path": "/admin/notingen/gelisim/idoller",
+      "anchor": "#idol-grid",
+      "expect": "#idol-card-arda-guler ve seçimden sonra #idol-proximity görünür",
+      "safe_note": "Telifli fotoğraf yok; yalnızca stilize kart."
+    },
+    {
+      "id": "yol",
+      "title": "5 · Duolingo yolu",
+      "what": "Gelişim ana ekranında üniteler ve düğümler görünsün. İlk düğüm açık, sonrakiler kilitli veya sıradaki olsun. Üstte seri, XP, seviye dursun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-path",
+      "expect": "#skill-hud, #skill-unit-u1, #skill-node-ilk-dokunus ve #skill-node-trivela görünür",
+      "safe_note": "Yol not uygulamasını değiştirmez."
+    },
+    {
+      "id": "antrenman",
+      "title": "6 · Ev / sokak / kulüp seansı",
+      "what": "Antrenman’da Evde ve 15 dk seçip seans üretin. Teknik, çeviklik ve mini meydan okuma çıksın. Bitti ile nota yazın.",
+      "path": "/admin/notingen/gelisim/antrenman",
+      "anchor": "#skill-workout",
+      "expect": "#env-home, #dur-15, #workout-generate; üretimden sonra #workout-session",
+      "safe_note": "Evde zıplamalı hareket önermemesini kontrol edin."
+    },
+    {
+      "id": "hareket",
+      "title": "7 · Hareket kartı",
+      "what": "Yoldan Trivela düğümüne dokunun. SVG şema, adımlar, YouTube yedek linki ve deneme formu görünsün.",
+      "path": "/admin/notingen/gelisim/hareket/trivela",
+      "anchor": "#move-card-trivela",
+      "expect": "#move-diagram-trivela, #move-steps, #move-youtube-fallback, #move-attempt-form",
+      "safe_note": "Kısa test videosu kullanın; yüzünüz görünmesin."
+    },
+    {
+      "id": "hizli-not",
+      "title": "8 · 1 satır antrenman notu",
+      "what": "Yol ekranında 1 satır not yazıp kaydedin. XP ve seri güncellensin. Kayıt NOTINGEN notu olarak dursun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-quick-log",
+      "expect": "#skill-quick-note ve #skill-quick-save çalışır; #skill-xp artar",
+      "safe_note": "Kısa test cümlesi yazın."
+    },
+    {
+      "id": "deneme-onay",
+      "title": "9 · Video denemesi ve onay",
+      "what": "Trivela kartından kısa deneme gönderin. İncele’de Başardı deyin. Düğüm Bronz olsun.",
+      "path": "/admin/notingen/gelisim/inceleme",
+      "anchor": "#skill-review",
+      "expect": "#skill-review görünür; onaydan sonra yolda trivela mastered olur",
+      "safe_note": "Video yalnızca siz ve seçtiğiniz inceleyici içindir."
+    },
+    {
+      "id": "lig",
+      "title": "10 · İdol Ligi",
+      "what": "Lig’de idol başına sporcu sayısı ve haftalık dakika/puan görünsün. İsim veya video olmasın.",
+      "path": "/admin/notingen/gelisim/lig",
+      "anchor": "#idol-league",
+      "expect": "#idol-league ve #weekly-challenge görünür; kişisel video yok",
+      "safe_note": "Lig yalnızca anonim toplamdır."
+    }
+  ]
+}

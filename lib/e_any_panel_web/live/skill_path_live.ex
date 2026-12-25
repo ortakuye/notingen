@@ -1,0 +1,728 @@
+defmodule EAnyPanelWeb.SkillPathLive do
+  @moduledoc """
+  Gelişim Yolu. Primary surface is a Duolingo-like path.
+  Actions stay as light as a note: one line, photo, short video, tap a move.
+  """
+  use EAnyPanelWeb, :live_view
+
+  alias EAnyPanel.SkillPath
+  alias EAnyPanel.SkillPath.Packs
+  alias EAnyPanelWeb.SkillPathComponents, as: UI
+
+  @impl true
+  def mount(_params, _session, socket) do
+    user = socket.assigns.current_user
+
+    cond do
+      not EAnyPanel.Accounts.personal_workspace?(user) ->
+        {:ok,
+         socket
+         |> put_flash(:error, "Bu kişisel alana yalnızca yönetici erişebilir.")
+         |> redirect(to: "/admin/dashboard")}
+
+      not SkillPath.enabled?(user.id) ->
+        {:ok,
+         socket
+         |> put_flash(:error, "Gelişim Yolu kapalı. Modüller’den aç.")
+         |> redirect(to: "/admin/notingen/moduller")}
+
+      true ->
+        {:ok, profile} = SkillPath.ensure_profile(user.id)
+
+        {:ok,
+         socket
+         |> assign(
+           current_scope: %{user: user},
+           page_title: "Gelişim Yolu",
+           pack: SkillPath.pack(),
+           profile: profile,
+           session: nil,
+           env: "home",
+           duration: 15,
+           move: nil,
+           custom_media: nil,
+           attempt_url: "",
+           attempt_nonce: 0
+         )
+         |> allow_upload(:capture,
+           accept: ~w(.jpg .jpeg .png .webp .mp4 .mov .webm),
+           max_entries: 1,
+           max_file_size: 12_000_000
+         )
+         |> refresh()}
+    end
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+  end
+
+  defp apply_action(socket, :move, %{"move_id" => move_id}) do
+    pack = socket.assigns.pack
+    move = Packs.move(pack, move_id)
+
+    socket
+    |> assign(move: move, page_title: (move && move.title) || "Hareket")
+    |> assign(custom_media: move && SkillPath.move_media(socket.assigns.current_user.id, move.id))
+  end
+
+  defp apply_action(socket, action, _params) do
+    title =
+      case action do
+        :profile -> "Profil"
+        :idols -> "İdol kartları"
+        :league -> "İdol Ligi"
+        :workout -> "Antrenman"
+        :library -> "Hareketler"
+        :log -> "Hızlı not"
+        :review -> "İnceleme"
+        :challenge -> "Haftanın hareketi"
+        _ -> "Gelişim Yolu"
+      end
+
+    assign(socket, page_title: title, move: nil)
+  end
+
+  @impl true
+  def handle_event("quick_log", %{"log" => params}, socket) do
+    params = maybe_put_capture(socket, params)
+
+    case SkillPath.log_practice(socket.assigns.current_user.id, params) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, "Not kaydedildi.") |> refresh()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Not kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("save_profile", %{"profile" => params}, socket) do
+    case SkillPath.save_profile(socket.assigns.current_user.id, params) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, "Profil notu güncellendi.") |> refresh()}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Profil kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("choose_idol", %{"id" => idol_id}, socket) do
+    case SkillPath.choose_idol(socket.assigns.current_user.id, idol_id) do
+      {:ok, _} -> {:noreply, socket |> put_flash(:info, "İdol seçildi.") |> refresh()}
+      _ -> {:noreply, put_flash(socket, :error, "İdol seçilemedi.")}
+    end
+  end
+
+  def handle_event("set_env", %{"id" => env}, socket) do
+    {:noreply, assign(socket, env: env)}
+  end
+
+  def handle_event("set_duration", %{"min" => min}, socket) do
+    {:noreply, assign(socket, duration: String.to_integer(min))}
+  end
+
+  def handle_event("generate", _, socket) do
+    case SkillPath.generate_session(socket.assigns.current_user.id, %{
+           "environment" => socket.assigns.env,
+           "duration" => socket.assigns.duration
+         }) do
+      {:ok, session} -> {:noreply, assign(socket, session: session)}
+      _ -> {:noreply, put_flash(socket, :error, "Seans üretilemedi.")}
+    end
+  end
+
+  def handle_event("complete_session", _, socket) do
+    case socket.assigns.session do
+      nil ->
+        {:noreply, socket}
+
+      session ->
+        case SkillPath.complete_session(socket.assigns.current_user.id, session) do
+          {:ok, _} ->
+            {:noreply,
+             socket
+             |> assign(session: nil)
+             |> put_flash(:info, "Seans nota yazıldı.")
+             |> refresh()}
+
+          _ ->
+            {:noreply, put_flash(socket, :error, "Seans kaydedilemedi.")}
+        end
+    end
+  end
+
+  def handle_event("practice_move", %{"id" => move_id}, socket) do
+    params = %{
+      "focus" => "top-surme",
+      "duration_min" => "8",
+      "energy" => "4",
+      "note" => "Hareket pratiği",
+      "source" => "move",
+      "move_id" => move_id
+    }
+
+    case SkillPath.log_practice(socket.assigns.current_user.id, params) do
+      {:ok, _} -> {:noreply, socket |> put_flash(:info, "Pratik nota işlendi.") |> refresh()}
+      _ -> {:noreply, put_flash(socket, :error, "Pratik kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("save_youtube", %{"media" => %{"youtube_url" => url}}, socket) do
+    move = socket.assigns.move
+
+    case SkillPath.save_move_media(socket.assigns.current_user.id, move.id, url) do
+      {:ok, media} ->
+        {:noreply,
+         assign(socket, custom_media: media) |> put_flash(:info, "Video linki kaydedildi.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Link kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("submit_attempt", params, socket) do
+    move = socket.assigns.move
+    capture = consume_capture(socket)
+
+    attrs =
+      params
+      |> Map.get("attempt", %{})
+      |> Map.merge(capture)
+
+    case SkillPath.submit_attempt(socket.assigns.current_user.id, move.id, attrs) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Deneme nota ve incelemeye gitti.")
+         |> assign(attempt_url: "", attempt_nonce: socket.assigns.attempt_nonce + 1)
+         |> refresh()}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Deneme gönderilemedi.")}
+    end
+  end
+
+  def handle_event("review", %{"id" => id, "decision" => decision}, socket) do
+    case SkillPath.review_attempt(socket.assigns.current_user.id, String.to_integer(id), decision) do
+      {:ok, _} -> {:noreply, socket |> put_flash(:info, "İnceleme kaydedildi.") |> refresh()}
+      {:error, :forbidden} -> {:noreply, put_flash(socket, :error, "Bu videoyu göremezsin.")}
+      _ -> {:noreply, put_flash(socket, :error, "İnceleme yapılamadı.")}
+    end
+  end
+
+  def handle_event("validate", _, socket), do: {:noreply, socket}
+
+  defp refresh(socket) do
+    user_id = socket.assigns.current_user.id
+
+    assign(socket,
+      profile: SkillPath.get_profile(user_id),
+      card: SkillPath.player_card(user_id),
+      units: SkillPath.path(user_id),
+      history: SkillPath.history(user_id),
+      logs: SkillPath.list_logs(user_id),
+      league: SkillPath.league(),
+      challenge: SkillPath.weekly_challenge(),
+      reviews: SkillPath.pending_reviews(user_id),
+      profile_form: profile_form(SkillPath.get_profile(user_id)),
+      log_form:
+        to_form(%{"focus" => "pas", "duration_min" => "10", "energy" => "3", "note" => ""},
+          as: :log
+        )
+    )
+  end
+
+  defp profile_form(nil), do: to_form(%{}, as: :profile)
+
+  defp profile_form(profile) do
+    to_form(profile.fields || %{}, as: :profile)
+  end
+
+  defp maybe_put_capture(socket, params) do
+    Map.merge(params, consume_capture(socket))
+  end
+
+  defp consume_capture(socket) do
+    uploaded =
+      consume_uploaded_entries(socket, :capture, fn %{path: path}, entry ->
+        {:ok, %{bytes: File.read!(path), filename: entry.client_name}}
+      end)
+
+    case uploaded do
+      [%{bytes: bytes, filename: filename} | _] -> %{"bytes" => bytes, "filename" => filename}
+      _ -> %{}
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <EAnyPanelWeb.MobileShell.shell
+      flash={@flash}
+      scope={@current_scope}
+      current="gelisim"
+      title={@page_title}
+      show_fab={false}
+    >
+      <section id="skill-home" class="skill-shell">
+        <UI.hud card={@card} />
+
+        <%= case @live_action do %>
+          <% :profile -> %>
+            <.profile_panel pack={@pack} form={@profile_form} history={@history} profile={@profile} />
+          <% :idols -> %>
+            <.idols_panel pack={@pack} card={@card} />
+          <% :league -> %>
+            <.league_panel league={@league} challenge={@challenge} />
+          <% :workout -> %>
+            <.workout_panel pack={@pack} env={@env} duration={@duration} session={@session} />
+          <% :library -> %>
+            <.library_panel pack={@pack} />
+          <% :log -> %>
+            <.log_panel pack={@pack} form={@log_form} uploads={@uploads} logs={@logs} />
+          <% :review -> %>
+            <.review_panel reviews={@reviews} pack={@pack} />
+          <% :challenge -> %>
+            <.challenge_panel challenge={@challenge} />
+          <% :move -> %>
+            <.move_panel
+              :if={@move}
+              move={@move}
+              custom_media={@custom_media}
+              uploads={@uploads}
+              pack={@pack}
+              attempt_url={@attempt_url}
+              attempt_nonce={@attempt_nonce}
+            />
+            <p :if={!@move} id="move-missing">Hareket bulunamadı.</p>
+          <% _ -> %>
+            <.path_panel
+              units={@units}
+              profile={@profile}
+              logs={@logs}
+              log_form={@log_form}
+              uploads={@uploads}
+            />
+        <% end %>
+
+        <nav id="skill-dock" class="skill-dock" aria-label="Hızlı işlem">
+          <.link id="dock-path" navigate={~p"/admin/notingen/gelisim"} class="skill-dock-btn">
+            Yol
+          </.link>
+          <.link id="dock-log" navigate={~p"/admin/notingen/gelisim/kayit"} class="skill-dock-btn">
+            Not
+          </.link>
+          <.link
+            id="dock-library"
+            navigate={~p"/admin/notingen/gelisim/kutuphane"}
+            class="skill-dock-btn"
+          >
+            Kartlar
+          </.link>
+          <.link
+            id="dock-review"
+            navigate={~p"/admin/notingen/gelisim/inceleme"}
+            class="skill-dock-btn"
+          >
+            İncele
+          </.link>
+          <.link
+            id="dock-profile"
+            navigate={~p"/admin/notingen/gelisim/profil"}
+            class="skill-dock-btn"
+          >
+            Ben
+          </.link>
+        </nav>
+      </section>
+    </EAnyPanelWeb.MobileShell.shell>
+    """
+  end
+
+  defp path_panel(assigns) do
+    ~H"""
+    <div id="skill-path-home" class="grid gap-3">
+      <p :if={!profile_ready?(@profile)} id="skill-profile-nudge" class="skill-nudge">
+        <.link navigate={~p"/admin/notingen/gelisim/profil"}>
+          Profilini bir kez yaz, yol açılsın.
+        </.link>
+      </p>
+      <form id="skill-quick-log" phx-submit="quick_log" phx-change="validate" class="skill-quick">
+        <input type="hidden" name="log[focus]" value="pas" />
+        <input type="hidden" name="log[duration_min]" value="10" />
+        <input type="hidden" name="log[energy]" value="3" />
+        <input type="hidden" name="log[source]" value="quick" />
+        <input
+          id="skill-quick-note"
+          type="text"
+          name="log[note]"
+          class="skill-quick-input"
+          placeholder="1 satır antrenman notu"
+          autocomplete="off"
+        />
+        <label id="skill-quick-photo" class="skill-icon-btn" title="Foto">
+          <.live_file_input upload={@uploads.capture} class="sr-only" /> Foto
+        </label>
+        <button id="skill-quick-save" type="submit" class="btn btn-primary min-h-11">Kaydet</button>
+      </form>
+      <UI.path units={@units} />
+      <div id="skill-recent-notes" class="grid gap-2">
+        <p class="text-xs font-semibold opacity-70">Son notlar</p>
+        <.link
+          :for={log <- @logs}
+          id={"skill-log-#{log.id}"}
+          navigate={
+            if(log.note_id,
+              do: ~p"/admin/notingen/n/#{log.note_id}",
+              else: ~p"/admin/notingen/gelisim"
+            )
+          }
+          class="skill-note-row"
+        >
+          {log.focus} · {log.duration_min} dk · {log.note}
+        </.link>
+      </div>
+    </div>
+    """
+  end
+
+  defp profile_panel(assigns) do
+    ~H"""
+    <div id="skill-profile" class="grid gap-3">
+      <.form for={@form} id="skill-profile-form" phx-submit="save_profile" class="grid gap-1">
+        <%= for field <- @pack.profile_fields, field.type != "hidden" do %>
+          <%= if field.type == "select" do %>
+            <.input
+              field={@form[field.id]}
+              type="select"
+              label={field.label}
+              options={field.options}
+            />
+          <% else %>
+            <.input
+              field={@form[field.id]}
+              type={if(field.type == "number", do: "number", else: "text")}
+              label={field.label}
+            />
+          <% end %>
+        <% end %>
+        <button id="skill-profile-save" type="submit" class="btn btn-primary min-h-11">Kaydet</button>
+      </.form>
+      <div id="skill-history" class="grid gap-2">
+        <UI.spark
+          :for={key <- @pack.history_fields}
+          samples={@history}
+          field={key}
+          label={history_label(@pack, key)}
+        />
+      </div>
+      <div id="player-card" class="rounded-2xl border border-base-300 p-3">
+        <p class="text-sm font-semibold">Oyuncu kartın</p>
+        <p :for={axis <- @pack.skill_axes} class="text-sm">
+          {axis.label}: {Map.get((@profile && @profile.skill_ratings) || %{}, axis.id, 42)}
+        </p>
+      </div>
+    </div>
+    """
+  end
+
+  defp idols_panel(assigns) do
+    ~H"""
+    <div id="skill-idols" class="grid gap-3">
+      <div id="idol-grid" class="idol-grid">
+        <UI.idol_card
+          :for={idol <- @pack.idols}
+          idol={idol}
+          selected?={@card.profile && @card.profile.idol_id == idol.id}
+        />
+      </div>
+      <div :if={@card.idol} id="idol-compare" class="rounded-2xl border border-base-300 p-3">
+        <p class="font-semibold">{@card.idol.name}</p>
+        <p id="idol-proximity" class="text-sm">Yakınlık: %{@card.proximity}</p>
+        <p :for={axis <- @pack.skill_axes} class="text-sm">
+          {axis.label}: {Map.get(@card.ratings, axis.id)} / {Map.get(@card.idol.ratings, axis.id)}
+        </p>
+      </div>
+    </div>
+    """
+  end
+
+  defp league_panel(assigns) do
+    ~H"""
+    <div id="idol-league" class="grid gap-2">
+      <p class="text-sm opacity-70">Yalnızca anonim toplamlar. İsim ve video yok.</p>
+      <article :for={row <- @league} id={"league-#{row.idol_id}"} class="skill-note-row">
+        <strong>{row.name}</strong>
+        <span>{row.athlete_count} sporcu · {row.weekly_minutes} dk · {row.weekly_points} puan</span>
+      </article>
+      <div :if={@challenge} id="weekly-challenge" class="rounded-2xl border border-base-300 p-3">
+        <p class="text-sm font-semibold">Haftanın Hareketi</p>
+        <.link navigate={~p"/admin/notingen/gelisim/hareket/#{@challenge.id}"}>
+          {@challenge.title}
+        </.link>
+      </div>
+    </div>
+    """
+  end
+
+  defp workout_panel(assigns) do
+    ~H"""
+    <div id="skill-workout" class="grid gap-3">
+      <div id="workout-envs" class="flex flex-wrap gap-2">
+        <button
+          :for={env <- @pack.environments}
+          id={"env-#{env.id}"}
+          type="button"
+          phx-click="set_env"
+          phx-value-id={env.id}
+          class={["btn min-h-11", @env == env.id && "btn-primary"]}
+        >
+          {env.label}
+        </button>
+      </div>
+      <div id="workout-durations" class="flex flex-wrap gap-2">
+        <button
+          :for={min <- @pack.durations}
+          id={"dur-#{min}"}
+          type="button"
+          phx-click="set_duration"
+          phx-value-min={min}
+          class={["btn min-h-11", @duration == min && "btn-primary"]}
+        >
+          {min} dk
+        </button>
+      </div>
+      <button
+        id="workout-generate"
+        type="button"
+        class="btn btn-primary min-h-11"
+        phx-click="generate"
+      >
+        Seansı üret
+      </button>
+      <div :if={@session} id="workout-session" class="grid gap-2">
+        <article
+          :for={block <- @session.blocks}
+          id={"session-#{block.kind}"}
+          class="rounded-2xl border border-base-300 p-3"
+        >
+          <p class="font-semibold">{block.title}</p>
+          <p :for={item <- block.items} class="text-sm">
+            {item.title} · {item[:minutes] || item["minutes"]} dk · {item[:target] || item[:detail]}
+          </p>
+        </article>
+        <button
+          id="workout-complete"
+          type="button"
+          class="btn btn-primary min-h-11"
+          phx-click="complete_session"
+        >
+          Bitti, nota yaz
+        </button>
+      </div>
+    </div>
+    """
+  end
+
+  defp library_panel(assigns) do
+    ~H"""
+    <div id="skill-library" class="grid gap-2">
+      <.link
+        :for={move <- @pack.moves}
+        id={"library-#{move.id}"}
+        navigate={~p"/admin/notingen/gelisim/hareket/#{move.id}"}
+        class="skill-note-row"
+      >
+        {move.title}
+      </.link>
+    </div>
+    """
+  end
+
+  defp log_panel(assigns) do
+    ~H"""
+    <div id="skill-log" class="grid gap-3">
+      <.form
+        for={@form}
+        id="skill-log-form"
+        phx-submit="quick_log"
+        phx-change="validate"
+        class="grid gap-1"
+      >
+        <.input
+          field={@form[:focus]}
+          type="select"
+          label="Odak"
+          options={Enum.map(@pack.focus_areas, &{&1.label, &1.id})}
+        />
+        <.input field={@form[:duration_min]} type="number" label="Dakika" />
+        <.input field={@form[:energy]} type="number" label="Enerji 1-5" />
+        <.input field={@form[:note]} type="text" label="1 satır not" />
+        <label id="skill-log-capture" class="btn min-h-11">
+          Foto / kısa video ekle <.live_file_input upload={@uploads.capture} class="sr-only" />
+        </label>
+        <button id="skill-log-save" type="submit" class="btn btn-primary min-h-11">Nota yaz</button>
+      </.form>
+    </div>
+    """
+  end
+
+  defp review_panel(assigns) do
+    ~H"""
+    <div id="skill-review" class="grid gap-2">
+      <p :if={@reviews == []} id="review-empty" class="text-sm opacity-70">Bekleyen deneme yok.</p>
+      <article
+        :for={attempt <- @reviews}
+        id={"review-#{attempt.id}"}
+        class="rounded-2xl border border-base-300 p-3"
+      >
+        <p class="font-semibold">{attempt.move_id}</p>
+        <video
+          :if={attempt.video_relpath}
+          id={"review-video-#{attempt.id}"}
+          class="mt-2 w-full rounded-xl"
+          controls
+          src={~p"/admin/notingen/gelisim/medya/#{attempt.id}"}
+        >
+        </video>
+        <div class="mt-2 flex gap-2">
+          <button
+            id={"review-pass-#{attempt.id}"}
+            type="button"
+            class="btn btn-primary min-h-11"
+            phx-click="review"
+            phx-value-id={attempt.id}
+            phx-value-decision="passed"
+          >
+            Başardı
+          </button>
+          <button
+            id={"review-retry-#{attempt.id}"}
+            type="button"
+            class="btn min-h-11"
+            phx-click="review"
+            phx-value-id={attempt.id}
+            phx-value-decision="retry"
+          >
+            Biraz daha pratik
+          </button>
+        </div>
+      </article>
+    </div>
+    """
+  end
+
+  defp challenge_panel(assigns) do
+    ~H"""
+    <div id="skill-challenge" class="grid gap-2">
+      <p class="font-semibold">Haftanın Hareketi</p>
+      <.link
+        :if={@challenge}
+        id="challenge-open"
+        navigate={~p"/admin/notingen/gelisim/hareket/#{@challenge.id}"}
+        class="btn btn-primary min-h-11"
+      >
+        {@challenge.title}
+      </.link>
+    </div>
+    """
+  end
+
+  defp move_panel(assigns) do
+    yt =
+      SkillPath.youtube_embed(
+        (assigns.custom_media && assigns.custom_media.youtube_url) || assigns.move.youtube_id
+      )
+
+    watch =
+      SkillPath.youtube_watch(
+        assigns.move,
+        assigns.custom_media && assigns.custom_media.youtube_url
+      )
+
+    assigns = assign(assigns, yt: yt, watch: watch)
+
+    ~H"""
+    <article id={"move-card-#{@move.id}"} class="grid gap-3">
+      <UI.diagram move={@move} />
+      <ol id="move-steps" class="list-decimal pl-5 text-sm">
+        <li :for={step <- @move.steps}>{step}</li>
+      </ol>
+      <p id="move-tip" class="text-sm opacity-80">{@move.tip}</p>
+      <p class="text-sm">Hedef: {@move.target}</p>
+      <div id="move-youtube" class="grid gap-2">
+        <iframe
+          :if={@yt}
+          id="move-youtube-embed"
+          class="aspect-video w-full rounded-xl"
+          src={"https://www.youtube-nocookie.com/embed/#{@yt}"}
+          title={@move.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        >
+        </iframe>
+        <a
+          id="move-youtube-fallback"
+          href={@watch}
+          target="_blank"
+          rel="noopener"
+          class="btn min-h-11"
+        >
+          YouTube’da aç
+        </a>
+      </div>
+      <.form
+        for={to_form(%{"youtube_url" => ""}, as: :media)}
+        id="move-youtube-form"
+        phx-submit="save_youtube"
+      >
+        <.input name="media[youtube_url]" value="" label="Kendi YouTube linkin" />
+        <button id="move-youtube-save" type="submit" class="btn min-h-11">Linki kaydet</button>
+      </.form>
+      <button
+        id="move-practice"
+        type="button"
+        class="btn btn-primary min-h-11"
+        phx-click="practice_move"
+        phx-value-id={@move.id}
+      >
+        Pratik yaptım, nota yaz
+      </button>
+      <form
+        id="move-attempt-form"
+        phx-submit="submit_attempt"
+        phx-change="validate"
+        class="grid gap-2"
+      >
+        <label id="move-attempt-capture" class="btn min-h-11">
+          10-15 sn video / foto çek <.live_file_input upload={@uploads.capture} class="sr-only" />
+        </label>
+        <input
+          id={"move-attempt-url-#{@attempt_nonce}"}
+          type="url"
+          name="attempt[video_url]"
+          value={@attempt_url}
+          class="input"
+          placeholder="veya video linki yapıştır"
+        />
+        <button id="move-attempt-send" type="submit" class="btn btn-primary min-h-11">
+          Denemeyi gönder
+        </button>
+      </form>
+    </article>
+    """
+  end
+
+  defp history_label(pack, key) do
+    field = Enum.find(pack.profile_fields, &(&1.id == key))
+    (field && field.label) || key
+  end
+
+  defp profile_ready?(nil), do: false
+
+  defp profile_ready?(profile) do
+    fields = profile.fields || %{}
+    fields["birth_year"] not in [nil, ""] and fields["height_cm"] not in [nil, ""]
+  end
+end
