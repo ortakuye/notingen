@@ -402,5 +402,7 @@ Root owns Phoenix app wiring, shared `config/`, `assets/`, `priv/repo` migration
 | `lib/e_any_panel/capabilities/AGENTS.md` | Opt-in capability registry + NODEINGEN modules |
 | `priv/test_wizards/AGENTS.md` | Deneme sihirbazı manifests |
 | `sites/notingen-com/AGENTS.md` | Public site and Phoenix proxy routes |
+| `lib/e_any_panel/node/AGENTS.md` | Self-host node identity and module isolation |
+| `deploy/self-host/` | Turnkey Docker kits for full or module-only nodes |
 
 Parent retains hub/cards/providers/accounts/prices/social/matchmaking/memory/audit until they grow their own AGENTS.md.

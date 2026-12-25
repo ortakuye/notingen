@@ -82,6 +82,10 @@ Oturum çerezi API’de geçmez. Not, anımsatıcı, alışveriş ve fiyat iste�
 | `REMINDER_WEBHOOK_URL` | İsteğe bağlı vade POST’u. Boş bırakın. |
 | `PRICE_SCHEDULER` | `false` ise fiyat tick’i kapalı. |
 | `PRICE_CHECK_INTERVAL_MS` | Varsayılan `21600000` (6 saat). |
+| `NOTINGEN_NODE_NAME` | Bu düğümün görünen adı. Varsayılan `NOTINGEN`. |
+| `NOTINGEN_DEPLOYMENT_MODE` | `full` (varsayılan), `isolated` veya `modular`. |
+| `NOTINGEN_ENABLED_MODULES` | İzole kipte allowlist. Varsayılan `all`. Örnek: `onay`. |
+| `PHX_SCHEME` | Üretim URL şeması. Dizüstü self-host için `http`. |
 | `XAI_API_KEY` | İsteğe bağlı Grok API anahtarı. Sohbet üyeliği yerine geçer. |
 | `OPENAI_API_KEY` | İsteğe bağlı OpenAI API anahtarı. ChatGPT üyeliği yerine geçer. |
 | `PRICE_AI_PROVIDER` | `auto`, `grok` veya `openai`. |

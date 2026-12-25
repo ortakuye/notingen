@@ -52,11 +52,18 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
   port = String.to_integer(System.get_env("PORT") || "4000")
+  scheme = System.get_env("PHX_SCHEME") || "https"
+
+  url_port =
+    case System.get_env("PHX_URL_PORT") do
+      nil -> if scheme == "http", do: port, else: 443
+      value -> String.to_integer(value)
+    end
 
   config :e_any_panel, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :e_any_panel, EAnyPanelWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    url: [host: host, port: url_port, scheme: scheme],
     # Platform hosts + tenant custom domains / *.notingen.com (see OriginCheck)
     check_origin: {EAnyPanelWeb.OriginCheck, :allowed?, []},
     http: [
@@ -161,3 +168,32 @@ config :e_any_panel, EAnyPanel.Integrations.OneNote,
   client_id: System.get_env("MICROSOFT_GRAPH_CLIENT_ID"),
   access_token: System.get_env("MICROSOFT_GRAPH_ACCESS_TOKEN"),
   tenant: System.get_env("MICROSOFT_GRAPH_TENANT", "consumers")
+
+# Self-host node identity. Defaults keep the current full install unchanged.
+# Isolated / modular nodes set NOTINGEN_ENABLED_MODULES (for example "onay").
+deployment_mode =
+  case String.downcase(String.trim(System.get_env("NOTINGEN_DEPLOYMENT_MODE") || "full")) do
+    mode when mode in ["full", "isolated", "modular"] -> mode
+    _ -> "full"
+  end
+
+enabled_modules =
+  (System.get_env("NOTINGEN_ENABLED_MODULES") || "all")
+  |> String.split([",", " ", ";"], trim: true)
+  |> Enum.map(&String.downcase/1)
+  |> case do
+    [] -> ["all"]
+    list -> list
+  end
+
+config :e_any_panel, EAnyPanel.Node,
+  name: System.get_env("NOTINGEN_NODE_NAME") || "NOTINGEN",
+  deployment_mode: deployment_mode,
+  enabled_modules: enabled_modules
+
+extra_hosts =
+  (System.get_env("NOTINGEN_ALLOWED_HOSTS") || "")
+  |> String.split([",", " "], trim: true)
+  |> Enum.map(&String.downcase/1)
+
+config :e_any_panel, :self_host_hosts, extra_hosts

@@ -33,3 +33,8 @@ config :phoenix_live_view,
 
 # NpmClient disabled in test (no token at runtime, avoids compile-env mismatch)
 config :e_any_panel, EAnyPanel.NpmClient, base_url: "http://core-nginx:81", token: "test-token"
+
+config :e_any_panel, EAnyPanel.Node,
+  name: "NOTINGEN",
+  deployment_mode: "full",
+  enabled_modules: ["all"]

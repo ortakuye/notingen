@@ -339,6 +339,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
       entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
       entry("Modules", ~p"/admin/notingen/moduller", "modul capability nodeingen"),
+      entry("Sunucu ayrımı", ~p"/admin/notingen/sunucu-ayrimi", "self host node izolasyon onay"),
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
