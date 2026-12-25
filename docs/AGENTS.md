@@ -26,7 +26,8 @@ Durable product/architecture contracts for humans and agents (not diary).
 - `adr/` — 004 markdown, 005 calendar, 006 SSOT/AI, 007 Elixir+Rust shells
 - `CLI.md` — Rust `notingen` terminal client
 - `DOMAINLER.md` — domain as a note variant, vault link, public checks, import
-- `NODEINGEN_CAPABILITIES.md` — opt-in modules, guest signatures, ERP webhook, hash anchors
+- `NODEINGEN_CAPABILITIES.md` — opt-in modules, guest signatures, ERP webhook, hash anchors, Gelişim Yolu
+- `SKILL_PATH.md` — pack engine, Futbol MVP, note-simple UX
 - `roadmap/` — Human Gateway (Later)
 - `briefs/` — sürümlü TR brifler (v1.0 silinmez); `NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`
 - `../native/AGENTS.md` — Rust CLI / future Tauri

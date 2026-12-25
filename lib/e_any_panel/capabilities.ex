@@ -13,7 +13,8 @@ defmodule EAnyPanel.Capabilities do
     EAnyPanel.Capabilities.Modules.GuestApprovals,
     EAnyPanel.Capabilities.Modules.ErpWebhooks,
     EAnyPanel.Capabilities.Modules.EmergencyVault,
-    EAnyPanel.Capabilities.Modules.NodeingenProofs
+    EAnyPanel.Capabilities.Modules.NodeingenProofs,
+    EAnyPanel.Capabilities.Modules.SkillPath
   ]
 
   def modules, do: @modules
