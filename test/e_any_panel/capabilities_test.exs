@@ -11,14 +11,17 @@ defmodule EAnyPanel.CapabilitiesTest do
     })
   end
 
-  test "catalog lists five opt-in modules default off" do
+  test "catalog lists opt-in modules default off" do
     user = user!()
     items = Capabilities.list_for(user.id)
     ids = Enum.map(items, & &1.id)
 
-    assert ids == ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs)
+    assert ids ==
+             ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs skill_path)
+
     assert Enum.all?(items, &(&1.status == "off"))
     refute Capabilities.enabled?(user.id, "guest_approvals")
+    refute Capabilities.enabled?(user.id, "skill_path")
   end
 
   test "enable and disable a module" do

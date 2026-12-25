@@ -763,6 +763,7 @@ defmodule EAnyPanelWeb.HomeLive do
       socket,
       :notes,
       Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
+      |> Enum.reject(&EAnyPanel.SkillPath.home_hidden_note?/1)
     )
   end
 

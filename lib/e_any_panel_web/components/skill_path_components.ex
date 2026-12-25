@@ -1,0 +1,190 @@
+defmodule EAnyPanelWeb.SkillPathComponents do
+  @moduledoc "Note-simple Gelişim Yolu pieces: HUD, path nodes, idol cards, diagrams."
+  use Phoenix.Component
+  use EAnyPanelWeb, :verified_routes
+
+  attr :card, :map, required: true
+
+  def hud(assigns) do
+    ~H"""
+    <div id="skill-hud" class="skill-hud">
+      <div id="skill-streak" class="skill-hud-chip">
+        <span class="skill-hud-k">Seri</span>
+        <strong>{@card.streak}</strong>
+      </div>
+      <div id="skill-xp" class="skill-hud-chip">
+        <span class="skill-hud-k">XP</span>
+        <strong>{@card.xp}</strong>
+      </div>
+      <div id="skill-level" class="skill-hud-chip">
+        <span class="skill-hud-k">Seviye</span>
+        <strong>{@card.level}</strong>
+      </div>
+      <.link
+        id="skill-idol-badge"
+        navigate={~p"/admin/notingen/gelisim/idoller"}
+        class="skill-hud-chip skill-idol-chip"
+      >
+        <span class="skill-hud-k">İdol</span>
+        <strong>{(@card.idol && @card.idol.initials) || "+"}</strong>
+      </.link>
+      <.link
+        id="skill-open-workout"
+        navigate={~p"/admin/notingen/gelisim/antrenman"}
+        class="skill-hud-chip"
+      >
+        Antrenman
+      </.link>
+      <.link id="skill-open-league" navigate={~p"/admin/notingen/gelisim/lig"} class="skill-hud-chip">
+        Lig
+      </.link>
+    </div>
+    """
+  end
+
+  attr :units, :list, required: true
+
+  def path(assigns) do
+    ~H"""
+    <div id="skill-path" class="skill-path">
+      <section :for={unit <- @units} id={"skill-unit-#{unit.id}"} class="skill-unit">
+        <h2 class="skill-unit-title">{unit.title}</h2>
+        <ol class="skill-nodes">
+          <li
+            :for={{node, idx} <- Enum.with_index(unit.nodes)}
+            id={"skill-node-#{node.id}"}
+            class={["skill-node", "is-#{node.state}", rem(idx, 2) == 1 && "is-offset"]}
+          >
+            <.link
+              id={"skill-node-link-#{node.id}"}
+              navigate={~p"/admin/notingen/gelisim/hareket/#{node.id}"}
+              class="skill-node-btn"
+            >
+              <span class="skill-node-mark">{node_mark(node)}</span>
+              <span class="skill-node-label">{node.title}</span>
+            </.link>
+          </li>
+        </ol>
+      </section>
+    </div>
+    """
+  end
+
+  attr :idol, :map, required: true
+  attr :selected?, :boolean, default: false
+
+  def idol_card(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={"idol-card-#{@idol.id}"}
+      phx-click="choose_idol"
+      phx-value-id={@idol.id}
+      class={["idol-card", @selected? && "is-selected"]}
+      style={"--idol: #{@idol.color}; --idol-accent: #{@idol.accent}"}
+    >
+      <svg viewBox="0 0 160 210" class="idol-svg" aria-hidden="true">
+        <rect x="6" y="6" width="148" height="198" rx="18" fill={@idol.color} />
+        <rect x="16" y="16" width="128" height="178" rx="14" fill={@idol.accent} opacity="0.18" />
+        <circle cx="80" cy="78" r="34" fill={@idol.accent} />
+        <text x="80" y="86" text-anchor="middle" font-size="22" font-weight="700" fill={@idol.color}>
+          {@idol.initials}
+        </text>
+        <text x="80" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">
+          {@idol.name}
+        </text>
+        <text x="80" y="160" text-anchor="middle" font-size="10" fill="#fff" opacity="0.85">
+          {@idol.role}
+        </text>
+      </svg>
+    </button>
+    """
+  end
+
+  attr :move, :map, required: true
+
+  def diagram(assigns) do
+    ~H"""
+    <svg id={"move-diagram-#{@move.id}"} viewBox="0 0 320 180" class="move-diagram" role="img">
+      <rect width="320" height="180" rx="16" fill="#0f241c" />
+      <rect
+        x="16"
+        y="16"
+        width="288"
+        height="148"
+        rx="12"
+        fill="#163328"
+        stroke="#c8f542"
+        stroke-width="2"
+      />
+      <circle cx="70" cy="90" r="10" fill="#f4d35e" />
+      <circle cx="160" cy="70" r="8" fill="#e8f5ef" />
+      <circle cx="240" cy="110" r="8" fill="#e8f5ef" />
+      <path d="M80 90 C120 90, 130 70, 160 70" stroke="#c8f542" stroke-width="3" fill="none" />
+      <path d="M168 74 C200 90, 210 110, 232 110" stroke="#d4a27f" stroke-width="3" fill="none" />
+      <text x="160" y="150" text-anchor="middle" fill="#e8f5ef" font-size="12">{@move.title}</text>
+    </svg>
+    """
+  end
+
+  attr :samples, :list, required: true
+  attr :field, :string, required: true
+  attr :label, :string, required: true
+
+  def spark(assigns) do
+    values =
+      assigns.samples
+      |> Enum.map(fn s -> Map.get(s.metrics || %{}, assigns.field) end)
+      |> Enum.filter(&is_number/1)
+
+    assigns = assign(assigns, :values, values)
+
+    ~H"""
+    <div id={"skill-chart-#{@field}"} class="skill-chart">
+      <p class="text-xs opacity-70">{@label}</p>
+      <p :if={@values != []} class="text-sm font-semibold">{List.last(@values)}</p>
+      <svg :if={@values != []} viewBox="0 0 200 48" class="skill-spark">
+        <polyline
+          :if={length(@values) > 1}
+          fill="none"
+          stroke="#c8f542"
+          stroke-width="2"
+          points={spark_points(@values)}
+        />
+        <circle
+          :if={length(@values) == 1}
+          cx="16"
+          cy="24"
+          r="4"
+          fill="#c8f542"
+        />
+      </svg>
+      <p :if={@values == []} class="text-xs opacity-50">Henüz kayıt yok</p>
+    </div>
+    """
+  end
+
+  defp node_mark(%{state: "mastered", badge: "gold"}), do: "★"
+  defp node_mark(%{state: "mastered", badge: "silver"}), do: "◆"
+  defp node_mark(%{state: "mastered"}), do: "●"
+  defp node_mark(%{state: "completed"}), do: "✓"
+  defp node_mark(%{state: "current"}), do: "►"
+  defp node_mark(%{state: "locked"}), do: "·"
+  defp node_mark(_), do: "○"
+
+  defp spark_points(values) do
+    min_v = Enum.min(values)
+    max_v = Enum.max(values)
+    span = max(max_v - min_v, 1)
+    last = max(length(values) - 1, 1)
+
+    values
+    |> Enum.with_index()
+    |> Enum.map(fn {v, i} ->
+      x = 8 + i / last * 184
+      y = 40 - (v - min_v) / span * 32
+      "#{Float.round(x, 1)},#{Float.round(y, 1)}"
+    end)
+    |> Enum.join(" ")
+  end
+end
