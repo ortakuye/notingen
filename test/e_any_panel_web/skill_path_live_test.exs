@@ -189,4 +189,71 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(home, "#futbol-reminder-strip")
     assert has_element?(home, "#quick-capture")
   end
+
+  test "fitness track, environments, 1-rep start, struggle and note", %{conn: conn} do
+    user = user!()
+    {:ok, _} = Capabilities.enable(user.id, "skill_path")
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+
+    {:ok, view, _} = live(conn, ~p"/admin/notingen/gelisim")
+    assert has_element?(view, "#skill-track-picker")
+    assert has_element?(view, "#skill-track-football")
+    assert has_element?(view, "#skill-track-fitness")
+    assert has_element?(view, "#idol-path-picker")
+    assert has_element?(view, "#skill-node-ilk-dokunus")
+
+    view |> element("#skill-track-fitness") |> render_click()
+    assert has_element?(view, "#fitness-path-picker")
+    assert has_element?(view, "#idol-path-fitness_evde")
+    assert has_element?(view, "#idol-path-fitness_park")
+    assert has_element?(view, "#idol-path-fitness_salon")
+    assert has_element?(view, "#today-task-title", "1 şınav")
+    assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 şınav")
+    assert has_element?(view, "#today-task-visual")
+    assert render(view) =~ "/images/gelisim/fitness/moves/evde-sinav.svg"
+    refute has_element?(view, "#weak-foot-checkin")
+    refute has_element?(view, "#skill-node-ilk-dokunus")
+
+    view
+    |> form("#today-task-form", %{"note" => "1 şınav yaptım", "save_note" => "true"})
+    |> render_submit(%{"intent" => "done", "node_id" => "evde-l1-sinav"})
+
+    assert has_element?(view, "#today-task-target", "Bugünkü hedef: 2 şınav")
+    assert has_element?(view, "#today-task-stars")
+    assert render(view) =~ "★"
+
+    notes = EAnyPanel.Hub.list(user.id, "note", "Fitness", "")
+    assert Enum.any?(notes, &(&1.body =~ "1 şınav yaptım"))
+
+    view
+    |> form("#today-task-form", %{"note" => "zorlandım", "save_note" => "true"})
+    |> render_submit(%{"intent" => "struggle", "node_id" => "evde-l1-sinav"})
+
+    assert has_element?(view, "#today-task-easier")
+    assert render(view) =~ "diz üstü"
+    assert has_element?(view, "#reminder-queue")
+    assert has_element?(view, "#reminder-evde-l1-sinav")
+    view |> element("#reminder-evde-l1-sinav-2") |> render_click()
+
+    view |> element("#idol-path-fitness_park") |> render_click()
+    assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 bank şınavı")
+    assert render(view) =~ "/images/gelisim/fitness/moves/park-bank-sinav.svg"
+
+    view |> element("#idol-path-fitness_salon") |> render_click()
+    assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 set · 1 tekrar hafif itiş")
+    assert render(view) =~ "/images/gelisim/fitness/moves/salon-itis.svg"
+
+    {:ok, move, html} = live(conn, ~p"/admin/notingen/gelisim/hareket/salon-itis")
+    assert has_element?(move, "#move-card-salon-itis")
+    assert has_element?(move, "#move-diagram-salon-itis")
+    assert html =~ "/images/gelisim/fitness/moves/salon-itis.svg"
+
+    view2 = elem(live(conn, ~p"/admin/notingen/gelisim"), 1)
+    view2 |> element("#skill-track-football") |> render_click()
+    assert has_element?(view2, "#idol-path-picker")
+    assert has_element?(view2, "#idol-path-genel")
+    assert has_element?(view2, "#idol-path-arda_guler")
+    assert has_element?(view2, "#skill-node-ilk-dokunus")
+    assert has_element?(view2, "#weak-foot-checkin")
+  end
 end

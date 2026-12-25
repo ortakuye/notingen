@@ -16,6 +16,7 @@ defmodule EAnyPanel.SkillPath.NodeProgress do
     field :mastery_stars, :integer, default: 0
     field :next_reminder_at, :utc_datetime
     field :reminder_interval_days, :integer, default: 1
+    field :target_reps, :integer
 
     timestamps(type: :utc_datetime)
   end
@@ -34,13 +35,15 @@ defmodule EAnyPanel.SkillPath.NodeProgress do
       :struggle_count,
       :mastery_stars,
       :next_reminder_at,
-      :reminder_interval_days
+      :reminder_interval_days,
+      :target_reps
     ])
     |> validate_required([:pack_id, :node_id, :status, :badge])
     |> validate_inclusion(:status, ~w(open done))
     |> validate_inclusion(:badge, ~w(none bronze silver gold))
     |> validate_number(:mastery_stars, greater_than_or_equal_to: 0, less_than_or_equal_to: 3)
     |> validate_inclusion(:reminder_interval_days, [1, 2, 3])
+    |> validate_number(:target_reps, greater_than: 0)
     |> unique_constraint([:user_id, :pack_id, :node_id])
   end
 end

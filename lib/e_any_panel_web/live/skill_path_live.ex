@@ -27,17 +27,19 @@ defmodule EAnyPanelWeb.SkillPathLive do
          |> redirect(to: "/admin/notingen/moduller")}
 
       true ->
-        {:ok, profile} = SkillPath.ensure_profile(user.id)
+        pack_id = SkillPath.active_pack_id(user.id)
+        {:ok, profile} = SkillPath.ensure_profile(user.id, pack_id)
+        pack = SkillPath.pack(pack_id)
 
         {:ok,
          socket
          |> assign(
            current_scope: %{user: user},
            page_title: "Gelişim Yolu",
-           pack: SkillPath.pack(),
+           pack: pack,
            profile: profile,
            session: nil,
-           env: "home",
+           env: default_env(pack),
            duration: 15,
            move: nil,
            custom_media: nil,
@@ -66,7 +68,15 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
     socket
     |> assign(move: move, page_title: (move && move.title) || "Hareket")
-    |> assign(custom_media: move && SkillPath.move_media(socket.assigns.current_user.id, move.id))
+    |> assign(
+      custom_media:
+        move &&
+          SkillPath.move_media(
+            socket.assigns.current_user.id,
+            move.id,
+            socket.assigns.pack.id
+          )
+    )
   end
 
   defp apply_action(socket, action, _params) do
@@ -90,7 +100,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
   def handle_event("quick_log", %{"log" => params}, socket) do
     params = maybe_put_capture(socket, params)
 
-    case SkillPath.log_practice(socket.assigns.current_user.id, params) do
+    case SkillPath.log_practice(socket.assigns.current_user.id, params, pack_id(socket)) do
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, "Not kaydedildi.") |> refresh()}
 
@@ -100,7 +110,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("save_profile", %{"profile" => params}, socket) do
-    case SkillPath.save_profile(socket.assigns.current_user.id, params) do
+    case SkillPath.save_profile(socket.assigns.current_user.id, params, pack_id(socket)) do
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, "Profil notu güncellendi.") |> refresh()}
 
@@ -110,14 +120,14 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("choose_idol", %{"id" => idol_id}, socket) do
-    case SkillPath.choose_idol(socket.assigns.current_user.id, idol_id) do
+    case SkillPath.choose_idol(socket.assigns.current_user.id, idol_id, pack_id(socket)) do
       {:ok, _} -> {:noreply, socket |> put_flash(:info, "İdol seçildi.") |> refresh()}
       _ -> {:noreply, put_flash(socket, :error, "İdol seçilemedi.")}
     end
   end
 
   def handle_event("choose_idol_path", %{"id" => path_id}, socket) do
-    case SkillPath.choose_idol_path(socket.assigns.current_user.id, path_id) do
+    case SkillPath.choose_idol_path(socket.assigns.current_user.id, path_id, pack_id(socket)) do
       {:ok, _} ->
         {:noreply,
          socket
@@ -130,15 +140,36 @@ defmodule EAnyPanelWeb.SkillPathLive do
     end
   end
 
+  def handle_event("choose_pack", %{"id" => pack_id}, socket) do
+    case SkillPath.choose_pack(socket.assigns.current_user.id, pack_id) do
+      {:ok, %{pack: pack}} ->
+        {:noreply,
+         socket
+         |> assign(
+           pack: pack,
+           env: default_env(pack),
+           session: nil,
+           struggle_help: nil,
+           move: nil
+         )
+         |> put_flash(:info, "#{pack.label} yolu açıldı.")
+         |> refresh()}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Yol seçilemedi.")}
+    end
+  end
+
   def handle_event("hero_action", params, socket) do
     node_id = params["node_id"]
     intent = params["intent"] || "done"
     user_id = socket.assigns.current_user.id
+    pack_id = pack_id(socket)
 
     result =
       case intent do
-        "struggle" -> SkillPath.mark_move_struggle(user_id, node_id, params)
-        _ -> SkillPath.mark_move_done(user_id, node_id, params)
+        "struggle" -> SkillPath.mark_move_struggle(user_id, node_id, params, pack_id)
+        _ -> SkillPath.mark_move_done(user_id, node_id, params, pack_id)
       end
 
     case {intent, result} do
@@ -151,10 +182,15 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
       {_, {:ok, payload}} ->
         msg =
-          if payload.mastered? do
-            "Harika! 3 yıldız. Sıradaki harekete geçebilirsin."
-          else
-            "Yıldızın arttı. İstersen yarın yine dene."
+          cond do
+            payload.mastered? ->
+              "Harika! 3 yıldız. Sıradaki harekete geçebilirsin."
+
+            socket.assigns.pack.id == "fitness" and payload[:target_label] ->
+              "Yıldızın arttı. #{payload.target_label}"
+
+            true ->
+              "Yıldızın arttı. İstersen yarın yine dene."
           end
 
         {:noreply, socket |> assign(struggle_help: nil) |> put_flash(:info, msg) |> refresh()}
@@ -165,7 +201,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("hero_advance", %{"id" => node_id}, socket) do
-    case SkillPath.advance_move(socket.assigns.current_user.id, node_id) do
+    case SkillPath.advance_move(socket.assigns.current_user.id, node_id, pack_id(socket)) do
       {:ok, _} ->
         {:noreply,
          socket
@@ -179,7 +215,12 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("set_reminder", %{"id" => node_id, "days" => days}, socket) do
-    case SkillPath.set_reminder_days(socket.assigns.current_user.id, node_id, days) do
+    case SkillPath.set_reminder_days(
+           socket.assigns.current_user.id,
+           node_id,
+           days,
+           pack_id(socket)
+         ) do
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, "Hatırlatıcı ayarlandı.") |> refresh()}
 
@@ -189,7 +230,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("weak_foot", _, socket) do
-    case SkillPath.weak_foot_checkin(socket.assigns.current_user.id) do
+    case SkillPath.weak_foot_checkin(socket.assigns.current_user.id, pack_id(socket)) do
       {:ok, payload} ->
         {:noreply, socket |> assign(weak_foot_message: payload.message) |> refresh()}
 
@@ -207,10 +248,14 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("generate", _, socket) do
-    case SkillPath.generate_session(socket.assigns.current_user.id, %{
-           "environment" => socket.assigns.env,
-           "duration" => socket.assigns.duration
-         }) do
+    case SkillPath.generate_session(
+           socket.assigns.current_user.id,
+           %{
+             "environment" => socket.assigns.env,
+             "duration" => socket.assigns.duration
+           },
+           pack_id(socket)
+         ) do
       {:ok, session} -> {:noreply, assign(socket, session: session)}
       _ -> {:noreply, put_flash(socket, :error, "Seans üretilemedi.")}
     end
@@ -222,7 +267,11 @@ defmodule EAnyPanelWeb.SkillPathLive do
         {:noreply, socket}
 
       session ->
-        case SkillPath.complete_session(socket.assigns.current_user.id, session) do
+        case SkillPath.complete_session(
+               socket.assigns.current_user.id,
+               session,
+               pack_id(socket)
+             ) do
           {:ok, _} ->
             {:noreply,
              socket
@@ -246,7 +295,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
       "move_id" => move_id
     }
 
-    case SkillPath.log_practice(socket.assigns.current_user.id, params) do
+    case SkillPath.log_practice(socket.assigns.current_user.id, params, pack_id(socket)) do
       {:ok, _} -> {:noreply, socket |> put_flash(:info, "Pratik nota işlendi.") |> refresh()}
       _ -> {:noreply, put_flash(socket, :error, "Pratik kaydedilemedi.")}
     end
@@ -255,7 +304,12 @@ defmodule EAnyPanelWeb.SkillPathLive do
   def handle_event("save_youtube", %{"media" => %{"youtube_url" => url}}, socket) do
     move = socket.assigns.move
 
-    case SkillPath.save_move_media(socket.assigns.current_user.id, move.id, url) do
+    case SkillPath.save_move_media(
+           socket.assigns.current_user.id,
+           move.id,
+           url,
+           pack_id(socket)
+         ) do
       {:ok, media} ->
         {:noreply,
          assign(socket, custom_media: media) |> put_flash(:info, "Video linki kaydedildi.")}
@@ -274,7 +328,12 @@ defmodule EAnyPanelWeb.SkillPathLive do
       |> Map.get("attempt", %{})
       |> Map.merge(capture)
 
-    case SkillPath.submit_attempt(socket.assigns.current_user.id, move.id, attrs) do
+    case SkillPath.submit_attempt(
+           socket.assigns.current_user.id,
+           move.id,
+           attrs,
+           pack_id(socket)
+         ) do
       {:ok, _} ->
         {:noreply,
          socket
@@ -299,25 +358,30 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
   defp refresh(socket) do
     user_id = socket.assigns.current_user.id
-
-    profile = SkillPath.get_profile(user_id)
+    pack_id = pack_id(socket)
+    pack = SkillPath.pack(pack_id)
+    profile = SkillPath.get_profile(user_id, pack_id)
+    default_focus = default_focus(pack)
 
     assign(socket,
+      pack: pack,
       profile: profile,
-      card: SkillPath.player_card(user_id),
-      units: SkillPath.path(user_id),
-      history: SkillPath.history(user_id),
-      logs: SkillPath.list_logs(user_id),
-      league: SkillPath.league(),
-      challenge: SkillPath.weekly_challenge(),
+      card: SkillPath.player_card(user_id, pack_id),
+      units: SkillPath.path(user_id, pack_id),
+      history: SkillPath.history(user_id, pack_id),
+      logs: SkillPath.list_logs(user_id, pack_id),
+      league: SkillPath.league(pack_id),
+      challenge: SkillPath.weekly_challenge(pack_id),
       reviews: SkillPath.pending_reviews(user_id),
-      idol_paths: SkillPath.idol_paths(),
-      today_task: SkillPath.today_task(user_id),
-      reminder_queue: SkillPath.reminder_queue(user_id),
+      idol_paths: SkillPath.idol_paths(pack_id),
+      playable_packs: SkillPath.playable_packs(),
+      today_task: SkillPath.today_task(user_id, pack_id),
+      reminder_queue: SkillPath.reminder_queue(user_id, pack_id),
       weak_foot_done?: EAnyPanel.SkillPath.Daily.weak_foot_done_today?(profile),
       profile_form: profile_form(profile),
       log_form:
-        to_form(%{"focus" => "pas", "duration_min" => "10", "energy" => "3", "note" => ""},
+        to_form(
+          %{"focus" => default_focus, "duration_min" => "10", "energy" => "3", "note" => ""},
           as: :log
         )
     )
@@ -394,6 +458,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
               log_form={@log_form}
               uploads={@uploads}
               pack={@pack}
+              playable_packs={@playable_packs}
               idol_paths={@idol_paths}
               today_task={@today_task}
               reminder_queue={@reminder_queue}
@@ -440,20 +505,29 @@ defmodule EAnyPanelWeb.SkillPathLive do
   defp path_panel(assigns) do
     ~H"""
     <div id="skill-path-home" class="grid gap-3">
+      <UI.track_picker packs={@playable_packs} active_id={@pack.id} />
       <UI.idol_path_picker
         paths={@idol_paths}
-        active_id={(@profile && @profile.active_idol_path) || "genel"}
+        active_id={
+          (@profile && @profile.active_idol_path) || EAnyPanel.SkillPath.Packs.default_path_id(@pack)
+        }
+        kicker={if(@pack.id == "fitness", do: "Nerede çalışacaksın?", else: "İdol yolu")}
+        picker_id={if(@pack.id == "fitness", do: "fitness-path-picker", else: "idol-path-picker")}
       />
-      <UI.today_hero task={@today_task} struggle_help={@struggle_help} />
+      <UI.today_hero task={@today_task} struggle_help={@struggle_help} pack={@pack} />
       <UI.reminder_queue items={@reminder_queue} />
-      <UI.weak_foot_spark done?={@weak_foot_done?} message={@weak_foot_message} />
-      <p :if={!profile_ready?(@profile)} id="skill-profile-nudge" class="skill-nudge">
+      <UI.weak_foot_spark
+        :if={@pack.id == "football"}
+        done?={@weak_foot_done?}
+        message={@weak_foot_message}
+      />
+      <p :if={!profile_ready?(@profile, @pack)} id="skill-profile-nudge" class="skill-nudge">
         <.link navigate={~p"/admin/notingen/gelisim/profil"}>
           Profilini bir kez yaz, yol açılsın.
         </.link>
       </p>
       <form id="skill-quick-log" phx-submit="quick_log" phx-change="validate" class="skill-quick">
-        <input type="hidden" name="log[focus]" value="pas" />
+        <input type="hidden" name="log[focus]" value={default_focus(@pack)} />
         <input type="hidden" name="log[duration_min]" value="10" />
         <input type="hidden" name="log[energy]" value="3" />
         <input type="hidden" name="log[source]" value="quick" />
@@ -639,9 +713,9 @@ defmodule EAnyPanelWeb.SkillPathLive do
         class="skill-library-card"
       >
         <img
-          :if={UI.move_cover_src(move.id)}
+          :if={UI.move_cover_src(move.id, @pack.id)}
           class="skill-library-thumb"
-          src={UI.move_cover_src(move.id)}
+          src={UI.move_cover_src(move.id, @pack.id)}
           alt=""
           width="160"
           height="90"
@@ -757,14 +831,14 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
     ~H"""
     <article id={"move-card-#{@move.id}"} class="grid gap-3">
-      <UI.diagram move={@move} />
+      <UI.diagram move={@move} pack={@pack} />
       <ol id="move-steps" class="list-decimal pl-5 text-sm">
         <li :for={step <- @move.steps}>{step}</li>
       </ol>
       <p id="move-tip" class="text-sm opacity-80">{@move.tip}</p>
       <p class="text-sm">Hedef: {@move.target}</p>
       <div id="move-youtube" class="grid gap-2">
-        <UI.youtube_preview :if={@yt} move={@move} youtube_id={@yt} watch={@watch} />
+        <UI.youtube_preview :if={@yt} move={@move} youtube_id={@yt} watch={@watch} pack={@pack} />
         <iframe
           :if={@yt}
           id="move-youtube-embed"
@@ -832,10 +906,20 @@ defmodule EAnyPanelWeb.SkillPathLive do
     (field && field.label) || key
   end
 
-  defp profile_ready?(nil), do: false
+  defp profile_ready?(nil, _pack), do: false
 
-  defp profile_ready?(profile) do
+  defp profile_ready?(_profile, %{id: "fitness"}), do: true
+
+  defp profile_ready?(profile, _pack) do
     fields = profile.fields || %{}
     fields["birth_year"] not in [nil, ""] and fields["height_cm"] not in [nil, ""]
   end
+
+  defp pack_id(socket), do: socket.assigns.pack.id
+
+  defp default_env(%{environments: [%{id: id} | _]}), do: id
+  defp default_env(_), do: "home"
+
+  defp default_focus(%{id: "fitness"}), do: "itis"
+  defp default_focus(_), do: "pas"
 end

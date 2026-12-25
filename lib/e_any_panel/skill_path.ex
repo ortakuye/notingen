@@ -22,7 +22,8 @@ defmodule EAnyPanel.SkillPath do
     NodeProgress,
     Notes,
     Packs,
-    Profile
+    Profile,
+    Settings
   }
 
   @capability "skill_path"
@@ -36,6 +37,43 @@ defmodule EAnyPanel.SkillPath do
 
   def playable_packs, do: Packs.playable()
   def pack(id \\ Packs.default_id()), do: Packs.get!(id)
+
+  def active_pack_id(user_id) do
+    case Repo.get_by(Settings, user_id: user_id) do
+      %Settings{active_pack_id: id} when is_binary(id) ->
+        pack = Packs.get(id)
+        if pack && pack.playable?, do: id, else: Packs.default_id()
+
+      _ ->
+        Packs.default_id()
+    end
+  end
+
+  def active_pack(user_id), do: Packs.get!(active_pack_id(user_id))
+
+  def choose_pack(user_id, pack_id) when is_binary(pack_id) do
+    pack = Packs.get(pack_id)
+
+    with :ok <- require_enabled(user_id),
+         %{playable?: true} <- pack || {:error, :unknown_pack} do
+      settings =
+        case Repo.get_by(Settings, user_id: user_id) do
+          nil -> %Settings{user_id: user_id}
+          existing -> existing
+        end
+
+      {:ok, _} =
+        settings
+        |> Settings.changeset(%{active_pack_id: pack.id})
+        |> Repo.insert_or_update()
+
+      {:ok, profile} = ensure_profile(user_id, pack.id)
+      {:ok, %{pack: pack, profile: profile}}
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :unknown_pack}
+    end
+  end
 
   def home_hidden_note?(entry), do: Notes.hidden_from_home?(entry)
 
@@ -55,7 +93,7 @@ defmodule EAnyPanel.SkillPath do
             pack_id: pack_id,
             fields: %{},
             skill_ratings: ratings,
-            active_idol_path: Daily.default_path()
+            active_idol_path: Packs.default_path_id(pack)
           })
           |> Repo.insert()
 
@@ -181,6 +219,7 @@ defmodule EAnyPanel.SkillPath do
     do: Daily.reminder_queue(user_id, pack_id)
 
   def due_futbol_reminder(user_id), do: Daily.due_banner(user_id)
+  def due_reminder(user_id), do: Daily.due_banner(user_id)
 
   def mark_move_done(user_id, node_id, attrs \\ %{}, pack_id \\ Packs.default_id()) do
     with :ok <- require_enabled(user_id) do
