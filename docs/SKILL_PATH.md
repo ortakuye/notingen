@@ -17,7 +17,8 @@ Master data and logs are private hub notes tagged `gelisim`. The Notes home list
 - Profile with timestamped height / weight / weekly hours
 - Idol cards and anonymous Idol League
 - Environment + duration session generator
-- 28 move cards with SVG, steps, YouTube fallback
+- 28 move cards with local illustrated diagrams, steps, YouTube preview and fallback
+- 5 unit hero covers and a path progress bar, served from `priv/static/images/gelisim/futbol/`
 - Duolingo-like path: 5 units, Bronz / Gümüş / Altın
 - Parent / coach review of private attempt videos
 

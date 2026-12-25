@@ -303,6 +303,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
               logs={@logs}
               log_form={@log_form}
               uploads={@uploads}
+              pack={@pack}
             />
         <% end %>
 
@@ -366,7 +367,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
         </label>
         <button id="skill-quick-save" type="submit" class="btn btn-primary min-h-11">Kaydet</button>
       </form>
-      <UI.path units={@units} />
+      <UI.path units={@units} pack={@pack} />
       <div id="skill-recent-notes" class="grid gap-2">
         <p class="text-xs font-semibold opacity-70">Son notlar</p>
         <.link
@@ -532,9 +533,17 @@ defmodule EAnyPanelWeb.SkillPathLive do
         :for={move <- @pack.moves}
         id={"library-#{move.id}"}
         navigate={~p"/admin/notingen/gelisim/hareket/#{move.id}"}
-        class="skill-note-row"
+        class="skill-library-card"
       >
-        {move.title}
+        <img
+          :if={UI.move_cover_src(move.id)}
+          class="skill-library-thumb"
+          src={UI.move_cover_src(move.id)}
+          alt=""
+          width="160"
+          height="90"
+        />
+        <span>{move.title}</span>
       </.link>
     </div>
     """
@@ -652,6 +661,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
       <p id="move-tip" class="text-sm opacity-80">{@move.tip}</p>
       <p class="text-sm">Hedef: {@move.target}</p>
       <div id="move-youtube" class="grid gap-2">
+        <UI.youtube_preview :if={@yt} move={@move} youtube_id={@yt} watch={@watch} />
         <iframe
           :if={@yt}
           id="move-youtube-embed"
