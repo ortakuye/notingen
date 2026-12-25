@@ -43,12 +43,57 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   end
 
   attr :units, :list, required: true
+  attr :pack, :map, default: nil
 
   def path(assigns) do
+    units =
+      Enum.map(assigns.units, fn unit ->
+        unit
+        |> Map.put(:cover, unit_cover_src(unit.id))
+        |> Map.put(:stats, path_stats([unit]))
+      end)
+
+    stats = path_stats(assigns.units)
+    assigns = assign(assigns, stats: stats, units: units)
+
     ~H"""
     <div id="skill-path" class="skill-path">
+      <header id="skill-path-hero" class="skill-path-hero">
+        <div class="skill-path-hero-copy">
+          <p class="skill-path-kicker">{(@pack && @pack.label) || "Gelişim"}</p>
+          <h1 class="skill-path-heading">Gelişim Yolu</h1>
+          <p id="skill-path-progress-label" class="skill-path-progress-label">
+            {@stats.done} / {@stats.total} hareket
+          </p>
+        </div>
+        <div
+          id="skill-path-progress"
+          class="skill-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax={@stats.total}
+          aria-valuenow={@stats.done}
+        >
+          <div class="skill-progress-bar" style={"width: #{@stats.pct}%"}></div>
+        </div>
+      </header>
+
       <section :for={unit <- @units} id={"skill-unit-#{unit.id}"} class="skill-unit">
-        <h2 class="skill-unit-title">{unit.title}</h2>
+        <div class="skill-unit-cover">
+          <img
+            :if={unit.cover}
+            id={"skill-unit-cover-#{unit.id}"}
+            class="skill-unit-cover-img"
+            src={unit.cover}
+            alt={unit.title}
+            width="960"
+            height="540"
+          />
+          <div class="skill-unit-cover-copy">
+            <h2 class="skill-unit-title">{unit.title}</h2>
+            <p class="skill-unit-meta">{unit.stats.done} / {unit.stats.total}</p>
+          </div>
+        </div>
         <ol class="skill-nodes">
           <li
             :for={{node, idx} <- Enum.with_index(unit.nodes)}
@@ -104,28 +149,85 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   attr :move, :map, required: true
 
   def diagram(assigns) do
+    cover = move_cover_src(assigns.move.id)
+    assigns = assign(assigns, :cover, cover)
+
     ~H"""
-    <svg id={"move-diagram-#{@move.id}"} viewBox="0 0 320 180" class="move-diagram" role="img">
-      <rect width="320" height="180" rx="16" fill="#0f241c" />
-      <rect
-        x="16"
-        y="16"
-        width="288"
-        height="148"
-        rx="12"
-        fill="#163328"
-        stroke="#c8f542"
-        stroke-width="2"
+    <figure id={"move-diagram-#{@move.id}"} class="move-diagram-card">
+      <img
+        :if={@cover}
+        class="move-diagram"
+        src={@cover}
+        alt={"#{@move.title} hareket şeması"}
+        width="960"
+        height="540"
       />
-      <circle cx="70" cy="90" r="10" fill="#f4d35e" />
-      <circle cx="160" cy="70" r="8" fill="#e8f5ef" />
-      <circle cx="240" cy="110" r="8" fill="#e8f5ef" />
-      <path d="M80 90 C120 90, 130 70, 160 70" stroke="#c8f542" stroke-width="3" fill="none" />
-      <path d="M168 74 C200 90, 210 110, 232 110" stroke="#d4a27f" stroke-width="3" fill="none" />
-      <text x="160" y="150" text-anchor="middle" fill="#e8f5ef" font-size="12">{@move.title}</text>
-    </svg>
+      <svg :if={!@cover} viewBox="0 0 320 180" class="move-diagram" role="img">
+        <rect width="320" height="180" rx="16" fill="#0f241c" />
+        <rect
+          x="16"
+          y="16"
+          width="288"
+          height="148"
+          rx="12"
+          fill="#163328"
+          stroke="#c8f542"
+          stroke-width="2"
+        />
+        <circle cx="70" cy="90" r="10" fill="#f4d35e" />
+        <circle cx="160" cy="70" r="8" fill="#e8f5ef" />
+        <circle cx="240" cy="110" r="8" fill="#e8f5ef" />
+        <path d="M80 90 C120 90, 130 70, 160 70" stroke="#c8f542" stroke-width="3" fill="none" />
+        <path d="M168 74 C200 90, 210 110, 232 110" stroke="#d4a27f" stroke-width="3" fill="none" />
+        <text x="160" y="150" text-anchor="middle" fill="#e8f5ef" font-size="12">{@move.title}</text>
+      </svg>
+      <figcaption class="move-diagram-caption">{@move.title}</figcaption>
+    </figure>
     """
   end
+
+  attr :move, :map, required: true
+  attr :youtube_id, :string, default: nil
+  attr :watch, :string, required: true
+
+  def youtube_preview(assigns) do
+    cover = move_cover_src(assigns.move.id) || "/images/logo.svg"
+    thumb = youtube_thumb_src(assigns.youtube_id) || cover
+    assigns = assign(assigns, cover: cover, thumb: thumb)
+
+    ~H"""
+    <a
+      id="move-youtube-preview"
+      class="move-yt-card"
+      href={@watch}
+      target="_blank"
+      rel="noopener"
+    >
+      <img
+        id="move-youtube-thumb"
+        class="move-yt-thumb"
+        src={@thumb}
+        alt={"#{@move.title} videosu"}
+        data-fallback={@cover}
+        phx-hook="YtThumb"
+        onerror="this.onerror=null;this.src=this.dataset.fallback"
+      />
+      <span class="move-yt-play" aria-hidden="true">
+        <span class="move-yt-play-btn">▶</span>
+      </span>
+      <span class="move-yt-label">Videoyu izle</span>
+    </a>
+    """
+  end
+
+  def unit_cover_src(unit_id), do: static_cover("units", unit_id)
+  def move_cover_src(move_id), do: static_cover("moves", move_id)
+
+  def youtube_thumb_src(id) when is_binary(id) and id != "" do
+    "https://img.youtube.com/vi/#{id}/hqdefault.jpg"
+  end
+
+  def youtube_thumb_src(_), do: nil
 
   attr :samples, :list, required: true
   attr :field, :string, required: true
@@ -163,6 +265,34 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     </div>
     """
   end
+
+  defp path_stats(units) do
+    nodes = Enum.flat_map(units, &(&1.nodes || []))
+    total = length(nodes)
+
+    done =
+      Enum.count(nodes, fn node ->
+        node.state in ["completed", "mastered"]
+      end)
+
+    pct = if total == 0, do: 0, else: round(done / total * 100)
+    %{done: done, total: total, pct: pct}
+  end
+
+  defp static_cover(kind, id) when is_binary(id) do
+    rel = "images/gelisim/futbol/#{kind}/#{id}.jpg"
+
+    case :code.priv_dir(:e_any_panel) do
+      priv when is_list(priv) or is_binary(priv) ->
+        path = Path.join([to_string(priv), "static", rel])
+        if File.regular?(path), do: "/" <> rel, else: nil
+
+      _ ->
+        nil
+    end
+  end
+
+  defp static_cover(_, _), do: nil
 
   defp node_mark(%{state: "mastered", badge: "gold"}), do: "★"
   defp node_mark(%{state: "mastered", badge: "silver"}), do: "◆"

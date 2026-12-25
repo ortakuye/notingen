@@ -47,6 +47,10 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(view, "#skill-node-ilk-dokunus")
     assert has_element?(view, "#skill-quick-log")
     assert has_element?(view, "#skill-unit-u1")
+    assert has_element?(view, "#skill-path-hero")
+    assert has_element?(view, "#skill-path-progress")
+    assert has_element?(view, "#skill-unit-cover-u1")
+    assert has_element?(view, "#skill-unit-cover-u5")
 
     view |> form("#skill-quick-log", %{"log" => %{"note" => "10 dk pas"}}) |> render_submit()
     assert has_element?(view, "#skill-recent-notes")
@@ -84,11 +88,21 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(workout, "#workout-session")
     workout |> element("#workout-complete") |> render_click()
 
-    {:ok, move, _} = live(conn, ~p"/admin/notingen/gelisim/hareket/trivela")
+    {:ok, move, html} = live(conn, ~p"/admin/notingen/gelisim/hareket/trivela")
     assert has_element?(move, "#move-card-trivela")
     assert has_element?(move, "#move-diagram-trivela")
+    assert has_element?(move, "#move-youtube-preview")
+    assert has_element?(move, "#move-youtube-thumb")
+    assert html =~ "/images/gelisim/futbol/moves/trivela.jpg"
+    assert html =~ "https://img.youtube.com/vi/0jrcJv1xhvE/hqdefault.jpg"
     assert has_element?(move, "#move-youtube-fallback")
     assert has_element?(move, "#move-attempt-form")
+
+    {:ok, first, first_html} = live(conn, ~p"/admin/notingen/gelisim/hareket/ilk-dokunus")
+    assert has_element?(first, "#move-diagram-ilk-dokunus")
+    assert first_html =~ "/images/gelisim/futbol/moves/ilk-dokunus.jpg"
+    refute has_element?(first, "#move-youtube-preview")
+    assert has_element?(first, "#move-youtube-fallback")
 
     {:ok, league, _} = live(conn, ~p"/admin/notingen/gelisim/lig")
     assert has_element?(league, "#idol-league")

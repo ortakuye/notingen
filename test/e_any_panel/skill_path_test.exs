@@ -40,6 +40,21 @@ defmodule EAnyPanel.SkillPathTest do
     assert Enum.any?(chess.environments, &(&1.id == "desk"))
   end
 
+  test "football demo covers are self-hosted for every unit and move" do
+    football = Packs.get!("football")
+    priv = :code.priv_dir(:e_any_panel) |> to_string()
+
+    for unit <- football.units do
+      path = Path.join([priv, "static", "images", "gelisim", "futbol", "units", "#{unit.id}.jpg"])
+      assert File.regular?(path), "missing unit cover #{unit.id}"
+    end
+
+    for move <- football.moves do
+      path = Path.join([priv, "static", "images", "gelisim", "futbol", "moves", "#{move.id}.jpg"])
+      assert File.regular?(path), "missing move cover #{move.id}"
+    end
+  end
+
   test "profile history appends when height weight or hours change" do
     user = user!() |> enable!()
 

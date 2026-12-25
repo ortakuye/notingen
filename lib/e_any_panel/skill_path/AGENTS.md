@@ -15,6 +15,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Mastery videos stay private to the athlete and chosen reviewer
 - Guests never gain admin through this module
 - Actions stay note-simple: one-line log, photo/video attach, tap a saved move note
+- Football demo art is self-hosted under `priv/static/images/gelisim/futbol/` (unit covers + move diagrams). YouTube thumbs may load remotely and fall back to the local move cover
 
 ## Work Guidance
 - Add a new discipline by implementing `SkillPath.Pack` and registering it in `SkillPath.Packs`
