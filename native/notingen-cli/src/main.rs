@@ -37,6 +37,13 @@ enum Commands {
         #[command(subcommand)]
         action: NoteCmd,
     },
+    /// Hub notes shown in Notlar
+    Notes {
+        #[command(subcommand)]
+        action: HubNoteCmd,
+    },
+    /// List hashtags on hub notes
+    Hashtags,
     Link {
         #[command(subcommand)]
         action: LinkCmd,
@@ -66,6 +73,36 @@ enum NoteCmd {
         body: String,
         #[arg(short, long, default_value = "")]
         folder: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum HubNoteCmd {
+    List {
+        #[arg(long, default_value = "")]
+        q: String,
+        #[arg(long, default_value = "")]
+        tag: String,
+    },
+    Search {
+        query: String,
+        #[arg(long, default_value = "")]
+        tag: String,
+    },
+    Read {
+        id: String,
+    },
+    Add {
+        #[arg(short, long)]
+        title: String,
+        #[arg(short, long, default_value = "")]
+        body: String,
+        #[arg(long, default_value = "")]
+        tags: String,
+    },
+    Tag {
+        id: String,
+        tags: String,
     },
 }
 
@@ -120,6 +157,24 @@ fn run() -> Result<()> {
                     folder,
                 } => print_json(&client.create_note(&title, &body, &folder)?),
             }
+        }
+        Commands::Notes { action } => {
+            let client = client(&base, cli.token)?;
+            match action {
+                HubNoteCmd::List { q, tag } => print_json(&client.list_hub_notes(&q, &tag)?),
+                HubNoteCmd::Search { query, tag } => {
+                    print_json(&client.list_hub_notes(&query, &tag)?)
+                }
+                HubNoteCmd::Read { id } => print_json(&client.read_hub_note(&id)?),
+                HubNoteCmd::Add { title, body, tags } => {
+                    print_json(&client.create_hub_note(&title, &body, &tags)?)
+                }
+                HubNoteCmd::Tag { id, tags } => print_json(&client.update_hub_note_tags(&id, &tags)?),
+            }
+        }
+        Commands::Hashtags => {
+            let client = client(&base, cli.token)?;
+            print_json(&client.list_hashtags()?)
         }
         Commands::Link { action } => {
             let client = client(&base, cli.token)?;

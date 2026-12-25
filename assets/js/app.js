@@ -46,12 +46,16 @@ const CopyButton = {
       try {
         await navigator.clipboard.writeText(text)
         const prev = this.el.getAttribute("aria-label")
-        this.el.setAttribute("aria-label", "Kopyalandı")
+        const prevText = this.el.textContent
+        const copied = this.el.dataset.copiedLabel || "Kopyalandı"
+        this.el.setAttribute("aria-label", copied)
+        this.el.textContent = copied
         this.el.classList.add("text-success")
         window.clearTimeout(this._copiedTimer)
         this._copiedTimer = window.setTimeout(() => {
           if (prev) this.el.setAttribute("aria-label", prev)
           else this.el.removeAttribute("aria-label")
+          this.el.textContent = prevText
           this.el.classList.remove("text-success")
         }, 1200)
       } catch (_err) {

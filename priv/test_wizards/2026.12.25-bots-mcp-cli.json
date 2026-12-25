@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.25-bots-mcp-cli",
+  "title": "Botlar, MCP, CLI, Skill",
+  "released_at": "2026-12-25T20:00:00Z",
+  "summary": "Botlar sayfasından MCP JSON, CLI komutları ve SKILL.md kopyalanır. Gerçek token yazma.",
+  "steps": [
+    {
+      "id": "botlar-sayfa",
+      "title": "1 · Botlar sayfası",
+      "what": "Ben → Diğer → Botlar. MCP, CLI, REST ve Skill bölümleri durur. Notlar ana ekranı sade kalır.",
+      "path": "/admin/notingen/botlar",
+      "anchor": "#bots-page",
+      "expect": "bots-page, bots-mcp, bots-cli, bots-skill görünür",
+      "safe_note": "Gerçek token veya şifre yazma. YOUR_NOTINGEN_TOKEN yer tutucusu yeter."
+    },
+    {
+      "id": "mcp-json-kopyala",
+      "title": "2 · MCP JSON kopyala",
+      "what": "MCP JSON kopyala düğmesine bas. Metinde /mcp ve YOUR_NOTINGEN_TOKEN olur.",
+      "path": "/admin/notingen/botlar",
+      "anchor": "#copy-mcp-json",
+      "expect": "copy-mcp-json ve mcp-config-json görünür",
+      "safe_note": "Kopyalanan JSON yer tutucu kullanır; canlı token yapıştırma."
+    },
+    {
+      "id": "cli-kopyala",
+      "title": "3 · CLI komutları",
+      "what": "CLI komutları kopyala. python3 cli/notingen notes add örneği durur.",
+      "path": "/admin/notingen/botlar",
+      "anchor": "#copy-cli-commands",
+      "expect": "cli-commands içinde notes add ve hashtags görünür",
+      "safe_note": "NOTINGEN_TOKEN yalnızca env. Komutu sohbete token ile yapıştırma."
+    },
+    {
+      "id": "skill-indir",
+      "title": "4 · SKILL.md",
+      "what": "SKILL.md kopyala veya İndir. Ham dosya /skills/notingen/SKILL.md açılır. İçinde hub_note_create ve #Fikri geçer.",
+      "path": "/admin/notingen/botlar",
+      "anchor": "#download-skill-md",
+      "expect": "download-skill-md, copy-skill-md, skill-preview görünür",
+      "safe_note": "Skill dosyasında gerçek sır yok."
+    },
+    {
+      "id": "api-anahtar-botlar",
+      "title": "5 · API anahtarından Botlar",
+      "what": "API anahtarları sayfasında Botlar bağlantısı durur. Token oluşturmadan da kılavuz okunur.",
+      "path": "/admin/api-tokens",
+      "anchor": "#api-token-form",
+      "expect": "Botlar bağlantısı görünür",
+      "safe_note": "Yeni token üretirsen değeri yalnızca env için sakla; ekran görüntüsüne koyma."
+    },
+    {
+      "id": "notlar-sade",
+      "title": "6 · Notlar sade kalır",
+      "what": "Notlar'a dön. Ana liste not makinesi olarak durur. Bot kurulumu Ben altında kalır.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "notes-home açık",
+      "safe_note": "Deneme notunda müşteri adı veya şifre kullanma."
+    }
+  ]
+}

@@ -55,6 +55,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/skills/notingen/SKILL.md", SkillController, :show
     get "/p/:slug", PublicNoteController, :show
     get "/locale/:locale", LocaleController, :update
 
@@ -105,6 +106,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
     get "/admin/notingen/windows", DesktopController, :download_windows
+    get "/admin/notingen/botlar/skill.md", SkillController, :download
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -136,6 +138,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
+      live "/admin/notingen/botlar", BotsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
@@ -168,6 +171,12 @@ defmodule EAnyPanelWeb.Router do
     get "/notes", ApiController, :index_notes
     post "/notes", ApiController, :create_note
     get "/notes/:id", ApiController, :show_note
+
+    get "/hub/notes", HubNotesApiController, :index
+    post "/hub/notes", HubNotesApiController, :create
+    get "/hub/notes/:id", HubNotesApiController, :show
+    patch "/hub/notes/:id", HubNotesApiController, :update
+    get "/hub/hashtags", HubNotesApiController, :hashtags
 
     get "/links", ApiController, :index_links
     post "/links", ApiController, :create_link
