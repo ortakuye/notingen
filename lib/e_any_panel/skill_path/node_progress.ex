@@ -11,6 +11,11 @@ defmodule EAnyPanel.SkillPath.NodeProgress do
     field :practice_count, :integer, default: 0
     field :best_score, :integer, default: 0
     field :completed_at, :utc_datetime
+    field :needs_practice, :boolean, default: false
+    field :struggle_count, :integer, default: 0
+    field :mastery_stars, :integer, default: 0
+    field :next_reminder_at, :utc_datetime
+    field :reminder_interval_days, :integer, default: 1
 
     timestamps(type: :utc_datetime)
   end
@@ -24,11 +29,18 @@ defmodule EAnyPanel.SkillPath.NodeProgress do
       :badge,
       :practice_count,
       :best_score,
-      :completed_at
+      :completed_at,
+      :needs_practice,
+      :struggle_count,
+      :mastery_stars,
+      :next_reminder_at,
+      :reminder_interval_days
     ])
     |> validate_required([:pack_id, :node_id, :status, :badge])
     |> validate_inclusion(:status, ~w(open done))
     |> validate_inclusion(:badge, ~w(none bronze silver gold))
+    |> validate_number(:mastery_stars, greater_than_or_equal_to: 0, less_than_or_equal_to: 3)
+    |> validate_inclusion(:reminder_interval_days, [1, 2, 3])
     |> unique_constraint([:user_id, :pack_id, :node_id])
   end
 end

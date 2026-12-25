@@ -2493,6 +2493,120 @@ input.ntg-search {
   }
 }
 
+.idol-path-picker {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.idol-path-choices {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.idol-path-btn {
+  display: grid;
+  gap: 0.15rem;
+  text-align: left;
+  min-height: 2.75rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.65rem 0.8rem;
+  color: var(--color-base-content);
+}
+
+.idol-path-btn span {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.idol-path-btn.is-selected {
+  border-color: #c8f542;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #c8f542 45%, transparent);
+}
+
+.today-hero,
+.reminder-queue,
+.weak-foot-spark,
+.reminder-card {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem 0.95rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+}
+
+.today-hero.is-due,
+.reminder-card.is-due {
+  border-color: #f4d35e;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, #f4d35e 18%, var(--color-base-100)), var(--color-base-100));
+}
+
+.today-hero-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.today-hero-meta,
+.today-hero-tip,
+.today-hero-stars {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.today-hero-visual {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.9rem;
+}
+
+.today-hero-nudge,
+.today-hero-easier {
+  margin: 0;
+  font-size: 0.9rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, #f4d35e 22%, var(--color-base-100));
+}
+
+.today-hero-form,
+.today-hero-actions,
+.reminder-cadence {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.today-hero-actions,
+.reminder-cadence {
+  grid-template-columns: 1fr;
+}
+
+.today-hero-save {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-size: 0.85rem;
+}
+
+.today-hero-struggle {
+  border-color: #d4a27f;
+  background: color-mix(in srgb, #d4a27f 18%, var(--color-base-100));
+}
+
+.skill-node.is-needs_practice .skill-node-mark {
+  background: #f4d35e;
+  color: #1a120c;
+  border-color: #e8c547;
+}
+
 .skill-nudge {
   font-size: 0.9rem;
 }

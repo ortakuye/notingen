@@ -62,6 +62,7 @@ defmodule EAnyPanelWeb.HomeLive do
          peer_query: "",
          inbox: Inbox.summary(user.id),
          wizard_banner: wizard_banner(user.id),
+         futbol_reminder: EAnyPanel.SkillPath.due_futbol_reminder(user.id),
          domain: nil,
          domains: [],
          domain_filter: "all",
@@ -164,6 +165,10 @@ defmodule EAnyPanelWeb.HomeLive do
      |> load_notes()
      |> load_view()
      |> load_inbox()
+     |> assign(
+       :futbol_reminder,
+       EAnyPanel.SkillPath.due_futbol_reminder(socket.assigns.current_user.id)
+     )
      |> maybe_capture_share(params)}
   end
 
@@ -1446,6 +1451,18 @@ defmodule EAnyPanelWeb.HomeLive do
               {gettext("Inbox")} · {@inbox.unread_messages} {gettext("messages")} · {@inbox.pending_approvals} {gettext(
                 "approvals"
               )}
+            </span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
+
+          <.link
+            :if={@futbol_reminder}
+            id="futbol-reminder-strip"
+            navigate={~p"/admin/notingen/gelisim"}
+            class="ntg-chip-btn w-full justify-between"
+          >
+            <span>
+              Futbol · {@futbol_reminder.title} — bugün kolay adımla 3 dakika tekrar deneyelim
             </span>
             <.icon name="hero-chevron-right" class="size-4 opacity-70" />
           </.link>

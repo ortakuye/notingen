@@ -229,4 +229,170 @@ defmodule EAnyPanel.SkillPathTest do
     assert Enum.find(nodes2, &(&1.id == first.id)).state in ["completed", "mastered"]
     assert Enum.find(nodes2, &(&1.id == second.id)).state == "current"
   end
+
+  test "idol paths are data-driven and default to the full genel curriculum" do
+    football = Packs.get!("football")
+    paths = Packs.idol_paths(football)
+    assert Enum.map(paths, & &1.id) == ["genel", "arda_guler", "cristiano_ronaldo"]
+
+    arda = Packs.idol_path(football, "arda_guler")
+    ronaldo = Packs.idol_path(football, "cristiano_ronaldo")
+    assert hd(arda.steps).title =~ "Sol ayak tabanla top çekme"
+    assert hd(arda.steps).move_id == "taban-cekme"
+    assert hd(ronaldo.steps).title =~ "step-over"
+    assert hd(ronaldo.steps).move_id == "makas"
+
+    priv = :code.priv_dir(:e_any_panel) |> to_string()
+
+    for path <- [arda, ronaldo], step <- path.steps do
+      assert Packs.move(football, step.move_id)
+
+      cover =
+        Path.join([priv, "static", "images", "gelisim", "futbol", "moves", "#{step.move_id}.jpg"])
+
+      assert File.regular?(cover), "missing cover for #{step.move_id}"
+    end
+
+    user = user!() |> enable!()
+    {:ok, profile} = SkillPath.ensure_profile(user.id)
+    assert profile.active_idol_path == "genel"
+    nodes = SkillPath.path(user.id) |> Enum.flat_map(& &1.nodes)
+    assert hd(nodes).id == "ilk-dokunus"
+  end
+
+  test "choosing an idol path persists and starts with the simple starter move" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+
+    assert {:ok, profile} = SkillPath.choose_idol_path(user.id, "arda_guler")
+    assert profile.active_idol_path == "arda_guler"
+    assert profile.idol_id == "arda-guler"
+
+    task = SkillPath.today_task(user.id)
+    assert task.step.id == "arda-l1-taban"
+    assert task.step.target =~ "10 tekrar"
+    units = SkillPath.path(user.id)
+    assert hd(units).id == "arda_guler"
+    assert hd(hd(units).nodes).id == "arda-l1-taban"
+
+    assert {:ok, _} = SkillPath.choose_idol_path(user.id, "cristiano_ronaldo")
+    assert SkillPath.today_task(user.id).step.id == "ronaldo-l1-makas"
+    assert {:error, :unknown_path} = SkillPath.choose_idol_path(user.id, "lionel-messi")
+  end
+
+  test "Yaptım increments stars and unlocks the next move at 3 stars or advance" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "arda_guler")
+
+    assert {:ok, first} = SkillPath.mark_move_done(user.id, "arda-l1-taban")
+    assert first.stars == 1
+    refute first.mastered?
+    assert SkillPath.today_task(user.id).step.id == "arda-l1-taban"
+    assert SkillPath.today_task(user.id).can_advance?
+
+    assert {:ok, _} = SkillPath.mark_move_done(user.id, "arda-l1-taban")
+    assert {:ok, third} = SkillPath.mark_move_done(user.id, "arda-l1-taban")
+    assert third.stars == 3
+    assert third.mastered?
+    assert SkillPath.today_task(user.id).step.id == "arda-l2-sol-kontrol"
+
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "cristiano_ronaldo")
+    assert {:ok, _} = SkillPath.mark_move_done(user.id, "ronaldo-l1-makas")
+    assert {:ok, _} = SkillPath.advance_move(user.id, "ronaldo-l1-makas")
+    assert SkillPath.today_task(user.id).step.id == "ronaldo-l2-cift-makas"
+  end
+
+  test "Zorlandım stores struggle, easier step, cadence and due queue" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "arda_guler")
+
+    assert {:ok, payload} =
+             SkillPath.mark_move_struggle(user.id, "arda-l1-taban", %{
+               "reminder_interval_days" => "1"
+             })
+
+    assert payload.easier =~ "5 kez"
+    assert payload.progress.needs_practice
+    assert payload.progress.struggle_count == 1
+    assert payload.progress.reminder_interval_days == 1
+    assert payload.progress.next_reminder_at
+
+    queue = SkillPath.reminder_queue(user.id)
+    assert length(queue) == 1
+    assert hd(queue).node_id == "arda-l1-taban"
+    refute hd(queue).due?
+    refute SkillPath.due_futbol_reminder(user.id)
+
+    past = DateTime.utc_now() |> DateTime.add(-60, :second) |> DateTime.truncate(:second)
+
+    payload.progress
+    |> Ecto.Changeset.change(%{next_reminder_at: past})
+    |> EAnyPanel.Repo.update!()
+
+    due = SkillPath.reminder_queue(user.id)
+    assert hd(due).due?
+    banner = SkillPath.due_futbol_reminder(user.id)
+    assert banner.title =~ "Sol ayak"
+    assert SkillPath.today_task(user.id).due?
+
+    assert {:ok, _} = SkillPath.set_reminder_days(user.id, "arda-l1-taban", 2)
+
+    row =
+      EAnyPanel.Repo.get_by!(EAnyPanel.SkillPath.NodeProgress,
+        user_id: user.id,
+        node_id: "arda-l1-taban"
+      )
+
+    assert row.reminder_interval_days == 2
+
+    assert {:ok, _} = SkillPath.mark_move_done(user.id, "arda-l1-taban")
+    assert SkillPath.reminder_queue(user.id) == []
+    refute SkillPath.due_futbol_reminder(user.id)
+  end
+
+  test "optional #Futbol note is saved on the home notes list" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "arda_guler")
+
+    assert {:ok, payload} =
+             SkillPath.mark_move_done(user.id, "arda-l1-taban", %{
+               "note" => "Sol ayakla 7 tane üst üste yaptım",
+               "save_note" => "true"
+             })
+
+    assert payload.note
+    assert payload.note.tags =~ "Futbol"
+    refute SkillPath.home_hidden_note?(payload.note)
+    listed = Hub.list(user.id, "note", "Futbol", "")
+    assert Enum.any?(listed, &(&1.id == payload.note.id))
+
+    assert {:ok, skipped} =
+             SkillPath.mark_move_struggle(user.id, "arda-l1-taban", %{
+               "note" => "kaydetme",
+               "save_note" => "false"
+             })
+
+    refute skipped.note
+  end
+
+  test "weak foot check-in is once per day and stays encouraging" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+
+    assert {:ok, first} = SkillPath.weak_foot_checkin(user.id)
+    refute first.already?
+    assert first.message == "Kaldığın yerden devam!"
+
+    assert {:ok, second} = SkillPath.weak_foot_checkin(user.id)
+    assert second.already?
+    assert second.message == "Kaldığın yerden devam!"
+  end
+
+  test "due reminder banner stays hidden while the module is off" do
+    user = user!()
+    refute SkillPath.due_futbol_reminder(user.id)
+  end
 end
