@@ -107,6 +107,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/notingen/apk", ApkController, :download
     get "/admin/notingen/windows", DesktopController, :download_windows
     get "/admin/notingen/botlar/skill.md", SkillController, :download
+    get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -140,6 +141,16 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/botlar", BotsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/gelisim", SkillPathLive, :index
+      live "/admin/notingen/gelisim/profil", SkillPathLive, :profile
+      live "/admin/notingen/gelisim/idoller", SkillPathLive, :idols
+      live "/admin/notingen/gelisim/lig", SkillPathLive, :league
+      live "/admin/notingen/gelisim/antrenman", SkillPathLive, :workout
+      live "/admin/notingen/gelisim/kutuphane", SkillPathLive, :library
+      live "/admin/notingen/gelisim/hareket/:move_id", SkillPathLive, :move
+      live "/admin/notingen/gelisim/kayit", SkillPathLive, :log
+      live "/admin/notingen/gelisim/inceleme", SkillPathLive, :review
+      live "/admin/notingen/gelisim/meydan", SkillPathLive, :challenge
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step

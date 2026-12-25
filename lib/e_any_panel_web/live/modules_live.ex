@@ -163,6 +163,24 @@ defmodule EAnyPanelWeb.ModulesLive do
         </div>
 
         <section
+          :if={enabled?(@items, "skill_path")}
+          id="skill-path-panel"
+          class="rounded-2xl border border-base-300 p-4"
+        >
+          <h2 class="font-semibold">Gelişim Yolu</h2>
+          <p class="mt-1 text-sm opacity-70">
+            İlk paket Futbol. Satranç ve diğer paketler sonra. Not almak kadar sade: yol, 1 satır not, foto, kısa video.
+          </p>
+          <.link
+            id="skill-path-open"
+            navigate={~p"/admin/notingen/gelisim"}
+            class="btn btn-primary btn-sm mt-3 min-h-11"
+          >
+            Yolu aç
+          </.link>
+        </section>
+
+        <section
           :if={enabled?(@items, "erp_webhooks")}
           id="erp-webhooks-panel"
           class="rounded-2xl border border-base-300 p-4"

@@ -12,7 +12,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
 - Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler / Domainler = Notlar içi filtre veya Ben
 - **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
-- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Botlar, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`
+- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Botlar, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`. **Gelişim** appears in Diğer / desktop Me only after `skill_path` is on
 - **Botlar** (`/admin/notingen/botlar`): MCP JSON, CLI, REST, SKILL.md copy/download. Home stays notes-only. Raw skill: `/skills/notingen/SKILL.md`
 - Guest approval (opt-in): public `/g/:token` shows only allowed blocks; password/vault never. Empty signer name falls back to a friendly guest name; the guest may type their own
 - Guest session: personal `/admin/notingen` stays open; `/admin/dashboard` and Admin nav require a registered (non-guest) member. Profile `#profile-display-name` shows the friendly guest name
@@ -37,7 +37,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Every user-visible change: wizard step in `priv/test_wizards/` when applicable
 
 ## Verification
-- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs`
+- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/skill_path_live_test.exs`
 - Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`, `/admin/notingen/botlar`
 - Botlar: `mix test test/e_any_panel_web/bots_live_test.exs test/e_any_panel_web/hub_notes_api_test.exs test/e_any_panel_web/mcp_controller_test.exs`
 

@@ -345,6 +345,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry("Botlar", ~p"/admin/notingen/botlar", "bot mcp cli skill ajan"),
       entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
+    |> maybe_skill_path_entry(user)
     |> reject_admin_unless_allowed(user)
   end
 
@@ -372,16 +373,20 @@ defmodule EAnyPanelWeb.MobileShell do
        ]},
       {"diger", gettext("More"),
        reject_admin_nav(
-         [
-           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-           {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
-           {"modules", ~p"/admin/notingen/moduller", "Modules"},
-           {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
-           {"profile", ~p"/admin/profile", gettext("Profile")},
-           {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
-           {"bots", ~p"/admin/notingen/botlar", "Botlar"},
-           {"admin", ~p"/admin/dashboard", gettext("Admin")}
-         ],
+         maybe_skill_path_nav(
+           [
+             {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+             {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+             {"modules", ~p"/admin/notingen/moduller", "Modules"},
+             {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+             {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
+             {"profile", ~p"/admin/profile", gettext("Profile")},
+             {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+             {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+             {"admin", ~p"/admin/dashboard", gettext("Admin")}
+           ],
+           user
+         ),
          user
        )}
     ]
@@ -390,6 +395,8 @@ defmodule EAnyPanelWeb.MobileShell do
   defp more_ids do
     more_sections(nil)
     |> Enum.flat_map(fn {_sid, _group, items} -> Enum.map(items, &elem(&1, 0)) end)
+    |> Kernel.++(["gelisim"])
+    |> Enum.uniq()
   end
 
   defp desktop_groups(user) do
@@ -401,21 +408,44 @@ defmodule EAnyPanelWeb.MobileShell do
        ]},
       {gettext("Me"),
        reject_admin_nav(
-         [
-           {"passwords", ~p"/admin/passwords", gettext("Passwords")},
-           {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-           {"approvals", ~p"/admin/approvals", gettext("Approvals")},
-           {"work", ~p"/admin/notingen/isler", gettext("Today")},
-           {"messages", ~p"/admin/messages", gettext("Messages")},
-           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-           {"bots", ~p"/admin/notingen/botlar", "Botlar"},
-           {"profile", ~p"/admin/profile", gettext("Profile")},
-           {"admin", ~p"/admin/dashboard", gettext("Admin")}
-         ],
+         maybe_skill_path_nav(
+           [
+             {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+             {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+             {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+             {"work", ~p"/admin/notingen/isler", gettext("Today")},
+             {"messages", ~p"/admin/messages", gettext("Messages")},
+             {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+             {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+             {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+             {"profile", ~p"/admin/profile", gettext("Profile")},
+             {"admin", ~p"/admin/dashboard", gettext("Admin")}
+           ],
+           user
+         ),
          user
        )}
     ]
   end
+
+  defp maybe_skill_path_nav(items, user) do
+    if skill_path_on?(user) do
+      items
+    else
+      Enum.reject(items, fn {id, _href, _label} -> id == "gelisim" end)
+    end
+  end
+
+  defp maybe_skill_path_entry(entries, user) do
+    if skill_path_on?(user) do
+      entries ++ [entry("Gelişim Yolu", ~p"/admin/notingen/gelisim", "gelisim futbol skill path")]
+    else
+      entries
+    end
+  end
+
+  defp skill_path_on?(%{id: id}) when is_integer(id), do: EAnyPanel.SkillPath.enabled?(id)
+  defp skill_path_on?(_), do: false
 
   defp reject_admin_nav(items, user) do
     if show_admin_nav?(user) do
