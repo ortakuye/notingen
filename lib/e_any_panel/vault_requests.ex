@@ -632,10 +632,10 @@ defmodule EAnyPanel.VaultRequests do
     now = utc_now()
 
     cond do
-      (req.status == "pending" and req.expires_at) && DateTime.compare(now, req.expires_at) == :gt ->
+      req.status == "pending" and req.expires_at && DateTime.compare(now, req.expires_at) == :gt ->
         expire_req(req)
 
-      (req.status == "approved" and req.grant_until) &&
+      req.status == "approved" and req.grant_until &&
           DateTime.compare(now, req.grant_until) == :gt ->
         expire_req(req)
 
