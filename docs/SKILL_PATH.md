@@ -22,5 +22,12 @@ Master data and logs are private hub notes tagged `gelisim`. The Notes home list
 - Duolingo-like path: 5 units, Bronz / Gümüş / Altın
 - Parent / coach review of private attempt videos
 
+## Group notebook
+When Gelişim Yolu is on, the Futbol screen has a one-tap **Antrenör** notebook. The same tables serve any `activity_slug` (`futbol` default, also `fitness`, `yoga`, `satranc`). Actions stay note-simple: one-line member add, paste a list, give homework to the group, tap Tamamladı / Bekliyor / Zorlandı.
+
+Roles are labels, not a heavy permission system: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`. A short invite code opens `/c/:code` and joins with a name plus role, using the existing guest session.
+
+Owner files: `lib/e_any_panel/coach.ex`, UI `/admin/notingen/gelisim/antrenor`.
+
 ## Privacy
-Videos are visible only to the athlete and the chosen reviewer. League shows counts and points only. Guests never become admin through this module.
+Videos are visible only to the athlete and the chosen reviewer. League shows counts and points only. Guests never become admin through this module. Group member names stay in the owner's workspace.

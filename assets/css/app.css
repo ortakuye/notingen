@@ -2472,6 +2472,62 @@ input.ntg-search {
   font-size: 0.9rem;
 }
 
+.coach-shell {
+  gap: 0.75rem;
+}
+
+.coach-card {
+  display: grid;
+  gap: 0.55rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 1rem;
+  background: var(--color-base-100);
+  padding: 0.8rem;
+}
+
+.coach-role-row,
+.coach-status-row,
+.coach-move-row,
+.coach-optional-row,
+.coach-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.coach-role-chip,
+.coach-status-btn {
+  min-height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  padding: 0.35rem 0.75rem;
+  background: var(--color-base-100);
+  font-size: 0.85rem;
+}
+
+.coach-role-chip.is-on,
+.coach-status-btn.is-on {
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.coach-paste {
+  width: 100%;
+  min-height: 5.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.7rem 0.8rem;
+}
+
+.coach-assignment-row {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-base-300);
+}
+
 .skill-dock {
   position: fixed;
   left: 0.75rem;

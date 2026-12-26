@@ -58,6 +58,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/c/:code", CoachInviteController, :enter
     get "/skills/notingen/SKILL.md", SkillController, :show
     get "/p/:slug", PublicNoteController, :show
     get "/locale/:locale", LocaleController, :update
@@ -157,6 +158,9 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelisim/kayit", SkillPathLive, :log
       live "/admin/notingen/gelisim/inceleme", SkillPathLive, :review
       live "/admin/notingen/gelisim/meydan", SkillPathLive, :challenge
+      live "/admin/notingen/gelisim/antrenor", CoachLive, :index
+      live "/admin/notingen/gelisim/grup/:activity_slug", CoachLive, :index
+      live "/admin/notingen/davet/:code", CoachLive, :invite
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
@@ -201,6 +205,18 @@ defmodule EAnyPanelWeb.Router do
     get "/hub/notes/:id", HubNotesApiController, :show
     patch "/hub/notes/:id", HubNotesApiController, :update
     get "/hub/hashtags", HubNotesApiController, :hashtags
+
+    get "/coach/roster", CoachApiController, :roster
+    patch "/coach/roster", CoachApiController, :update_roster
+    get "/coach/members", CoachApiController, :members
+    post "/coach/members", CoachApiController, :create_member
+    patch "/coach/members/:id", CoachApiController, :update_member
+    get "/coach/assignments", CoachApiController, :assignments
+    post "/coach/assignments", CoachApiController, :create_assignment
+    patch "/coach/assignments/:id", CoachApiController, :update_assignment
+    get "/coach/progress", CoachApiController, :progress
+    get "/coach/invite/:code", CoachApiController, :invite
+    post "/coach/invite/:code/join", CoachApiController, :join
 
     get "/links", ApiController, :index_links
     post "/links", ApiController, :create_link

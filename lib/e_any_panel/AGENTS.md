@@ -31,6 +31,7 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `connectors/` — Bağla catalog + user_connectors
 - `capabilities/` — opt-in modules (live triggers, guest approvals, ERP webhooks, emergency vault, NODEINGEN proofs, Gelişim Yolu, Akış)
 - `skill_path/` — optional pack-driven Gelişim Yolu; Football first; default off
+- `coach/` — activity-agnostic group notebook (members, bulk homework, progress); default `futbol`
 - `akis/` — optional note-themed Akış, RSS, universal pin; default off
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
 - `node/` — self-host düğüm kimliği, modül allowlist, ayrık düğüm yönlendirme

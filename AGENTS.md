@@ -401,6 +401,7 @@ Root owns Phoenix app wiring, shared `config/`, `assets/`, `priv/repo` migration
 | `mobile/AGENTS.md` | Capacitor Android shell |
 | `lib/e_any_panel/capabilities/AGENTS.md` | Opt-in capability registry + NODEINGEN modules |
 | `lib/e_any_panel/skill_path/AGENTS.md` | Optional Gelişim Yolu pack engine (Futbol first) |
+| `lib/e_any_panel/coach/AGENTS.md` | Activity-agnostic group notebook (coach / teacher / parent) |
 | `lib/e_any_panel/akis/AGENTS.md` | Optional Akış feed + universal pin |
 | `priv/test_wizards/AGENTS.md` | Deneme sihirbazı manifests |
 | `sites/notingen-com/AGENTS.md` | Public site and Phoenix proxy routes |
