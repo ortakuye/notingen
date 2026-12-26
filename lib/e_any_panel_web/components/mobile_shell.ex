@@ -34,6 +34,7 @@ defmodule EAnyPanelWeb.MobileShell do
       |> assign(:locale, locale)
       |> assign(:unread, resolve_unread(assigns))
       |> assign(:inbox_badge, resolve_inbox_badge(assigns))
+      |> assign(:active_nav, active_nav_items(scope_user(assigns[:scope])))
 
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
@@ -41,14 +42,21 @@ defmodule EAnyPanelWeb.MobileShell do
         id="notingen-shell"
         class={[
           "notingen-app min-h-screen w-full max-w-[100vw]",
-          @force_dark && "notingen-dark"
+          @force_dark && "notingen-dark",
+          @active_nav != [] && "has-active-modules"
         ]}
         data-theme={if(@force_dark, do: "dark", else: nil)}
       >
         <div class="min-h-screen w-full md:flex md:items-start">
-          <.desktop_nav current={@current} unread={@unread} locale={@locale} scope={@scope} />
+          <.desktop_nav
+            current={@current}
+            unread={@unread}
+            locale={@locale}
+            scope={@scope}
+            active_nav={@active_nav}
+          />
           <div class={[
-            "mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
+            "notingen-main mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
             "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
           ]}>
             <header
@@ -98,6 +106,8 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
         </div>
 
+        <.active_modules_bar items={@active_nav} current={@current} />
+
         <.bottom_tabs
           current={@current}
           unread={@unread}
@@ -146,13 +156,47 @@ defmodule EAnyPanelWeb.MobileShell do
     """
   end
 
+  attr :items, :list, default: []
+  attr :current, :string, default: nil
+
+  def active_modules_bar(assigns) do
+    ~H"""
+    <nav
+      :if={@items != []}
+      id="active-modules-nav"
+      class="active-modules-nav"
+      aria-label="Aktif modüller"
+    >
+      <.link
+        :for={item <- @items}
+        id={"active-nav-" <> item.id}
+        navigate={item.href}
+        class={["active-modules-chip", nav_current?(@current, item) && "is-active"]}
+      >
+        <.icon name={item.icon} class="size-4 shrink-0" />
+        <span>{item.label}</span>
+      </.link>
+    </nav>
+    """
+  end
+
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
   attr :locale, :string, default: "en"
   attr :scope, :map, default: nil
+  attr :active_nav, :list, default: []
 
   def desktop_nav(assigns) do
-    assigns = assign(assigns, :desktop_groups, desktop_groups(scope_user(assigns[:scope])))
+    active_nav =
+      case assigns[:active_nav] do
+        items when is_list(items) and items != [] -> items
+        _ -> active_nav_items(scope_user(assigns[:scope]))
+      end
+
+    assigns =
+      assigns
+      |> assign(:active_nav, active_nav)
+      |> assign(:desktop_groups, desktop_groups(scope_user(assigns[:scope]), active_nav))
 
     ~H"""
     <aside
@@ -179,8 +223,8 @@ defmodule EAnyPanelWeb.MobileShell do
               navigate={href}
               class={[
                 "rounded-lg px-3 py-2 text-sm flex items-center justify-between gap-2",
-                @current == id && "bg-primary text-primary-content",
-                @current != id && "hover:bg-base-200"
+                desktop_current?(@current, id) && "bg-primary text-primary-content",
+                !desktop_current?(@current, id) && "hover:bg-base-200"
               ]}
             >
               <span>{label}</span>
@@ -348,6 +392,7 @@ defmodule EAnyPanelWeb.MobileShell do
     ]
     |> maybe_skill_path_entry(user)
     |> maybe_akis_entry(user)
+    |> maybe_active_nav_entries(user)
     |> reject_admin_unless_allowed(user)
   end
 
@@ -405,37 +450,46 @@ defmodule EAnyPanelWeb.MobileShell do
     |> Enum.uniq()
   end
 
-  defp desktop_groups(user) do
-    [
+  defp desktop_groups(user, active_nav) do
+    core = [
       {"NOTINGEN",
        [
          {"notingen", ~p"/admin/notingen", gettext("Notes")},
          {"inbox", ~p"/admin/notingen/gelen", gettext("Inbox")}
-       ]},
+       ]}
+    ]
+
+    active =
+      if active_nav == [] do
+        []
+      else
+        [
+          {"Aktif",
+           Enum.map(active_nav, fn item ->
+             {item.id, item.href, item.label}
+           end)}
+        ]
+      end
+
+    me = [
       {gettext("Me"),
        reject_admin_nav(
-         maybe_akis_nav(
-           maybe_skill_path_nav(
-             [
-               {"passwords", ~p"/admin/passwords", gettext("Passwords")},
-               {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-               {"approvals", ~p"/admin/approvals", gettext("Approvals")},
-               {"work", ~p"/admin/notingen/isler", gettext("Today")},
-               {"messages", ~p"/admin/messages", gettext("Messages")},
-               {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-               {"akis", ~p"/admin/notingen/akis", "Akış"},
-               {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
-               {"bots", ~p"/admin/notingen/botlar", "Botlar"},
-               {"profile", ~p"/admin/profile", gettext("Profile")},
-               {"admin", ~p"/admin/dashboard", gettext("Admin")}
-             ],
-             user
-           ),
-           user
-         ),
+         [
+           {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+           {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+           {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+           {"work", ~p"/admin/notingen/isler", gettext("Today")},
+           {"messages", ~p"/admin/messages", gettext("Messages")},
+           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+           {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+           {"profile", ~p"/admin/profile", gettext("Profile")},
+           {"admin", ~p"/admin/dashboard", gettext("Admin")}
+         ],
          user
        )}
     ]
+
+    core ++ active ++ me
   end
 
   defp maybe_skill_path_nav(items, user) do
@@ -475,6 +529,35 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp akis_on?(%{id: id}) when is_integer(id), do: EAnyPanel.Akis.enabled?(id)
   defp akis_on?(_), do: false
+
+  defp active_nav_items(%{id: id}) when is_integer(id),
+    do: EAnyPanel.Capabilities.enabled_nav_items(id)
+
+  defp active_nav_items(_), do: []
+
+  defp maybe_active_nav_entries(entries, %{id: id}) when is_integer(id) do
+    extra =
+      id
+      |> EAnyPanel.Capabilities.enabled_nav_items()
+      |> Enum.map(fn item -> entry(item.label, item.href, item.keywords) end)
+
+    entries ++ extra
+  end
+
+  defp maybe_active_nav_entries(entries, _), do: entries
+
+  defp nav_current?(current, item) do
+    current == item.id or (item.capability == "skill_path" and current == "gelisim") or
+      (item.id == "akis" and current == "akis")
+  end
+
+  defp desktop_current?(current, id) do
+    current == id or (id == "gelisim" and current in skill_path_nav_ids())
+  end
+
+  defp skill_path_nav_ids do
+    EAnyPanel.SkillPath.Packs.playable() |> Enum.map(& &1.id) |> Kernel.++(["gelisim"])
+  end
 
   defp reject_admin_nav(items, user) do
     if show_admin_nav?(user) do

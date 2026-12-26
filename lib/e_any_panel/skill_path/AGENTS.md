@@ -21,6 +21,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Add a new discipline by implementing `SkillPath.Pack` and registering it in `SkillPath.Packs`
 - Do not hardcode football axes in core logic
 - Keep HomeLive chrome unchanged while the module is off
+- When `skill_path` is on, playable packs appear in the main menu (`#active-nav-football`, `#active-nav-fitness`). `/admin/notingen/gelisim?pack=` selects the pack
 
 ## Verification
 - `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel_web/skill_path_live_test.exs`

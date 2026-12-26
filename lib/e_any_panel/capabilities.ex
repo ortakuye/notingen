@@ -85,4 +85,58 @@ defmodule EAnyPanel.Capabilities do
   def require_enabled(user_id, kind) do
     if enabled?(user_id, kind), do: :ok, else: {:error, :capability_disabled}
   end
+
+  @doc """
+  Main-menu destinations for every registered module.
+
+  A module may return several items (for example Futbol and Fitness).
+  New modules appear automatically when they implement `nav_specs/0`
+  or fall back to the Modules page.
+  """
+  def nav_specs do
+    Enum.flat_map(@modules, &module_nav_specs/1)
+  end
+
+  @doc "Nav items for modules the owner has turned on. Empty when all are off."
+  def enabled_nav_items(user_id) when is_integer(user_id) do
+    enabled_ids =
+      user_id
+      |> list_for()
+      |> Enum.filter(& &1.enabled?)
+      |> MapSet.new(& &1.id)
+
+    Enum.filter(nav_specs(), &MapSet.member?(enabled_ids, &1.capability))
+  end
+
+  def enabled_nav_items(_), do: []
+
+  defp module_nav_specs(mod) do
+    if function_exported?(mod, :nav_specs, 0) do
+      Enum.map(mod.nav_specs(), &normalize_nav_spec(&1, mod))
+    else
+      [default_nav_spec(mod)]
+    end
+  end
+
+  defp normalize_nav_spec(spec, mod) when is_map(spec) do
+    %{
+      id: spec.id,
+      capability: spec[:capability] || mod.id(),
+      label: spec.label,
+      href: spec.href,
+      icon: spec[:icon] || "hero-squares-2x2",
+      keywords: spec[:keywords] || "#{spec.label} #{mod.id()}"
+    }
+  end
+
+  defp default_nav_spec(mod) do
+    %{
+      id: mod.id(),
+      capability: mod.id(),
+      label: mod.label(),
+      href: "/admin/notingen/moduller",
+      icon: "hero-squares-2x2",
+      keywords: "#{mod.label()} #{mod.id()} modul"
+    }
+  end
 end
