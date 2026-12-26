@@ -154,6 +154,72 @@ config :e_any_panel,
        :vaultwarden_url,
        System.get_env("VAULTWARDEN_URL") || "https://vault.notingen.com"
 
+# Deploy approval gate. Secrets stay in the environment; never commit them.
+# Dev/test fall back to local placeholders and warn. Production refuses to
+# sign tickets when NOTINGEN_DEPLOY_GATE_SECRET is missing.
+deploy_gate_secret =
+  case {System.get_env("NOTINGEN_DEPLOY_GATE_SECRET"), config_env()} do
+    {secret, _} when is_binary(secret) and secret != "" ->
+      secret
+
+    {_, :test} ->
+      "test-deploy-gate-secret"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOY_GATE_SECRET missing; using a local dev placeholder. Do not use this in production."
+      )
+
+      "dev-only-notingen-deploy-gate-secret"
+
+    _ ->
+      nil
+  end
+
+deploy_api_token =
+  case {System.get_env("NOTINGEN_DEPLOY_API_TOKEN"), config_env()} do
+    {token, _} when is_binary(token) and token != "" ->
+      token
+
+    {_, :test} ->
+      "test-deploy-api-token"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOY_API_TOKEN missing; using a local dev placeholder. Admin API tokens still work."
+      )
+
+      "dev-only-notingen-deploy-api-token"
+
+    _ ->
+      nil
+  end
+
+deployer_token =
+  case {System.get_env("NOTINGEN_DEPLOYER_TOKEN"), config_env()} do
+    {token, _} when is_binary(token) and token != "" ->
+      token
+
+    {_, :test} ->
+      "test-deployer-token"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOYER_TOKEN missing; using a local dev placeholder. Do not use this in production."
+      )
+
+      "dev-only-notingen-deployer-token"
+
+    _ ->
+      nil
+  end
+
+config :e_any_panel, EAnyPanel.DeployGate,
+  secret: deploy_gate_secret,
+  api_token: deploy_api_token,
+  deployer_token: deployer_token,
+  github_repo: System.get_env("NOTINGEN_GITHUB_REPO") || "ortakuye/notingen"
+
 config :e_any_panel, :http_guard_resolve_dns, config_env() != :test
 
 # Microsoft Graph OneNote — optional, on-demand reads only. Never commit tokens.

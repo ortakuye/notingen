@@ -33,3 +33,9 @@ config :phoenix_live_view,
 
 # NpmClient disabled in test (no token at runtime, avoids compile-env mismatch)
 config :e_any_panel, EAnyPanel.NpmClient, base_url: "http://core-nginx:81", token: "test-token"
+
+config :e_any_panel, EAnyPanel.DeployGate,
+  secret: "test-deploy-gate-secret",
+  api_token: "test-deploy-api-token",
+  deployer_token: "test-deployer-token",
+  github_repo: "ortakuye/notingen"
