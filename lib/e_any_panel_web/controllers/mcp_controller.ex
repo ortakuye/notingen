@@ -29,6 +29,7 @@ defmodule EAnyPanelWeb.MCPController do
   @tools ~w(
     card_create card_read card_update card_delete card_search
     hub_note_list hub_note_search hub_note_read hub_note_create hub_note_update hashtag_list
+    skill_path_nutrition skill_path_nutrition_check skill_path_nutrition_note
     note_save note_create note_read note_update note_append note_search note_move note_history
     note_set_dates note_complete note_reopen
     folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start
@@ -267,6 +268,39 @@ defmodule EAnyPanelWeb.MCPController do
   end
 
   defp dispatch(user_id, "hashtag_list", _args, _meta), do: Cards.hashtags(user_id)
+
+  defp dispatch(user_id, "skill_path_nutrition", args, _meta) do
+    if EAnyPanel.SkillPath.enabled?(user_id) do
+      {:ok, EAnyPanel.SkillPath.nutrition_snapshot(user_id, nutrition_activity(args))}
+    else
+      {:error, :capability_disabled}
+    end
+  end
+
+  defp dispatch(user_id, "skill_path_nutrition_check", args, _meta) do
+    case EAnyPanel.SkillPath.toggle_nutrition(
+           user_id,
+           args["item"] || args["id"] || args["item_id"],
+           nutrition_activity(args)
+         ) do
+      {:ok, payload} -> {:ok, payload.snapshot}
+      error -> error
+    end
+  end
+
+  defp dispatch(user_id, "skill_path_nutrition_note", args, _meta) do
+    case EAnyPanel.SkillPath.save_nutrition_note(user_id, args, nutrition_activity(args)) do
+      {:ok, payload} ->
+        {:ok,
+         %{
+           snapshot: payload.snapshot,
+           note: %{id: payload.note.id, title: payload.note.title, tags: payload.note.tags}
+         }}
+
+      error ->
+        error
+    end
+  end
 
   defp dispatch(user_id, "note_save", args, meta),
     do: Providers.dispatch(user_id, "note", :save, args, meta)
@@ -884,6 +918,10 @@ defmodule EAnyPanelWeb.MCPController do
       method in ~w(hub_note_create hub_note_update) and ("cards" in scopes or "write" in scopes) ->
         true
 
+      method in ~w(skill_path_nutrition skill_path_nutrition_check skill_path_nutrition_note) and
+          ("cards" in scopes or "write" in scopes) ->
+        true
+
       String.starts_with?(method, "memory_") and "memory" in scopes ->
         true
 
@@ -1110,6 +1148,47 @@ defmodule EAnyPanelWeb.MCPController do
     }
   end
 
+  defp tool_schema("skill_path_nutrition") do
+    %{
+      type: "object",
+      properties: %{
+        activity: %{
+          type: "string",
+          description: "Activity slug: futbol, fitness, satranc, or a later catalog"
+        },
+        activity_slug: %{type: "string"},
+        track: %{type: "string"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("skill_path_nutrition_check") do
+    %{
+      type: "object",
+      properties: %{
+        item: %{type: "string", description: "Catalog daily item id, e.g. water"},
+        id: %{type: "string"},
+        item_id: %{type: "string"},
+        activity: %{type: "string"},
+        activity_slug: %{type: "string"}
+      },
+      required: ["item"]
+    }
+  end
+
+  defp tool_schema("skill_path_nutrition_note") do
+    %{
+      type: "object",
+      properties: %{
+        note: %{type: "string", description: "Optional one-line note"},
+        activity: %{type: "string"},
+        activity_slug: %{type: "string"}
+      },
+      required: []
+    }
+  end
+
   defp tool_schema("hub_note_update") do
     %{
       type: "object",
@@ -1162,6 +1241,12 @@ defmodule EAnyPanelWeb.MCPController do
   defp scrub_secrets(list) when is_list(list), do: Enum.map(list, &scrub_secrets/1)
   defp scrub_secrets(other), do: other
 
+  defp nutrition_activity(args) when is_map(args) do
+    args["activity"] || args["activity_slug"] || args["track"]
+  end
+
+  defp nutrition_activity(_), do: nil
+
   defp error_message(:not_found), do: "not_found"
   defp error_message(:refused_secret), do: "refused_secret: do not store passwords in memory"
   defp error_message(:empty), do: "empty"
@@ -1211,6 +1296,16 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("hashtag_list"),
     do: "List unique hashtags/tags used on hub notes."
+
+  defp tool_description("skill_path_nutrition"),
+    do:
+      "Read youth-safe nutrition tips and today's check for an activity slug (futbol, fitness, satranc, …). No calories or diet language."
+
+  defp tool_description("skill_path_nutrition_check"),
+    do: "Toggle one daily nutrition check item for an activity catalog."
+
+  defp tool_description("skill_path_nutrition_note"),
+    do: "Save today's activity nutrition check as a short tagged note."
 
   defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
 end

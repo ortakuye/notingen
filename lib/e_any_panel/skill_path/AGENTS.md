@@ -16,9 +16,14 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Guests never gain admin through this module
 - Actions stay note-simple: one-line log, photo/video attach, tap a saved move note
 - Football demo art is self-hosted under `priv/static/images/gelisim/futbol/` (unit covers + move diagrams). YouTube thumbs may load remotely and fall back to the local move cover
+- Nutrition is activity-agnostic: catalogs keyed by `activity_slug` (`futbol`, `fitness`, `satranc`, later sports). Futbol is the first built-in pack
+- Daily checks persist in `skill_path_nutrition_checks` (`activity_slug` + `checks` map) and may write a short tagged note
+- Advice stays youth-safe: real food, water, sleep, growth. No calorie, diet, supplement, or body-judgment language
+- Agents read the same snapshot through MCP `skill_path_nutrition*`, REST `/api/skill_path/nutrition?activity=`, and `cli/notingen nutrition --activity`
 
 ## Work Guidance
 - Add a new discipline by implementing `SkillPath.Pack` and registering it in `SkillPath.Packs`
+- Add nutrition for a sport by implementing `Nutrition.Catalog` and registering it in `Nutrition.Catalogs`
 - Do not hardcode football axes in core logic
 - Keep HomeLive chrome unchanged while the module is off
 

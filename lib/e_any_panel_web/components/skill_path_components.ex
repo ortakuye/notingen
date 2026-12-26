@@ -8,7 +8,8 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   def hud(assigns) do
     pack = assigns.card[:pack]
     football? = is_nil(pack) or pack.id == "football"
-    assigns = assign(assigns, :football?, football?)
+    nutrition? = pack && EAnyPanel.SkillPath.nutrition_available?(pack.id)
+    assigns = assign(assigns, football?: football?, nutrition?: nutrition?)
 
     ~H"""
     <div id="skill-hud" class="skill-hud">
@@ -24,6 +25,14 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         <span class="skill-hud-k">Seviye</span>
         <strong>{@card.level}</strong>
       </div>
+      <.link
+        :if={@nutrition?}
+        id="skill-open-nutrition"
+        navigate={~p"/admin/notingen/gelisim/beslenme"}
+        class="skill-hud-chip"
+      >
+        Beslenme
+      </.link>
       <.link
         :if={@football?}
         id="skill-idol-badge"
@@ -529,6 +538,94 @@ defmodule EAnyPanelWeb.SkillPathComponents do
       <p :if={@done? or @message} id="weak-foot-copy" class="today-hero-tip">
         {@message || "Kaldığın yerden devam!"}
       </p>
+    </div>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+
+  def nutrition_home(assigns) do
+    ~H"""
+    <section id="nutrition-home" class="nutrition-card">
+      <div class="nutrition-home-head">
+        <div>
+          <p class="skill-path-kicker">Beslenme</p>
+          <p id="nutrition-home-progress" class="today-hero-tip">{@snapshot.today.message}</p>
+        </div>
+        <.link
+          id="nutrition-open"
+          navigate={~p"/admin/notingen/gelisim/beslenme"}
+          class="btn min-h-11"
+        >
+          Tavsiyeler
+        </.link>
+      </div>
+      <.nutrition_checks snapshot={@snapshot} />
+    </section>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+  attr :note_nonce, :integer, default: 0
+
+  def nutrition_panel(assigns) do
+    ~H"""
+    <div id="nutrition-panel" class="grid gap-3">
+      <p id="nutrition-activity" class="skill-path-kicker">{@snapshot.label} · Beslenme</p>
+      <article id="nutrition-idol-tip" class="nutrition-card">
+        <p class="skill-path-kicker">{@snapshot.idol_tip.title}</p>
+        <p id="nutrition-idol-tip-body" class="today-hero-tip">{@snapshot.idol_tip.body}</p>
+      </article>
+
+      <article
+        :for={cat <- @snapshot.categories}
+        id={"nutrition-cat-#{cat.id}"}
+        class="nutrition-card"
+      >
+        <p class="skill-path-kicker">{cat.when}</p>
+        <h2 class="today-hero-title">{cat.title}</h2>
+        <p class="today-hero-tip">{cat.tip}</p>
+      </article>
+
+      <section id="nutrition-daily" class="nutrition-card">
+        <p class="skill-path-kicker">Bugünün kontrolü</p>
+        <h2 class="today-hero-title">3 küçük adım</h2>
+        <p id="nutrition-progress" class="today-hero-tip">{@snapshot.today.message}</p>
+        <.nutrition_checks snapshot={@snapshot} />
+        <form id="nutrition-note-form" phx-submit="nutrition_note" class="today-hero-form">
+          <input
+            id={"nutrition-note-#{@note_nonce}"}
+            type="text"
+            name="note"
+            class="skill-quick-input"
+            placeholder="1 satır beslenme notu (isteğe bağlı)"
+            autocomplete="off"
+          />
+          <button id="nutrition-note-save" type="submit" class="btn btn-primary min-h-11">
+            #{@snapshot.label} notuna yaz
+          </button>
+        </form>
+      </section>
+    </div>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+
+  def nutrition_checks(assigns) do
+    ~H"""
+    <div id="nutrition-checks" class="nutrition-checks">
+      <button
+        :for={item <- @snapshot.daily_items}
+        type="button"
+        id={"nutrition-check-#{item.id}"}
+        phx-click="nutrition_toggle"
+        phx-value-id={item.id}
+        class={["nutrition-check-btn", item.done? && "is-done"]}
+      >
+        <span class="nutrition-check-mark">{if(item.done?, do: "✓", else: "○")}</span>
+        <span>{item.label}</span>
+      </button>
     </div>
     """
   end
