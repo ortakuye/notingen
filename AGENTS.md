@@ -403,5 +403,7 @@ Root owns Phoenix app wiring, shared `config/`, `assets/`, `priv/repo` migration
 | `lib/e_any_panel/skill_path/AGENTS.md` | Optional Gelişim Yolu pack engine (Futbol first) |
 | `priv/test_wizards/AGENTS.md` | Deneme sihirbazı manifests |
 | `sites/notingen-com/AGENTS.md` | Public site and Phoenix proxy routes |
+| `cli/AGENTS.md` | Portable Python `notingen` CLI |
+| `skills/AGENTS.md` | Agent Skill (`SKILL.md`) for bots |
 
 Parent retains hub/cards/providers/accounts/prices/social/matchmaking/memory/audit until they grow their own AGENTS.md.

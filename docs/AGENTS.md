@@ -25,6 +25,7 @@ Durable product/architecture contracts for humans and agents (not diary).
 - `ERP_INTEGRATIONS.md` · `SAP_INTEGRATION.md` · `LRP_INTEGRATION.md` (prep only; no live ERP)
 - `adr/` — 004 markdown, 005 calendar, 006 SSOT/AI, 007 Elixir+Rust shells
 - `CLI.md` — Rust `notingen` terminal client
+- `bots-mcp-cli.md` — bots use MCP, CLI, REST, Skill
 - `DOMAINLER.md` — domain as a note variant, vault link, public checks, import
 - `NODEINGEN_CAPABILITIES.md` — opt-in modules, guest signatures, ERP webhook, hash anchors, Gelişim Yolu
 - `SKILL_PATH.md` — pack engine, Futbol MVP, note-simple UX

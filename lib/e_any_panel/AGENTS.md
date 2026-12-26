@@ -33,3 +33,4 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `skill_path/` — optional pack-driven Gelişim Yolu; Football first; default off
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
 - Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields
+- Hub notes for bots: `Cards.list/2`, `Cards.hashtags/1`, `Cards.create/3` extracts `#hashtag` into tags. MCP `hub_note_*`. REST `/api/hub/notes`. Guide copy: `AgentGuide`

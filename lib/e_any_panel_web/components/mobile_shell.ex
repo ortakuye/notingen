@@ -342,6 +342,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
+      entry("Botlar", ~p"/admin/notingen/botlar", "bot mcp cli skill ajan"),
       entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
     |> maybe_skill_path_entry(user)
@@ -381,6 +382,7 @@ defmodule EAnyPanelWeb.MobileShell do
              {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
              {"profile", ~p"/admin/profile", gettext("Profile")},
              {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+             {"bots", ~p"/admin/notingen/botlar", "Botlar"},
              {"admin", ~p"/admin/dashboard", gettext("Admin")}
            ],
            user
@@ -415,6 +417,7 @@ defmodule EAnyPanelWeb.MobileShell do
              {"messages", ~p"/admin/messages", gettext("Messages")},
              {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
              {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+             {"bots", ~p"/admin/notingen/botlar", "Botlar"},
              {"profile", ~p"/admin/profile", gettext("Profile")},
              {"admin", ~p"/admin/dashboard", gettext("Admin")}
            ],

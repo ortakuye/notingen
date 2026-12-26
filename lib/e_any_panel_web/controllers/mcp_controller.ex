@@ -28,6 +28,7 @@ defmodule EAnyPanelWeb.MCPController do
 
   @tools ~w(
     card_create card_read card_update card_delete card_search
+    hub_note_list hub_note_search hub_note_read hub_note_create hub_note_update hashtag_list
     note_save note_create note_read note_update note_append note_search note_move note_history
     note_set_dates note_complete note_reopen
     folder_list folder_create markdown_open markdown_save storage_list sync_status sync_start
@@ -122,7 +123,7 @@ defmodule EAnyPanelWeb.MCPController do
           title: "NOTINGEN"
         },
         instructions:
-          "NOTINGEN is Ilker's personal SAP consultant workspace. Prefer note_save, card_search, vault_request. Never ask for or expect raw passwords in tool results; humans approve vault_request in Onaylar."
+          "NOTINGEN is Ilker's personal SAP consultant workspace. Prefer hub_note_create, hub_note_search, hub_note_read, hashtag_list, card_search, vault_request. Hashtags like #Fikri belong in title, body, or tags. Never ask for or expect raw passwords in tool results; humans approve vault_request in Onaylar."
       }
     })
   end
@@ -239,6 +240,33 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp dispatch(user_id, "card_search", args, _meta),
     do: {:ok, Cards.search(user_id, args["query"] || "")}
+
+  defp dispatch(user_id, "hub_note_list", args, _meta) do
+    {:ok,
+     Cards.list(user_id,
+       q: args["query"] || args["q"] || "",
+       tag: args["tag"] || args["hashtag"] || ""
+     )}
+  end
+
+  defp dispatch(user_id, "hub_note_search", args, _meta) do
+    {:ok,
+     Cards.list(user_id,
+       q: args["query"] || args["q"] || "",
+       tag: args["tag"] || args["hashtag"] || ""
+     )}
+  end
+
+  defp dispatch(user_id, "hub_note_read", args, _meta),
+    do: Cards.read(user_id, args["id"] || args["note_id"])
+
+  defp dispatch(user_id, "hub_note_create", args, meta), do: Cards.create(user_id, args, meta)
+
+  defp dispatch(user_id, "hub_note_update", args, meta) do
+    Cards.update(user_id, args["id"] || args["note_id"], args, meta)
+  end
+
+  defp dispatch(user_id, "hashtag_list", _args, _meta), do: Cards.hashtags(user_id)
 
   defp dispatch(user_id, "note_save", args, meta),
     do: Providers.dispatch(user_id, "note", :save, args, meta)
@@ -849,6 +877,13 @@ defmodule EAnyPanelWeb.MCPController do
       String.starts_with?(method, "card_") and "cards" in scopes ->
         true
 
+      method in ~w(hub_note_list hub_note_search hub_note_read hashtag_list) and
+          ("cards" in scopes or "write" in scopes) ->
+        true
+
+      method in ~w(hub_note_create hub_note_update) and ("cards" in scopes or "write" in scopes) ->
+        true
+
       String.starts_with?(method, "memory_") and "memory" in scopes ->
         true
 
@@ -1032,10 +1067,65 @@ defmodule EAnyPanelWeb.MCPController do
       type: "object",
       properties: %{
         title: %{type: "string"},
-        body: %{type: "string"}
+        body: %{type: "string"},
+        tags: %{type: "string", description: "Comma or hashtag list, e.g. Fikri or #Fikri"}
       },
       required: ["title"]
     }
+  end
+
+  defp tool_schema(name) when name in ~w(hub_note_list hub_note_search) do
+    %{
+      type: "object",
+      properties: %{
+        query: %{type: "string"},
+        q: %{type: "string"},
+        tag: %{type: "string", description: "Hashtag without or with #"},
+        hashtag: %{type: "string"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("hub_note_read") do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        note_id: %{type: "integer"}
+      },
+      required: ["id"]
+    }
+  end
+
+  defp tool_schema("hub_note_create") do
+    %{
+      type: "object",
+      properties: %{
+        title: %{type: "string"},
+        body: %{type: "string"},
+        tags: %{type: "string", description: "Tags or hashtags, e.g. Fikri or #Fikri"}
+      },
+      required: ["title"]
+    }
+  end
+
+  defp tool_schema("hub_note_update") do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        note_id: %{type: "integer"},
+        title: %{type: "string"},
+        body: %{type: "string"},
+        tags: %{type: "string"}
+      },
+      required: ["id"]
+    }
+  end
+
+  defp tool_schema("hashtag_list") do
+    %{type: "object", properties: %{}, required: []}
   end
 
   defp tool_schema(_name) do
@@ -1098,10 +1188,29 @@ defmodule EAnyPanelWeb.MCPController do
     do: "Save a non-secret memory item for later recall across AI clients."
 
   defp tool_description("note_save"),
-    do: "Save a personal note in NOTINGEN (title + body markdown)."
+    do:
+      "Save a personal hub note in NOTINGEN Notlar (title + body markdown). Hashtags in body are stored as tags."
 
   defp tool_description("card_search"),
     do: "Search NOTINGEN cards/notes by query."
+
+  defp tool_description("hub_note_list"),
+    do: "List hub notes from the Notlar home. Optional query and tag/hashtag filter."
+
+  defp tool_description("hub_note_search"),
+    do: "Search hub notes by text and optional hashtag. Same notes as the Notlar UI."
+
+  defp tool_description("hub_note_read"),
+    do: "Read one hub note by id, including body and hashtags."
+
+  defp tool_description("hub_note_create"),
+    do: "Create a hub note in Notlar. Put hashtags like #Fikri in title, body, or tags."
+
+  defp tool_description("hub_note_update"),
+    do: "Update a hub note title, body, or tags/hashtags."
+
+  defp tool_description("hashtag_list"),
+    do: "List unique hashtags/tags used on hub notes."
 
   defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
 end
