@@ -12,7 +12,9 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
 - Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler / Domainler = Notlar içi filtre veya Ben
 - **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
-- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`. **Gelişim** appears in Diğer / desktop Me only after `skill_path` is on. Futbol path uses local unit covers, move diagrams, and a YouTube preview card; Notes home stays uncluttered
+- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Botlar, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`. **Gelişim** appears in Diğer / desktop Me only after `skill_path` is on. Futbol path uses local unit covers, move diagrams, and a YouTube preview card; Notes home stays uncluttered. **Akış** appears the same way after `akis` is on (`/admin/notingen/akis`)
+- **Botlar** (`/admin/notingen/botlar`): MCP JSON, CLI, REST, SKILL.md copy/download. Home stays notes-only. Raw skill: `/skills/notingen/SKILL.md`
+- **Sunucu ve modül ayrımı** (`/admin/notingen/sunucu-ayrimi`): linked from Modules, never from Notes home. Shows node mode, maps a module to local or a remote self-host URL, probes `/api/node/info`, copies compose snippets
 - Guest approval (opt-in): public `/g/:token` shows only allowed blocks; password/vault never. Empty signer name falls back to a friendly guest name; the guest may type their own
 - Guest session: personal `/admin/notingen` stays open; `/admin/dashboard` and Admin nav require a registered (non-guest) member. Profile `#profile-display-name` shows the friendly guest name
 - **Şifreler** (`/admin/passwords`): saved list first; add form behind `#new-password-btn` / `#password-add-sheet`. Device vault, Vaultwarden, and panel secrets are collapsible. List HTML never includes raw secret values; reveal/copy fetch on demand
@@ -20,10 +22,10 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - **Sunucular** (`/admin/notingen/sunucular`): pick host → resources (Netdata/Status/Portainer/Logs) → services by group → Aç/bağlan + SSH copy. Secrets stay in Şifreler/Vaultwarden. Linked domains open as notes
 - **Domainler**: note variant. Chip `?view=domains` on `/admin/notingen`. Each domain is a `hub_entries` note (`infra_domains.note_id`) with a `domain` block. Vault link only. Public DNS/SSL/RDAP checks do not overwrite manual expiry. Import: `?view=domains&ice=1`. Legacy `/admin/notingen/domainler` redirects here
 - Note send sheet (`#share-sheet`): Mesaja gönder (peer + `hub_entry` card), Şifre gönder (`VaultRequests.create`), Yayınla + Onayla. Password blocks never publish / never go in message body
-- Capture: FAB new note; `#quick-capture` / `#quick-note-input` for 1-tap save; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`
+- Capture: FAB new note; `#quick-capture` / `#quick-note-input` for 1-tap save; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`. When `akis` is on, the same shared URL is also pinned. Dedicated handler: `/admin/notingen/akis/paylas`
 - Note editor: TipTap host and `#note-meta-form-*` stay client-owned (`phx-update="ignore"` + `NoteEditor` / `NoteMeta` hooks) so typing never loses caret. Autosave is debounced on the client. Checklist toggle and pin update local assigns first
 - In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler · Domainler + Takvim link. Labels follow Gettext. Template chips (`#notes-templates`) only on `view=all`. Legacy `?view=todos|due` → reminders; `?view=domainler` → domains
-- Desktop sidebar: Notlar + Gelen, then Ben group
+- Desktop sidebar: Notlar + Gelen, then Ben group (includes Botlar)
 - Header search (`#header-search`) opens the quick switcher. Mobile header has labeled `#header-logout`; Ben sheet and desktop sidebar also expose logout
 - Message thread renders interactive `vault_request` cards (`#msg-approval-card-*`) with quorum `n / N`, PIN, approve/reject. `/admin/approvals` remains backup
 - Unread message count on Ben; inbox badge (messages + approvals) on Gelen
@@ -36,8 +38,9 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Every user-visible change: wizard step in `priv/test_wizards/` when applicable
 
 ## Verification
-- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/skill_path_live_test.exs`
-- Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`
+- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/akis_live_test.exs`
+- Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`, `/admin/notingen/botlar`
+- Botlar: `mix test test/e_any_panel_web/bots_live_test.exs test/e_any_panel_web/hub_notes_api_test.exs test/e_any_panel_web/mcp_controller_test.exs`
 
 ## Child DOX Index
 - (none — LiveViews share this contract)

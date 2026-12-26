@@ -339,12 +339,15 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
       entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
       entry("Modules", ~p"/admin/notingen/moduller", "modul capability nodeingen"),
+      entry("Sunucu ayrımı", ~p"/admin/notingen/sunucu-ayrimi", "self host node izolasyon onay"),
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
+      entry("Botlar", ~p"/admin/notingen/botlar", "bot mcp cli skill ajan"),
       entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
     |> maybe_skill_path_entry(user)
+    |> maybe_akis_entry(user)
     |> reject_admin_unless_allowed(user)
   end
 
@@ -372,17 +375,22 @@ defmodule EAnyPanelWeb.MobileShell do
        ]},
       {"diger", gettext("More"),
        reject_admin_nav(
-         maybe_skill_path_nav(
-           [
-             {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-             {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
-             {"modules", ~p"/admin/notingen/moduller", "Modules"},
-             {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
-             {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
-             {"profile", ~p"/admin/profile", gettext("Profile")},
-             {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
-             {"admin", ~p"/admin/dashboard", gettext("Admin")}
-           ],
+         maybe_akis_nav(
+           maybe_skill_path_nav(
+             [
+               {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+               {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+               {"modules", ~p"/admin/notingen/moduller", "Modules"},
+               {"akis", ~p"/admin/notingen/akis", "Akış"},
+               {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+               {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
+               {"profile", ~p"/admin/profile", gettext("Profile")},
+               {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+               {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+               {"admin", ~p"/admin/dashboard", gettext("Admin")}
+             ],
+             user
+           ),
            user
          ),
          user
@@ -393,7 +401,7 @@ defmodule EAnyPanelWeb.MobileShell do
   defp more_ids do
     more_sections(nil)
     |> Enum.flat_map(fn {_sid, _group, items} -> Enum.map(items, &elem(&1, 0)) end)
-    |> Kernel.++(["gelisim"])
+    |> Kernel.++(["gelisim", "akis"])
     |> Enum.uniq()
   end
 
@@ -406,18 +414,23 @@ defmodule EAnyPanelWeb.MobileShell do
        ]},
       {gettext("Me"),
        reject_admin_nav(
-         maybe_skill_path_nav(
-           [
-             {"passwords", ~p"/admin/passwords", gettext("Passwords")},
-             {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
-             {"approvals", ~p"/admin/approvals", gettext("Approvals")},
-             {"work", ~p"/admin/notingen/isler", gettext("Today")},
-             {"messages", ~p"/admin/messages", gettext("Messages")},
-             {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-             {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
-             {"profile", ~p"/admin/profile", gettext("Profile")},
-             {"admin", ~p"/admin/dashboard", gettext("Admin")}
-           ],
+         maybe_akis_nav(
+           maybe_skill_path_nav(
+             [
+               {"passwords", ~p"/admin/passwords", gettext("Passwords")},
+               {"servers", ~p"/admin/notingen/sunucular", gettext("Servers")},
+               {"approvals", ~p"/admin/approvals", gettext("Approvals")},
+               {"work", ~p"/admin/notingen/isler", gettext("Today")},
+               {"messages", ~p"/admin/messages", gettext("Messages")},
+               {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+               {"akis", ~p"/admin/notingen/akis", "Akış"},
+               {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+               {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+               {"profile", ~p"/admin/profile", gettext("Profile")},
+               {"admin", ~p"/admin/dashboard", gettext("Admin")}
+             ],
+             user
+           ),
            user
          ),
          user
@@ -443,6 +456,25 @@ defmodule EAnyPanelWeb.MobileShell do
 
   defp skill_path_on?(%{id: id}) when is_integer(id), do: EAnyPanel.SkillPath.enabled?(id)
   defp skill_path_on?(_), do: false
+
+  defp maybe_akis_nav(items, user) do
+    if akis_on?(user) do
+      items
+    else
+      Enum.reject(items, fn {id, _href, _label} -> id == "akis" end)
+    end
+  end
+
+  defp maybe_akis_entry(entries, user) do
+    if akis_on?(user) do
+      entries ++ [entry("Akış", ~p"/admin/notingen/akis", "akis feed rss pin")]
+    else
+      entries
+    end
+  end
+
+  defp akis_on?(%{id: id}) when is_integer(id), do: EAnyPanel.Akis.enabled?(id)
+  defp akis_on?(_), do: false
 
   defp reject_admin_nav(items, user) do
     if show_admin_nav?(user) do

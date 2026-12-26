@@ -10,7 +10,7 @@ defmodule EAnyPanelWeb.LegacyRedirectController do
     user = conn.assigns.current_user
 
     if EAnyPanel.Accounts.personal_workspace?(user) do
-      redirect(conn, to: ~p"/admin/notingen")
+      redirect(conn, to: EAnyPanel.Node.home_path())
     else
       redirect(conn, to: ~p"/admin/dashboard")
     end

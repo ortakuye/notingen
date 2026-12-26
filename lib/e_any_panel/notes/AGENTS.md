@@ -17,7 +17,7 @@
 ## Work Guidance
 - Depolama: `Notes.Storage` adapter
 - Tarih: `Notes.Dates`; takvim occurrence aynı `note_uid`
-- MCP: note_* / calendar_* / today_summary
+- MCP: note_* / calendar_* / today_summary (file notes). Hub Notlar notes: `hub_note_*` + `hashtag_list`
 
 ## Verification
 - `mix test test/e_any_panel/notes_storage_test.exs test/e_any_panel_web/notes_files_live_test.exs`

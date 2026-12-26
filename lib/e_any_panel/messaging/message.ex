@@ -59,7 +59,7 @@ defmodule EAnyPanel.Messaging.Message do
     attachment = get_field(changeset, :attachment_type)
     deleted? = not is_nil(get_field(changeset, :deleted_at))
 
-    if (deleted? or String.trim(body) != "" or media) || attachment do
+    if deleted? or String.trim(body) != "" or media || attachment do
       changeset
     else
       add_error(changeset, :body, "boş olamaz")

@@ -19,7 +19,7 @@ defmodule EAnyPanel.SkillPath.Daily do
     default = Packs.default_path_id(pack)
     id = profile.active_idol_path
 
-    if (is_binary(id) and id != "" and pack) && Packs.idol_path(pack, id) do
+    if is_binary(id) and id != "" and pack && Packs.idol_path(pack, id) do
       id
     else
       default

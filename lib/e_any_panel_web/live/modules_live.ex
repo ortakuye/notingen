@@ -133,6 +133,13 @@ defmodule EAnyPanelWeb.ModulesLive do
           <p class="mt-1 text-sm opacity-70">
             Temel not uygulaması aynı kalır. Gelişmiş özellikler isteğe bağlıdır.
           </p>
+          <.link
+            navigate={~p"/admin/notingen/sunucu-ayrimi"}
+            id="modules-node-isolation-link"
+            class="mt-3 inline-flex min-h-11 items-center text-sm link"
+          >
+            Sunucu ve modül ayrımı
+          </.link>
         </div>
 
         <div id="modules-list" class="grid gap-3">
@@ -161,6 +168,24 @@ defmodule EAnyPanelWeb.ModulesLive do
             </div>
           </article>
         </div>
+
+        <section
+          :if={enabled?(@items, "akis")}
+          id="akis-module-panel"
+          class="rounded-2xl border border-base-300 p-4"
+        >
+          <h2 class="font-semibold">Akış</h2>
+          <p class="mt-1 text-sm opacity-70">
+            Kişisel RSS ve link pinleri. Ortak Akış yalnızca sizin yayınladığınız not kartlarını gösterir.
+          </p>
+          <.link
+            id="akis-module-open"
+            navigate={~p"/admin/notingen/akis"}
+            class="btn btn-primary btn-sm mt-3 min-h-11"
+          >
+            Akış'ı aç
+          </.link>
+        </section>
 
         <section
           :if={enabled?(@items, "skill_path")}

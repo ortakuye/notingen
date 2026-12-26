@@ -12,6 +12,7 @@ defmodule EAnyPanelWeb.Router do
     plug :put_secure_browser_headers
     plug EAnyPanelWeb.Plugs.HostTenant
     plug EAnyPanelWeb.Plugs.Locale
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   # OAuth callbacks (esp. Azure form_post) cannot carry Phoenix CSRF tokens.
@@ -33,6 +34,7 @@ defmodule EAnyPanelWeb.Router do
   pipeline :api_authenticated do
     plug :accepts, ["json"]
     plug EAnyPanelWeb.ApiTokenAuth
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
@@ -44,6 +46,7 @@ defmodule EAnyPanelWeb.Router do
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   pipeline :auth_redirect do
@@ -55,6 +58,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/skills/notingen/SKILL.md", SkillController, :show
     get "/p/:slug", PublicNoteController, :show
     get "/locale/:locale", LocaleController, :update
 
@@ -104,7 +108,9 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/akis/paylas", AkisShareController, :create
     get "/admin/notingen/windows", DesktopController, :download_windows
+    get "/admin/notingen/botlar/skill.md", SkillController, :download
     get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
@@ -137,7 +143,10 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
+      live "/admin/notingen/botlar", BotsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/sunucu-ayrimi", NodeIsolationLive, :index
+      live "/admin/notingen/akis", AkisLive, :index
       live "/admin/notingen/gelisim", SkillPathLive, :index
       live "/admin/notingen/gelisim/profil", SkillPathLive, :profile
       live "/admin/notingen/gelisim/idoller", SkillPathLive, :idols
@@ -173,12 +182,25 @@ defmodule EAnyPanelWeb.Router do
     end
   end
 
+  scope "/", EAnyPanelWeb do
+    pipe_through :api
+
+    get "/healthz", NodeInfoController, :health
+    get "/api/node/info", NodeInfoController, :info
+  end
+
   scope "/api", EAnyPanelWeb do
     pipe_through :api_authenticated
 
     get "/notes", ApiController, :index_notes
     post "/notes", ApiController, :create_note
     get "/notes/:id", ApiController, :show_note
+
+    get "/hub/notes", HubNotesApiController, :index
+    post "/hub/notes", HubNotesApiController, :create
+    get "/hub/notes/:id", HubNotesApiController, :show
+    patch "/hub/notes/:id", HubNotesApiController, :update
+    get "/hub/hashtags", HubNotesApiController, :hashtags
 
     get "/links", ApiController, :index_links
     post "/links", ApiController, :create_link

@@ -12,6 +12,7 @@ Design law: everything with the simplicity of a note. Basic users see the same c
 | `emergency_vault` | N-of-M trustees + optional inactivity |
 | `nodeingen_proofs` | Local Ed25519 DID, proof verify, async hash anchors |
 | `skill_path` | Gelişim Yolu. First pack Futbol. Duolingo-like units. Default off |
+| `akis` | Note-themed Akış, RSS, universal pin. Default off |
 
 ## Signatures
 

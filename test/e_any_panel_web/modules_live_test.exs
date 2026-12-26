@@ -24,7 +24,9 @@ defmodule EAnyPanelWeb.ModulesLiveTest do
     {:ok, view, _} = live(conn, ~p"/admin/notingen/moduller")
     assert has_element?(view, "#modules-home")
     assert has_element?(view, "#module-live_triggers")
+    assert has_element?(view, "#module-akis")
     assert has_element?(view, "#module-toggle-guest_approvals", "Kapalı")
+    refute has_element?(view, "#akis-module-panel")
 
     view |> element("#module-toggle-guest_approvals") |> render_click()
     assert has_element?(view, "#module-toggle-guest_approvals", "Açık")

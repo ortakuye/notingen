@@ -1,0 +1,89 @@
+{
+  "version": "2026.12.25-akis-pin",
+  "title": "Akış ve evrensel pin",
+  "released_at": "2026-12-25T20:00:00Z",
+  "summary": "Akış varsayılan kapalıdır. RSS, link pin, Ortak Akış, oy, üstüne not, kendine pin ve arkadaşa gönder. Gerçek şifre veya müşteri notu kullanmayın.",
+  "steps": [
+    {
+      "id": "notlar-sade",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Akış kapalıyken RSS formu veya pin kartları görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #akis-home yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "modul-ac",
+      "title": "2 · Akış modülünü aç",
+      "what": "Ben → Modüller. Akış Kapalıdır. Açık yapın. Akış'ı aç bağlantısı çıksın.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#module-akis",
+      "expect": "#module-toggle-akis Açık olur; #akis-module-open görünür",
+      "safe_note": "Modül açmak özel notları herkese açmaz."
+    },
+    {
+      "id": "rss-ekle",
+      "title": "3 · RSS kaynağı ekle",
+      "what": "Akış → Benim Akışım. Bir RSS/Atom adresi ekleyin. Listeye düşsün. Gerekirse Yenile.",
+      "path": "/admin/notingen/akis",
+      "anchor": "#akis-rss-form",
+      "expect": "#akis-rss-url ve #akis-feed-list görünür",
+      "safe_note": "Özel veya iç ağ adresi kullanmayın. Genel bir RSS yeter."
+    },
+    {
+      "id": "link-pinle",
+      "title": "4 · YouTube veya web linki pinle",
+      "what": "Link Pinle kutusuna bir YouTube veya haber adresi yapıştırıp Pinle'ye basın. Not kartı çıksın. Site kapalıysa başlık alan adından gelsin.",
+      "path": "/admin/notingen/akis",
+      "anchor": "#akis-pin-form",
+      "expect": "#akis-pin-url ve #akis-pin-submit görünür; kartta dört eylem vardır",
+      "safe_note": "Giriş gerektiren veya gizli video kullanmayın."
+    },
+    {
+      "id": "fikir-yayinla",
+      "title": "5 · Fikir notunu Ortak Akış'ta yayınla",
+      "what": "Ortak Akış sekmesine geçin. Kısa bir fikir yazıp Ortak Akışta Yayınla'ya basın. Kategori Fikir seçilebilir.",
+      "path": "/admin/notingen/akis?tab=ortak",
+      "anchor": "#akis-idea-form",
+      "expect": "#akis-idea-submit görünür; yayınlanan kart Ortak Akış'ta listelenir",
+      "safe_note": "Şifre veya müşteri verisi yazmayın. Yayın açık eylemdir."
+    },
+    {
+      "id": "oyla",
+      "title": "6 · Kartı oyla",
+      "what": "Bir kartta Oyla'ya bir kez basın. Sayı artsın. Tekrar basınca oyunuz geri alınsın.",
+      "path": "/admin/notingen/akis?tab=ortak",
+      "anchor": "#akis-cards",
+      "expect": "Kartta Oyla düğmesi ve oy sayısı görünür",
+      "safe_note": "Oy kişiseldir; başkasının adına oy yok."
+    },
+    {
+      "id": "uzerine-not",
+      "title": "7 · Üzerine not al",
+      "what": "Üzerine not al'a basın. Kısa bir satır yazıp kaydedin. Not kartın altında görünsün.",
+      "path": "/admin/notingen/akis",
+      "anchor": "#akis-cards",
+      "expect": "Üzerine not al formu açılır ve kayıt kartta durur",
+      "safe_note": "Kısa test notu kullanın."
+    },
+    {
+      "id": "kendime-pinle",
+      "title": "8 · Kendime pinle",
+      "what": "Kendime pinle'ye basın. Kart kendi Notlar listenize kopyalansın. Kaynak adres korunsun.",
+      "path": "/admin/notingen/akis",
+      "anchor": "#akis-cards",
+      "expect": "Kendime pinle sonrası not editörü veya Notlar listesi açılır",
+      "safe_note": "Kopya sizin özel notunuzdur."
+    },
+    {
+      "id": "arkadasa-gonder",
+      "title": "9 · Arkadaşıma gönder",
+      "what": "Arkadaşıma gönder'e basın. Varsa bir kişi seçip kısa notla gönderin. Yoksa Bağlantıyı göster ile adresi görün.",
+      "path": "/admin/notingen/akis",
+      "anchor": "#akis-cards",
+      "expect": "Gönder formu veya #akis-share-url görünür",
+      "safe_note": "Gerçek kişiye deneme mesajı atmayın; test hesabı kullanın."
+    }
+  ]
+}

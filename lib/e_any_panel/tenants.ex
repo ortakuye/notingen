@@ -25,7 +25,11 @@ defmodule EAnyPanel.Tenants do
                   ])
 
   def platform_host?(host) when is_binary(host) do
-    MapSet.member?(@platform_hosts, String.downcase(host))
+    host = String.downcase(host)
+
+    MapSet.member?(@platform_hosts, host) or
+      host == configured_endpoint_host() or
+      host in self_host_hosts()
   end
 
   def platform_host?(_), do: false
@@ -246,6 +250,24 @@ defmodule EAnyPanel.Tenants do
       _ ->
         nil
     end
+  end
+
+  defp configured_endpoint_host do
+    :e_any_panel
+    |> Application.get_env(EAnyPanelWeb.Endpoint, [])
+    |> Keyword.get(:url, [])
+    |> Keyword.get(:host)
+    |> case do
+      host when is_binary(host) and host != "" -> String.downcase(host)
+      _ -> nil
+    end
+  end
+
+  defp self_host_hosts do
+    :e_any_panel
+    |> Application.get_env(:self_host_hosts, [])
+    |> List.wrap()
+    |> Enum.map(&String.downcase(to_string(&1)))
   end
 
   defp default_name(%User{} = user) do
