@@ -80,6 +80,16 @@ Core tools:
 | `skill_path_nutrition` | Read youth-safe nutrition tips and today's check. Optional `activity` slug |
 | `skill_path_nutrition_check` | Toggle a catalog daily item. Optional `activity` |
 | `skill_path_nutrition_note` | Save today's check as a short tagged note |
+| `coach_roster_get` | Get the group notebook. Default `activity_slug` `futbol` |
+| `coach_member_list` | List members and homework counts |
+| `coach_member_add` | Add one name, or `paste` one name per line. Optional `role` |
+| `coach_assignment_give` | Give homework to all or selected members |
+| `coach_assignment_status` | Set `pending`, `done`, or `struggled` |
+| `coach_progress` | Read group progress |
+| `coach_invite_join` | Join with invite `code`, `name`, and `role` |
+
+Roles: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.  
+Other activities use the same tools with `activity_slug` such as `fitness`, `yoga`, or `satranc`.
 
 Example create:
 
@@ -117,6 +127,10 @@ python3 cli/notingen hashtags
 python3 cli/notingen nutrition --activity futbol
 python3 cli/notingen nutrition check water --activity futbol
 python3 cli/notingen nutrition note --note "Suyumu ictim" --activity futbol
+python3 cli/notingen coach roster
+python3 cli/notingen coach add --name "Ali" --jersey 10 --role oyuncu
+python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
+python3 cli/notingen coach progress
 ```
 
 Rust client (ADR 007), after `cd native && cargo build -p notingen --release`:
@@ -146,6 +160,14 @@ curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
 
 curl -sS "$NOTINGEN_URL/api/skill_path/nutrition?activity=futbol" \
   -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/members?activity_slug=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/assignments" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Gunde 5 dk sol ayak duvar pasi","all":true}'
 ```
 
 ## Workflows

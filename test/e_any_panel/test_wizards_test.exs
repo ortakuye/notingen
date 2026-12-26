@@ -23,6 +23,10 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(previous_deploy.steps, &(&1.id == "kuru-istek"))
     assert Enum.any?(previous_deploy.steps, &(&1.id == "telefonda-onayla"))
     assert Enum.any?(previous_deploy.steps, &(&1.id == "notlar-sade-deploy"))
+    previous_coach = TestWizards.get_wizard("2026.12.26-futbol-antrenor-odev")
+    assert Enum.any?(previous_coach.steps, &(&1.id == "antrenor-ac"))
+    assert Enum.any?(previous_coach.steps, &(&1.id == "toplu-odev"))
+    assert Enum.any?(previous_coach.steps, &(&1.id == "durum-isaretle"))
     previous_fitness = TestWizards.get_wizard("2026.12.26-fitness-1-tekrar")
     assert Enum.any?(previous_fitness.steps, &(&1.id == "fitness-sec"))
     assert Enum.any?(previous_fitness.steps, &(&1.id == "evde-1-tekrar"))
@@ -125,6 +129,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.26-futbol-beslenme")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-futbol-antrenor-odev")
            )
   end
 

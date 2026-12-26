@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.26-futbol-antrenor-odev",
+  "title": "Futbol antrenör: oyuncu, ödev, gelişim",
+  "released_at": "2026-12-26T21:00:00Z",
+  "summary": "Gelişim Yolu açıkken Antrenör ekranında tek satır oyuncu eklenir, liste yapıştırılır, tüm takıma ödev verilir ve Tamamladı / Bekliyor / Zorlandı tek dokunuşla işaretlenir. Rol etiketi ve davet kodu sade durur. Notlar ana sayfası sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-antrenor",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Antrenör paneli burada durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #coach-home yok",
+      "safe_note": "Gerçek oyuncu adı veya müşteri notu kullanmayın."
+    },
+    {
+      "id": "antrenor-ac",
+      "title": "2 · Antrenör tek dokunuş",
+      "what": "Gelişim Yolu'nu açın. Antrenör düğmesine dokunun. Takımım adı, rol etiketleri ve davet kodu görünsün.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#coach-open",
+      "expect": "#coach-open görünür; Antrenör ekranında #coach-home, #coach-role-picker ve #coach-invite-link durur",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "oyuncu-ekle",
+      "title": "3 · Tek satır oyuncu",
+      "what": "Ad alanına Ali yazın, No 10 olsun, Ekle'ye dokunun. Kartta Ali #10 görünsün.",
+      "path": "/admin/notingen/gelisim/antrenor",
+      "anchor": "#coach-member-form",
+      "expect": "#coach-member-name ve #coach-member-save görünür; kayıt sonrası oyuncu kartı durur",
+      "safe_note": "Test için kısa isim yeter."
+    },
+    {
+      "id": "liste-yapistir",
+      "title": "4 · Liste yapıştır",
+      "what": "Liste kutusuna Efe #7 ve Kerem #4 yazıp Listeyi ekle'ye dokunun. İki kart daha gelsin.",
+      "path": "/admin/notingen/gelisim/antrenor",
+      "anchor": "#coach-paste-form",
+      "expect": "#coach-paste-text ve #coach-paste-save görünür",
+      "safe_note": "Her satıra bir isim yazın."
+    },
+    {
+      "id": "toplu-odev",
+      "title": "5 · Tüm takıma ödev",
+      "what": "Tüm Takım seçili kalsın. Günde 5 dk sol ayak duvar pası yazın. İsterseniz bir hareket seçin. Ödevi ver'e dokunun.",
+      "path": "/admin/notingen/gelisim/antrenor",
+      "anchor": "#coach-homework-form",
+      "expect": "#coach-homework-all ve #coach-homework-give görünür; ödev kartı açılır",
+      "safe_note": "Kısa test cümlesi yazın."
+    },
+    {
+      "id": "durum-isaretle",
+      "title": "6 · Tamamladı tek dokunuş",
+      "what": "Ödevin altında bir oyuncu için Tamamladı'ya dokunun. Kartta 1 ödev tamam yazısı görünsün. Bekleyenler filtresine bakın.",
+      "path": "/admin/notingen/gelisim/antrenor",
+      "anchor": "#coach-filters",
+      "expect": "#coach-filter-all, #coach-filter-pending ve #coach-filter-done görünür",
+      "safe_note": "Tek dokunuş yeter. Ağır grafik aramayın."
+    },
+    {
+      "id": "futbol-antrenor-notu",
+      "title": "7 · #Futbol #Antrenör notu",
+      "what": "Notlar'a dönün. Ödev verirken not kutusu işaretliyse kısa Futbol / Antrenör notu listede görünsün.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; kaydedilen kısa ödev notu listede durabilir",
+      "safe_note": "Test notunu sonra silebilirsiniz."
+    }
+  ]
+}
