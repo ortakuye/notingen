@@ -12,9 +12,14 @@ defmodule EAnyPanel.SkillPath.Packs do
   def playable, do: Enum.filter(all(), & &1.playable?)
 
   def get(id) when is_binary(id) do
+    wanted = activity_slug(id)
+
     Enum.find_value(@packs, fn mod ->
       spec = mod.spec()
-      if spec.id == id, do: spec
+
+      if spec.id == id or activity_slug(spec) == wanted do
+        spec
+      end
     end)
   end
 
@@ -58,9 +63,39 @@ defmodule EAnyPanel.SkillPath.Packs do
   def cover_folder(pack_id) when is_binary(pack_id), do: pack_id
   def cover_folder(_), do: "futbol"
 
+  def activity_slug(%{activity_slug: slug}) when is_binary(slug) and slug != "", do: slug
+  def activity_slug(%{id: id}), do: activity_slug(id)
+  def activity_slug("football"), do: "futbol"
+  def activity_slug("futbol"), do: "futbol"
+  def activity_slug("chess"), do: "satranc"
+  def activity_slug("satranc"), do: "satranc"
+  def activity_slug("satranç"), do: "satranc"
+  def activity_slug(id) when is_binary(id), do: id
+  def activity_slug(_), do: "futbol"
+
+  def pack_id_for(id_or_slug) when is_binary(id_or_slug) do
+    case get(id_or_slug) do
+      %{id: id} -> id
+      _ -> nil
+    end
+  end
+
+  def pack_id_for(_), do: nil
+
   def move(pack, move_id) when is_map(pack) do
     Enum.find(pack.moves, &(&1.id == move_id))
   end
+
+  def find_move(move_id) when is_binary(move_id) do
+    Enum.find_value(all(), fn pack ->
+      case move(pack, move_id) do
+        nil -> nil
+        found -> {pack, found}
+      end
+    end)
+  end
+
+  def find_move(_), do: nil
 
   def idol(pack, idol_id) when is_map(pack) do
     Enum.find(pack.idols, &(&1.id == idol_id))

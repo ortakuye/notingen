@@ -21,6 +21,8 @@ python3 cli/notingen coach members
 python3 cli/notingen coach add --name "Ali" --jersey 10
 python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
 python3 cli/notingen coach progress
+python3 cli/notingen submissions list --activity futbol
+python3 cli/notingen submissions review 12 --decision approved --stars 3 --role ai --feedback "Hareket tamam"
 ```
 
 Rust CLI: `docs/CLI.md`. Skill: `skills/notingen/SKILL.md`.

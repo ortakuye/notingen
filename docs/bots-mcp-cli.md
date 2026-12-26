@@ -41,6 +41,10 @@ Gelişim Yolu açıksa beslenme: `skill_path_nutrition`, `skill_path_nutrition_c
 Grup defteri (varsayılan `activity_slug=futbol`): `coach_roster_get`, `coach_member_list`, `coach_member_add`, `coach_assignment_give`, `coach_assignment_status`, `coach_progress`, `coach_invite_join`.  
 `role`: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.
 
+Gelişim Yolu gönderimleri (her aktivite): `activity_submission_list`, `activity_submission_get`, `activity_submission_request_ai`, `activity_submission_review`.  
+`reviewer_role`: `antrenor` | `veli` | `ogretmen` | `kaptan` | `arkadas` | `ai`.  
+REST: `/api/activity/submissions`.
+
 Ayrıntı: `docs/NOTINGEN_MCP_VAULT.md`.
 
 ## CLI
@@ -59,6 +63,8 @@ python3 cli/notingen coach roster
 python3 cli/notingen coach add --name "Ali" --jersey 10
 python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
 python3 cli/notingen coach progress
+python3 cli/notingen submissions list --activity futbol
+python3 cli/notingen submissions review 12 --decision approved --stars 3 --role ai --feedback "Hareket tamam"
 ```
 
 Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
@@ -80,6 +86,8 @@ Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
 | GET/POST | `/api/coach/assignments` | Ödev listele / ver |
 | PATCH | `/api/coach/assignments/:id` | Durum güncelle |
 | GET | `/api/coach/progress` | Gelişim özeti |
+| GET/POST | `/api/activity/submissions` | Gönderim listele / oluştur |
+| POST | `/api/activity/submissions/:id/review` | Gönderimi onayla veya tekrar iste |
 
 Auth: `Authorization: Bearer YOUR_NOTINGEN_TOKEN`.
 

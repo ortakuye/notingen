@@ -87,6 +87,8 @@ Core tools:
 | `coach_assignment_status` | Set `pending`, `done`, or `struggled` |
 | `coach_progress` | Read group progress |
 | `coach_invite_join` | Join with invite `code`, `name`, and `role` |
+| `activity_submission_list` | List pending drill videos for any activity (`futbol`, `fitness`, `yoga`, `satranc`) |
+| `activity_submission_review` | Approve or retry. `reviewer_role`: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `ai` |
 
 Roles: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.  
 Other activities use the same tools with `activity_slug` such as `fitness`, `yoga`, or `satranc`.
@@ -131,6 +133,8 @@ python3 cli/notingen coach roster
 python3 cli/notingen coach add --name "Ali" --jersey 10 --role oyuncu
 python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
 python3 cli/notingen coach progress
+python3 cli/notingen submissions list --activity futbol
+python3 cli/notingen submissions review 12 --decision approved --stars 3 --role ai --feedback "Hareket tamam"
 ```
 
 Rust client (ADR 007), after `cd native && cargo build -p notingen --release`:
@@ -168,6 +172,9 @@ curl -sS "$NOTINGEN_URL/api/coach/assignments" \
   -H "Authorization: Bearer $NOTINGEN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"title":"Gunde 5 dk sol ayak duvar pasi","all":true}'
+
+curl -sS "$NOTINGEN_URL/api/activity/submissions?activity=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
 ```
 
 ## Workflows

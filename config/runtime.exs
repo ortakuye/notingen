@@ -143,6 +143,13 @@ notingen_files_root =
 
 config :e_any_panel, EAnyPanel.Documents, root: notingen_files_root
 
+skill_path_upload_dir = System.get_env("SKILL_PATH_UPLOAD_DIR") || notingen_files_root
+
+config :e_any_panel, EAnyPanel.SkillPath.Media,
+  upload_dir: skill_path_upload_dir,
+  max_video_bytes: String.to_integer(System.get_env("SKILL_PATH_MAX_VIDEO_BYTES") || "50000000"),
+  max_photo_bytes: String.to_integer(System.get_env("SKILL_PATH_MAX_PHOTO_BYTES") || "10000000")
+
 config :e_any_panel, EAnyPanel.Reminders.Scheduler,
   enabled: config_env() != :test and System.get_env("REMINDER_SCHEDULER", "true") != "false",
   interval_ms: String.to_integer(System.get_env("REMINDER_CHECK_INTERVAL_MS") || "60000")

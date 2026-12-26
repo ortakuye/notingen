@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.26-futbol-video-onay",
+  "title": "Futbol video yükleme ve onay",
+  "released_at": "2026-12-26T21:00:00Z",
+  "summary": "Telefonda hareket videosu veya fotoğrafı yüklenir. Veli, antrenör veya AI bakar. Onay rozeti sade görünür. Aynı form Fitness yolunda da durur. Notlar ana sayfası sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-video",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Video yükleme formu burada durmasın. Alt menü Notlar · Gelen · Ben olsun.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #today-attempt-form yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "hareket-gonder",
+      "title": "2 · Hareketi Gönder / Video Yükle",
+      "what": "Gelişim Yolu'nu açın. Bugünün görevinin altında Kamera veya galeri ve isteğe bağlı YouTube kutusu görünsün. Bir hareket kartında da aynı form olsun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-attempt-form",
+      "expect": "#today-attempt-form, #today-attempt-form-capture ve #today-attempt-form-send görünür",
+      "safe_note": "Kısa test videosu veya tek kare fotoğraf yeter. Gerçek yüz videosu yüklemeyin."
+    },
+    {
+      "id": "kart-yukle",
+      "title": "3 · Karttan yükle veya link yapıştır",
+      "what": "Trivela kartını açın. Hareketi Gönder / Video Yükle formu görünsün. İsterseniz bir YouTube linki yapıştırıp Gönder deyin.",
+      "path": "/admin/notingen/gelisim/hareket/trivela",
+      "anchor": "#move-attempt-form",
+      "expect": "#move-attempt-form ve #move-attempt-form-send görünür",
+      "safe_note": "YouTube linki isteğe bağlıdır. Geçersiz site linki kabul edilmez."
+    },
+    {
+      "id": "bekleyenler",
+      "title": "4 · Onay Bekleyenler / Videolar",
+      "what": "Gelişim ana ekranında bekleyen gönderim varsa Onay Bekleyenler şeridi görünsün. İncele sayfasında video telefonda oynasın.",
+      "path": "/admin/notingen/gelisim/inceleme",
+      "anchor": "#skill-review",
+      "expect": "#skill-review görünür; gönderim varsa video veya fotoğraf izlenir",
+      "safe_note": "Video yalnızca siz ve seçtiğiniz bakıcı içindir."
+    },
+    {
+      "id": "rol-ve-onay",
+      "title": "5 · Rol seç, yıldız ver, onayla",
+      "what": "Kim bakıyor bölümünde Antrenör, Veli, Öğretmen, Kaptan veya Arkadaş seçin. 1-3 yıldız verin. Hareketi Onayla deyin. Rozet örneğin Antrenör Onaylı veya Veli Onaylı olsun.",
+      "path": "/admin/notingen/gelisim/inceleme",
+      "anchor": "#skill-review",
+      "expect": "Rol seçenekleri görünür; onaydan sonra Antrenör Onaylı veya Veli Onaylı rozeti çıkar",
+      "safe_note": "Kısa teşvik cümlesi yazın. Örnek: Güzel deneme, böyle devam."
+    },
+    {
+      "id": "ai-iste",
+      "title": "6 · AI İncelemesi İste",
+      "what": "Yeni bir gönderim yapın. İncele'de AI İncelemesi İste'ye dokunun. AI incelemesi bekleniyor yazısı görünsün. Harici ajan MCP veya API ile bakabilir.",
+      "path": "/admin/notingen/gelisim/inceleme",
+      "anchor": "#skill-review",
+      "expect": "AI İncelemesi İste düğmesi görünür; basınca bekleme yazısı çıkar",
+      "safe_note": "Ücretli API anahtarı gerekmez. Token sohbete yapıştırılmaz."
+    },
+    {
+      "id": "fitness-ayni-form",
+      "title": "7 · Fitness yolunda aynı form",
+      "what": "Fitness yolunu seçin. Bugünün görevinin altında aynı Hareketi Gönder formu görünsün. Futbol'a özel ayrı bir ekran olmasın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-track-fitness",
+      "expect": "#skill-track-fitness seçilince #today-attempt-form görünür",
+      "safe_note": "Kısa bakış yeter."
+    }
+  ]
+}

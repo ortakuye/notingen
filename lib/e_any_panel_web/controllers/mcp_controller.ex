@@ -45,6 +45,8 @@ defmodule EAnyPanelWeb.MCPController do
     coach_roster_get coach_roster_update coach_member_list coach_member_add
     coach_assignment_give coach_assignment_list coach_assignment_status coach_progress
     coach_invite_preview coach_invite_join
+    activity_submission_list activity_submission_get activity_submission_create
+    activity_submission_request_ai activity_submission_review
   )
 
   def handle(conn, params) do
@@ -869,6 +871,60 @@ defmodule EAnyPanelWeb.MCPController do
     EAnyPanel.Coach.mcp(user_id, tool, args, meta)
   end
 
+  defp dispatch(user_id, "activity_submission_list", args, _meta) do
+    with :ok <- EAnyPanel.SkillPath.require_enabled(user_id) do
+      rows =
+        EAnyPanel.SkillPath.list_attempts(user_id,
+          status: args["status"] || "open",
+          activity_slug: args["activity_slug"] || args["activity"] || args["pack_id"]
+        )
+
+      {:ok, %{submissions: Enum.map(rows, &EAnyPanel.SkillPath.attempt_json/1)}}
+    end
+  end
+
+  defp dispatch(user_id, "activity_submission_get", args, _meta) do
+    with :ok <- EAnyPanel.SkillPath.require_enabled(user_id),
+         %{} = attempt <- EAnyPanel.SkillPath.get_attempt(args["id"]),
+         true <- EAnyPanel.SkillPath.can_view_attempt?(user_id, attempt) do
+      {:ok, EAnyPanel.SkillPath.attempt_json(attempt)}
+    else
+      false -> {:error, :forbidden}
+      nil -> {:error, :not_found}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "activity_submission_create", args, _meta) do
+    activity = args["activity_slug"] || args["activity"] || args["pack_id"] || "futbol"
+    drill_id = args["drill_id"] || args["move_id"] || args["node_id"]
+
+    case EAnyPanel.SkillPath.submit_attempt(user_id, drill_id, args, activity) do
+      {:ok, attempt} -> {:ok, EAnyPanel.SkillPath.attempt_json(attempt)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "activity_submission_request_ai", args, _meta) do
+    case EAnyPanel.SkillPath.request_ai_review(user_id, args["id"]) do
+      {:ok, attempt} -> {:ok, EAnyPanel.SkillPath.attempt_json(attempt)}
+      other -> other
+    end
+  end
+
+  defp dispatch(user_id, "activity_submission_review", args, meta) do
+    attrs =
+      args
+      |> Map.put_new("reviewer_kind", meta["actor_kind"] || "ai")
+      |> Map.put_new("reviewer_role", args["reviewer_role"] || "ai")
+      |> Map.put_new("reviewer_name", args["reviewer_name"] || meta["agent_name"] || "AI")
+
+    case EAnyPanel.SkillPath.review_attempt(user_id, args["id"], args["decision"], attrs) do
+      {:ok, attempt} -> {:ok, EAnyPanel.SkillPath.attempt_json(attempt)}
+      other -> other
+    end
+  end
+
   defp dispatch(_user_id, _, _, _), do: {:error, :not_found}
 
   defp parse_days(nil), do: 30
@@ -971,6 +1027,10 @@ defmodule EAnyPanelWeb.MCPController do
         true
 
       String.starts_with?(method, "coach_") and "write" in scopes ->
+        true
+
+      String.starts_with?(method, "activity_submission_") and
+          ("write" in scopes or "cards" in scopes) ->
         true
 
       true ->
@@ -1313,6 +1373,62 @@ defmodule EAnyPanelWeb.MCPController do
     }
   end
 
+  defp tool_schema("activity_submission_list") do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{
+          type: "string",
+          description: "futbol | fitness | yoga | satranc | pack id"
+        },
+        status: %{
+          type: "string",
+          description: "open | pending | ai_requested | approved | retry_needed"
+        }
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("activity_submission_get") do
+    %{type: "object", properties: %{id: %{type: "integer"}}, required: ["id"]}
+  end
+
+  defp tool_schema("activity_submission_create") do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{type: "string"},
+        drill_id: %{type: "string"},
+        youtube_url: %{type: "string"},
+        player_note: %{type: "string"}
+      },
+      required: ["drill_id"]
+    }
+  end
+
+  defp tool_schema("activity_submission_request_ai") do
+    %{type: "object", properties: %{id: %{type: "integer"}}, required: ["id"]}
+  end
+
+  defp tool_schema("activity_submission_review") do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        decision: %{type: "string", description: "approved | retry_needed"},
+        stars: %{type: "integer", description: "1..3"},
+        feedback: %{type: "string"},
+        reviewer_role: %{
+          type: "string",
+          description: "antrenor | veli | ogretmen | kaptan | arkadas | ai"
+        },
+        reviewer_name: %{type: "string"}
+      },
+      required: ["id", "decision"]
+    }
+  end
+
   defp tool_schema(_name) do
     %{type: "object", properties: %{}, additionalProperties: true}
   end
@@ -1442,6 +1558,23 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("coach_invite_join"),
     do: "Join a group with an invite code, name, and role."
+
+  defp tool_description("activity_submission_list"),
+    do:
+      "List Gelişim Yolu drill submissions for any activity (futbol, fitness, yoga, satranc). Default status=open (pending + ai_requested). Returns media metadata, never raw secrets."
+
+  defp tool_description("activity_submission_get"),
+    do: "Read one drill submission by id, including media kind, URL and review fields."
+
+  defp tool_description("activity_submission_create"),
+    do: "Create a drill submission with a YouTube/Shorts URL. Phone uploads stay in the app."
+
+  defp tool_description("activity_submission_request_ai"),
+    do: "Mark a pending submission as ai_requested so an external agent can review it."
+
+  defp tool_description("activity_submission_review"),
+    do:
+      "Review a submission. decision approved|retry_needed, stars 1..3, feedback, reviewer_role antrenor|veli|ogretmen|kaptan|arkadas|ai. Approval updates mastery and writes a short activity note."
 
   defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
 end

@@ -7,6 +7,7 @@ defmodule EAnyPanel.SkillPath.Packs.Football do
   def spec do
     %{
       id: "football",
+      activity_slug: "futbol",
       label: "Futbol",
       playable?: true,
       profile_fields: profile_fields(),

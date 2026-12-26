@@ -252,6 +252,13 @@ defmodule EAnyPanelWeb.Router do
 
     post "/approvals", ApprovalsApiController, :create
     get "/approvals/:id", ApprovalsApiController, :show
+
+    get "/activity/submissions", ActivitySubmissionApiController, :index
+    post "/activity/submissions", ActivitySubmissionApiController, :create
+    get "/activity/submissions/:id", ActivitySubmissionApiController, :show
+    get "/activity/submissions/:id/media", ActivitySubmissionApiController, :media
+    post "/activity/submissions/:id/request_ai", ActivitySubmissionApiController, :request_ai
+    post "/activity/submissions/:id/review", ActivitySubmissionApiController, :review
   end
 
   scope "/api", EAnyPanelWeb do
