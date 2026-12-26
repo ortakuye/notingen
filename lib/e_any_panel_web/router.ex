@@ -35,6 +35,16 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  pipeline :deploy_request_api do
+    plug :accepts, ["json"]
+    plug EAnyPanelWeb.Plugs.DeployRequestAuth
+  end
+
+  pipeline :deployer_api do
+    plug :accepts, ["json"]
+    plug EAnyPanelWeb.Plugs.DeployerAuth
+  end
+
   # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
   # (and GET uses text/event-stream only). Do not force accepts: ["json"] alone.
   pipeline :mcp do
@@ -132,6 +142,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelen", InboxLive, :index
       live "/admin/notingen/sunucular", SunucularLive, :index
       live "/admin/notingen/sunucular/:id", SunucularLive, :show
+      live "/admin/notingen/deploy", DeployLive, :index
       live "/admin/notingen/dosyalar", NotesFilesLive, :index
       live "/admin/notingen/takvim", CalendarLive, :index
       live "/admin/notingen/isler", ActivitiesLive, :index
@@ -198,6 +209,21 @@ defmodule EAnyPanelWeb.Router do
 
     post "/approvals", ApprovalsApiController, :create
     get "/approvals/:id", ApprovalsApiController, :show
+  end
+
+  scope "/api", EAnyPanelWeb do
+    pipe_through :deploy_request_api
+
+    post "/deploy/requests", DeployApiController, :create
+    post "/deploy/requests/:id/approve", DeployApiController, :approve
+    post "/deploy/requests/:id/reject", DeployApiController, :reject
+  end
+
+  scope "/api", EAnyPanelWeb do
+    pipe_through :deployer_api
+
+    post "/deploy/claim", DeployApiController, :claim
+    post "/deploy/requests/:id/report", DeployApiController, :report
   end
 
   # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.

@@ -61,6 +61,7 @@ defmodule EAnyPanelWeb.HomeLive do
          send_peers: [],
          peer_query: "",
          inbox: Inbox.summary(user.id),
+         pending_deploy_count: pending_deploy_count(user),
          wizard_banner: wizard_banner(user.id),
          futbol_reminder: EAnyPanel.SkillPath.due_futbol_reminder(user.id),
          domain: nil,
@@ -165,6 +166,7 @@ defmodule EAnyPanelWeb.HomeLive do
      |> load_notes()
      |> load_view()
      |> load_inbox()
+     |> assign(:pending_deploy_count, pending_deploy_count(socket.assigns.current_user))
      |> assign(
        :futbol_reminder,
        EAnyPanel.SkillPath.due_futbol_reminder(socket.assigns.current_user.id)
@@ -834,6 +836,14 @@ defmodule EAnyPanelWeb.HomeLive do
     assign(socket, inbox: Inbox.summary(socket.assigns.current_user.id))
   end
 
+  defp pending_deploy_count(user) do
+    if EAnyPanel.Accounts.admin?(user) do
+      EAnyPanel.DeployGate.pending_count()
+    else
+      0
+    end
+  end
+
   defp maybe_capture_share(socket, params) do
     url = share_url(params)
 
@@ -1441,6 +1451,16 @@ defmodule EAnyPanelWeb.HomeLive do
           class="grid min-w-0 gap-3 overflow-x-hidden"
           phx-hook="PasteCapture"
         >
+          <.link
+            :if={@pending_deploy_count > 0}
+            id="deploy-pending-pill"
+            navigate={~p"/admin/notingen/deploy"}
+            class="ntg-chip-btn w-full justify-between"
+          >
+            <span>Canlıya alma · {@pending_deploy_count} bekliyor</span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
+
           <.link
             :if={@inbox.badge > 0}
             id="inbox-strip"

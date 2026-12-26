@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.26-deploy-onay-kapisi",
+  "title": "Canlıya alma onay kapısı",
+  "released_at": "2026-12-26T22:00:00Z",
+  "summary": "Telefondan kuru deploy isteği açılır, Onayla veya Reddet denenir, geçmiş kontrol edilir. Notlar ana sayfası sade kalır. Canlı deployer kuru kaydı almaz.",
+  "steps": [
+    {
+      "id": "notlar-sade-deploy",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Bekleyen istek yoksa canlıya alma şeridi durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; bekleyen yoksa #deploy-pending-pill yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "deploy-sayfasi",
+      "title": "2 · Onay kapısını aç",
+      "what": "Canlıya alma sayfasını açın. Bekleyen liste, kuru deneme formu ve son işlemler görünsün.",
+      "path": "/admin/notingen/deploy",
+      "anchor": "#deploy-home",
+      "expect": "#deploy-pending, #deploy-dry-run-form ve #deploy-history görünür",
+      "safe_note": "Bu sayfa yalnızca yönetici oturumunda açılır."
+    },
+    {
+      "id": "kuru-istek",
+      "title": "3 · Kuru istek oluştur",
+      "what": "Kuru istek oluştur düğmesine dokunun. Kartta başlık, kısa SHA ve iki büyük düğme çıksın: Onayla ve Canlıya Al, Reddet.",
+      "path": "/admin/notingen/deploy",
+      "anchor": "#deploy-dry-run-submit",
+      "expect": "Bekleyen kartta #deploy-approve-* ve #deploy-reject-* görünür",
+      "safe_note": "Kuru deneme canlı sunucuyu yeniden başlatmaz."
+    },
+    {
+      "id": "telefonda-reddet",
+      "title": "4 · Reddet",
+      "what": "İsterseniz önce bir kuru istek daha açın. Reddet'e dokunun. Kart bekleyen listeden düşsün. Son işlemlerde Reddedildi görünsün.",
+      "path": "/admin/notingen/deploy",
+      "anchor": "#deploy-history",
+      "expect": "#deploy-history içinde Reddedildi rozeti görünür",
+      "safe_note": "Reddetmek canlıya almaz."
+    },
+    {
+      "id": "telefonda-onayla",
+      "title": "5 · Onayla",
+      "what": "Yeni bir kuru istek oluşturun. Onayla ve Canlıya Al'a dokunun. Son işlemlerde Onaylandı görünsün. Kuru kayıt deployer tarafından alınmaz.",
+      "path": "/admin/notingen/deploy",
+      "anchor": "#deploy-pending",
+      "expect": "#deploy-history içinde Onaylandı rozeti görünür",
+      "safe_note": "Kuru onay üretim imajını değiştirmez."
+    },
+    {
+      "id": "notlar-pill",
+      "title": "6 · Notlar sade kalsın, şerit yalnızca bekleyende",
+      "what": "Notlar'a dönün. Bekleyen kuru istek yoksa şerit olmasın. Yeni kuru istek açınca Canlıya alma şeridi görünsün ve kapıya gitsin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Bekleyen varken #deploy-pending-pill görünür",
+      "safe_note": "Şeride dokunmak yalnızca onay sayfasını açar."
+    }
+  ]
+}
