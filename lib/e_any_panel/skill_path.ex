@@ -8,10 +8,10 @@ defmodule EAnyPanel.SkillPath do
   """
 
   import Ecto.Query
-  alias EAnyPanel.{Accounts, Capabilities, LocalTime, Messaging, Repo}
+  alias EAnyPanel.{Accounts, Capabilities, LocalTime, Repo}
 
   alias EAnyPanel.SkillPath.{
-    Attempt,
+    Attempts,
     Daily,
     Generator,
     League,
@@ -23,7 +23,8 @@ defmodule EAnyPanel.SkillPath do
     Notes,
     Packs,
     Profile,
-    Settings
+    Settings,
+    Youtube
   }
 
   @capability "skill_path"
@@ -356,84 +357,37 @@ defmodule EAnyPanel.SkillPath do
   end
 
   def submit_attempt(user_id, move_id, attrs, pack_id \\ Packs.default_id()) do
-    with :ok <- require_enabled(user_id),
-         {:ok, profile} <- ensure_profile(user_id, pack_id) do
-      pack = Packs.get!(pack_id)
-      move = Packs.move(pack, move_id) || %{title: move_id, id: move_id}
-      attrs = stringify(attrs)
+    Attempts.submit(user_id, move_id, attrs, pack_id)
+  end
 
-      {:ok, note} =
-        Notes.upsert(
-          user_id,
-          nil,
-          "Deneme · #{move.title}",
-          "Kısa video / foto denemesi. İnceleme bekliyor.\nHareket: #{move.title}",
-          ["gelisim-deneme"]
-        )
+  def review_attempt(actor_id, attempt_id, decision, attrs \\ %{}) do
+    Attempts.review(actor_id, attempt_id, decision, attrs)
+  end
 
-      {:ok, attempt} =
-        %Attempt{user_id: user_id}
-        |> Attempt.changeset(%{
-          pack_id: pack_id,
-          move_id: move_id,
-          video_url: blank_to_nil(attrs["video_url"]),
-          status: "pending",
-          reviewer_user_id: profile.reviewer_user_id || user_id,
-          note_id: note.id
-        })
-        |> Repo.insert()
+  def request_ai_review(actor_id, attempt_id), do: Attempts.request_ai(actor_id, attempt_id)
 
-      attempt = store_attempt_bytes(user_id, attempt, attrs)
-      attempt = notify_reviewer(user_id, profile, attempt, move)
-      {:ok, attempt}
+  def pending_reviews(user_id), do: Attempts.pending(user_id)
+
+  def recent_reviews(user_id), do: Attempts.recent(user_id)
+
+  def list_attempts(user_id, opts \\ []), do: Attempts.list_for_actor(user_id, opts)
+
+  def attempt_json(attempt), do: Attempts.public_map(attempt)
+
+  def attempt_media_file(attempt), do: Attempts.media_file(attempt)
+
+  def get_attempt(id), do: Attempts.get(id)
+
+  def can_view_attempt?(user_id, attempt), do: Attempts.can_view?(user_id, attempt)
+
+  def apply_mastery_xp(user_id, pack_id, move_id, bonus) do
+    pack = Packs.get!(pack_id)
+
+    case get_profile(user_id, pack_id) do
+      nil -> :ok
+      profile -> bump_progress(profile, pack, bonus, "mac", move_id, bonus)
     end
   end
-
-  def review_attempt(actor_id, attempt_id, decision) when decision in ~w(passed retry) do
-    attempt = Repo.get(Attempt, attempt_id)
-
-    cond do
-      is_nil(attempt) ->
-        {:error, :not_found}
-
-      not can_review?(actor_id, attempt) ->
-        {:error, :forbidden}
-
-      attempt.status != "pending" ->
-        {:error, :already_reviewed}
-
-      true ->
-        feedback = if decision == "passed", do: "Başardı", else: "Biraz daha pratik"
-
-        {:ok, attempt} =
-          attempt
-          |> Attempt.changeset(%{status: decision, feedback: feedback})
-          |> Repo.update()
-
-        if decision == "passed" do
-          award_mastery(attempt)
-        end
-
-        {:ok, attempt}
-    end
-  end
-
-  def pending_reviews(user_id) do
-    Repo.all(
-      from a in Attempt,
-        where:
-          a.status == "pending" and (a.reviewer_user_id == ^user_id or a.user_id == ^user_id),
-        order_by: [desc: a.id]
-    )
-  end
-
-  def get_attempt(id), do: Repo.get(Attempt, id)
-
-  def can_view_attempt?(user_id, %Attempt{} = attempt) do
-    user_id == attempt.user_id or user_id == attempt.reviewer_user_id
-  end
-
-  def can_view_attempt?(_, _), do: false
 
   def league(pack_id \\ Packs.default_id()), do: League.standings(pack_id)
 
@@ -476,20 +430,7 @@ defmodule EAnyPanel.SkillPath do
     )
   end
 
-  def youtube_embed(url_or_id) when is_binary(url_or_id) do
-    cond do
-      String.match?(url_or_id, ~r/^[A-Za-z0-9_-]{11}$/) ->
-        url_or_id
-
-      true ->
-        case Regex.run(~r/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/, url_or_id) do
-          [_, id] -> id
-          _ -> nil
-        end
-    end
-  end
-
-  def youtube_embed(_), do: nil
+  def youtube_embed(url_or_id), do: Youtube.id(url_or_id)
 
   def youtube_watch(move, custom_url) do
     cond do
@@ -696,46 +637,6 @@ defmodule EAnyPanel.SkillPath do
     |> Repo.insert_or_update()
   end
 
-  defp award_mastery(attempt) do
-    row =
-      case Repo.get_by(NodeProgress,
-             user_id: attempt.user_id,
-             pack_id: attempt.pack_id,
-             node_id: attempt.move_id
-           ) do
-        nil -> %NodeProgress{user_id: attempt.user_id}
-        existing -> existing
-      end
-
-    badge = next_badge(row.badge || "none")
-    bonus = %{"bronze" => 40, "silver" => 70, "gold" => 100}[badge] || 40
-    pack = Packs.get!(attempt.pack_id)
-    profile = get_profile(attempt.user_id, attempt.pack_id)
-
-    row
-    |> NodeProgress.changeset(%{
-      pack_id: attempt.pack_id,
-      node_id: attempt.move_id,
-      status: "done",
-      badge: badge,
-      practice_count: (row.practice_count || 0) + 1,
-      completed_at: row.completed_at || DateTime.utc_now() |> DateTime.truncate(:second)
-    })
-    |> Repo.insert_or_update()
-
-    if profile do
-      {:ok, _} = bump_progress(profile, pack, bonus, "mac", attempt.move_id, bonus)
-    end
-
-    :ok
-  end
-
-  defp next_badge("none"), do: "bronze"
-  defp next_badge("bronze"), do: "silver"
-  defp next_badge("silver"), do: "gold"
-  defp next_badge("gold"), do: "gold"
-  defp next_badge(_), do: "bronze"
-
   defp progress_map(user_id, pack_id) do
     Repo.all(from p in NodeProgress, where: p.user_id == ^user_id and p.pack_id == ^pack_id)
     |> Map.new(&{&1.node_id, &1})
@@ -777,82 +678,32 @@ defmodule EAnyPanel.SkillPath do
     |> Enum.map(& &1.focus)
   end
 
-  defp notify_reviewer(user_id, _profile, attempt, move) do
-    reviewer_id = attempt.reviewer_user_id || user_id
-
-    if reviewer_id != user_id do
-      case Messaging.ensure_direct(user_id, reviewer_id) do
-        {:ok, conv} ->
-          case Messaging.send_card_message(user_id, conv.id, %{
-                 body: "Hareket denemesi: #{move.title}. İnceleme bekliyor.",
-                 attachment_type: "skill_path_attempt",
-                 attachment_id: attempt.id
-               }) do
-            {:ok, msg, _} ->
-              {:ok, attempt} =
-                attempt
-                |> Attempt.changeset(%{message_id: msg.id, conversation_id: conv.id})
-                |> Repo.update()
-
-              attempt
-
-            {:ok, msg} ->
-              {:ok, attempt} =
-                attempt
-                |> Attempt.changeset(%{message_id: msg.id, conversation_id: conv.id})
-                |> Repo.update()
-
-              attempt
-
-            _ ->
-              attempt
-          end
-
-        _ ->
-          attempt
-      end
-    else
-      attempt
-    end
-  end
-
-  defp can_review?(actor_id, attempt) do
-    actor_id == attempt.reviewer_user_id or actor_id == attempt.user_id
-  end
-
-  defp store_attempt_bytes(user_id, attempt, attrs) do
-    bytes = attrs["bytes"]
-    filename = attrs["filename"] || "attempt.mp4"
-
-    if is_binary(bytes) and bytes != "" do
-      {:ok, rel} = Media.store(user_id, attempt.id, filename, bytes)
-
-      {:ok, attempt} =
-        attempt
-        |> Attempt.changeset(%{video_relpath: rel})
-        |> Repo.update()
-
-      attempt
-    else
-      attempt
-    end
-  end
-
   defp maybe_attach_capture(user_id, log, attrs) do
     bytes = attrs["bytes"]
-    filename = attrs["filename"]
+    filename = attrs["filename"] || "capture.jpg"
 
     if is_binary(bytes) and bytes != "" and is_integer(log.note_id) do
-      {:ok, rel} = Media.store(user_id, "log-#{log.id}", filename || "capture.jpg", bytes)
+      case Media.store(
+             user_id,
+             Packs.activity_slug(log.pack_id),
+             "log-#{log.id}",
+             filename,
+             bytes,
+             content_type: attrs["content_type"]
+           ) do
+        {:ok, stored} ->
+          Notes.upsert(
+            user_id,
+            log.note_id,
+            log_title(Packs.get!(log.pack_id), log.focus, log.duration_min),
+            log_body(Packs.get!(log.pack_id), attrs, log.duration_min, log.energy) <>
+              "\n\nEk: #{stored.relpath}",
+            ["gelisim-kayit"]
+          )
 
-      Notes.upsert(
-        user_id,
-        log.note_id,
-        log_title(Packs.get!(log.pack_id), log.focus, log.duration_min),
-        log_body(Packs.get!(log.pack_id), attrs, log.duration_min, log.energy) <>
-          "\n\nEk: #{rel}",
-        ["gelisim-kayit"]
-      )
+        _ ->
+          :ok
+      end
     end
 
     :ok

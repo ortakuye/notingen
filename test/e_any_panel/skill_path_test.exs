@@ -177,17 +177,23 @@ defmodule EAnyPanel.SkillPathTest do
 
     assert {:ok, attempt} =
              SkillPath.submit_attempt(athlete.id, "trivela", %{
-               "video_url" => "https://example.test/trivela.mp4",
-               "bytes" => "fake-bytes",
+               "bytes" => mp4_bytes(),
                "filename" => "trivela.mp4"
              })
 
     assert attempt.status == "pending"
+    assert attempt.activity_slug == "futbol"
     refute SkillPath.can_view_attempt?(user!().id, attempt)
     assert SkillPath.can_view_attempt?(coach.id, attempt)
 
-    assert {:ok, reviewed} = SkillPath.review_attempt(coach.id, attempt.id, "passed")
-    assert reviewed.status == "passed"
+    assert {:ok, reviewed} =
+             SkillPath.review_attempt(coach.id, attempt.id, "passed", %{
+               "reviewer_role" => "antrenor",
+               "stars" => 3
+             })
+
+    assert reviewed.status == "approved"
+    assert reviewed.reviewer_role == "antrenor"
 
     path = SkillPath.path(athlete.id)
     node = path |> Enum.flat_map(& &1.nodes) |> Enum.find(&(&1.id == "trivela"))
@@ -196,7 +202,7 @@ defmodule EAnyPanel.SkillPathTest do
 
     {:ok, attempt2} =
       SkillPath.submit_attempt(athlete.id, "trivela", %{
-        "video_url" => "https://example.test/2.mp4"
+        "video_url" => "https://www.youtube.com/watch?v=0jrcJv1xhvE"
       })
 
     assert {:ok, _} = SkillPath.review_attempt(athlete.id, attempt2.id, "passed")
@@ -574,5 +580,9 @@ defmodule EAnyPanel.SkillPathTest do
              )
 
     refute skipped.note
+  end
+
+  defp mp4_bytes do
+    <<0, 0, 0, 24, "ftyp", "isom", 0, 0, 0, 0, "isom", "mp41">>
   end
 end

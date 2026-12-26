@@ -36,6 +36,10 @@ Eski `/api/notes` ve MCP `note_create` dosya/Markdown deposudur; mevcut istemcil
 Araçlar: `hub_note_list`, `hub_note_search`, `hub_note_read`, `hub_note_create`, `hub_note_update`, `hashtag_list`.  
 `#Fikri` başlık, gövde veya `tags` içinde yeter.
 
+Gelişim Yolu gönderimleri (her aktivite): `activity_submission_list`, `activity_submission_get`, `activity_submission_request_ai`, `activity_submission_review`.  
+`reviewer_role`: `antrenor` | `veli` | `ogretmen` | `kaptan` | `arkadas` | `ai`.  
+REST: `/api/activity/submissions`.
+
 Ayrıntı: `docs/NOTINGEN_MCP_VAULT.md`.
 
 ## CLI

@@ -77,6 +77,8 @@ Core tools:
 | `hashtag_list` | List hashtags used on notes |
 | `card_search` | Search notes and link cards |
 | `vault_request` | Ask a human to approve secret use. Never returns the secret |
+| `activity_submission_list` | List pending drill videos for any activity (`futbol`, `fitness`, `yoga`, `satranc`) |
+| `activity_submission_review` | Approve or retry. `reviewer_role`: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `ai` |
 
 Example create:
 

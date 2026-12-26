@@ -7,6 +7,7 @@ defmodule EAnyPanel.SkillPath.Packs.Fitness do
   def spec do
     %{
       id: "fitness",
+      activity_slug: "fitness",
       label: "Fitness",
       playable?: true,
       progression: "reps",

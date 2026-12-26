@@ -533,6 +533,227 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     """
   end
 
+  attr :uploads, :any, required: true
+  attr :attempt_url, :string, default: ""
+  attr :attempt_nonce, :integer, default: 0
+  attr :node_id, :string, default: nil
+  attr :form_id, :string, default: "move-attempt-form"
+
+  def submission_form(assigns) do
+    ~H"""
+    <form
+      id={@form_id}
+      phx-submit="submit_attempt"
+      phx-change="validate"
+      class="activity-submit grid gap-2"
+    >
+      <input :if={@node_id} type="hidden" name="attempt[node_id]" value={@node_id} />
+      <p class="text-sm font-semibold">Hareketi Gönder / Video Yükle</p>
+      <label id={"#{@form_id}-capture"} class="btn btn-primary min-h-11">
+        Kamera veya galeri
+        <.live_file_input upload={@uploads.submission} class="sr-only" accept="video/*,image/*" />
+      </label>
+      <p class="text-xs opacity-70">Video veya fotoğraf. İstersen YouTube linki de yapıştır.</p>
+      <input
+        id={"#{@form_id}-url-#{@attempt_nonce}"}
+        type="url"
+        name="attempt[youtube_url]"
+        value={@attempt_url}
+        class="input"
+        placeholder="YouTube veya Shorts linki (isteğe bağlı)"
+      />
+      <input
+        id={"#{@form_id}-note"}
+        type="text"
+        name="attempt[player_note]"
+        class="input"
+        maxlength="280"
+        placeholder="1 satır not (isteğe bağlı)"
+        autocomplete="off"
+      />
+      <button id={"#{@form_id}-send"} type="submit" class="btn btn-primary min-h-11">
+        Gönder
+      </button>
+    </form>
+    """
+  end
+
+  attr :attempt, :map, required: true
+
+  def submission_player(assigns) do
+    kind = assigns.attempt.media_kind
+    rel = assigns.attempt.media_relpath
+    yt = EAnyPanel.SkillPath.youtube_embed(assigns.attempt.media_url)
+    photo? = kind == "upload_photo" or EAnyPanel.SkillPath.Media.photo?(rel)
+    video? = kind == "upload_video" or EAnyPanel.SkillPath.Media.video?(rel)
+    assigns = assign(assigns, yt: yt, photo?: photo?, video?: video?)
+
+    ~H"""
+    <div id={"submission-player-#{@attempt.id}"} class="activity-player">
+      <img
+        :if={@photo? and @attempt.media_relpath}
+        id={"review-photo-#{@attempt.id}"}
+        class="mt-2 w-full rounded-xl"
+        src={~p"/admin/notingen/gelisim/medya/#{@attempt.id}"}
+        alt="Gönderilen fotoğraf"
+      />
+      <video
+        :if={@video? and @attempt.media_relpath}
+        id={"review-video-#{@attempt.id}"}
+        class="mt-2 w-full rounded-xl"
+        controls
+        playsinline
+        src={~p"/admin/notingen/gelisim/medya/#{@attempt.id}"}
+      >
+      </video>
+      <div :if={@yt} id={"review-youtube-#{@attempt.id}"} class="grid gap-2 mt-2">
+        <iframe
+          class="aspect-video w-full rounded-xl"
+          src={"https://www.youtube-nocookie.com/embed/#{@yt}"}
+          title="YouTube denemesi"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        >
+        </iframe>
+        <a
+          id={"review-youtube-link-#{@attempt.id}"}
+          href={@attempt.media_url}
+          target="_blank"
+          rel="noopener"
+          class="btn min-h-11"
+        >
+          YouTube’da aç
+        </a>
+      </div>
+    </div>
+    """
+  end
+
+  attr :attempt, :map, required: true
+  attr :pack, :map, default: nil
+
+  def review_card(assigns) do
+    title =
+      case EAnyPanel.SkillPath.Packs.find_move(assigns.attempt.drill_id) do
+        {_pack, move} -> move.title
+        _ -> assigns.attempt.drill_id
+      end
+
+    assigns = assign(assigns, :title, title)
+
+    ~H"""
+    <article
+      id={"review-#{@attempt.id}"}
+      class="rounded-2xl border border-base-300 p-3 grid gap-2"
+    >
+      <p class="font-semibold">{@title}</p>
+      <p :if={@attempt.player_note not in [nil, ""]} class="text-sm">{@attempt.player_note}</p>
+      <p :if={@attempt.status == "ai_requested"} id={"review-ai-wait-#{@attempt.id}"} class="text-sm">
+        AI incelemesi bekleniyor.
+      </p>
+      <p
+        :if={@attempt.status == "approved"}
+        id={"review-badge-#{@attempt.id}"}
+        class="approval-badge"
+      >
+        {EAnyPanel.SkillPath.ReviewerRole.badge(@attempt.reviewer_role || "veli")}
+      </p>
+      <p :if={@attempt.status in ["approved", "retry_needed"] and @attempt.stars} class="text-sm">
+        {@attempt.stars} yıldız
+      </p>
+      <p
+        :if={@attempt.status in ["approved", "retry_needed"] and @attempt.feedback not in [nil, ""]}
+        class="text-sm"
+      >
+        {@attempt.feedback}
+      </p>
+      <.submission_player attempt={@attempt} />
+      <form
+        :if={@attempt.status in ["pending", "ai_requested"]}
+        id={"review-form-#{@attempt.id}"}
+        phx-submit="review"
+        class="grid gap-2"
+      >
+        <input type="hidden" name="attempt_id" value={@attempt.id} />
+        <fieldset id={"review-roles-#{@attempt.id}"} class="activity-roles">
+          <legend class="text-sm">Kim bakıyor?</legend>
+          <label
+            :for={{label, role} <- EAnyPanel.SkillPath.ReviewerRole.choices()}
+            id={"review-role-#{@attempt.id}-#{role}"}
+            class="activity-role-choice"
+          >
+            <input type="radio" name="reviewer_role" value={role} checked={role == "veli"} />
+            {label}
+          </label>
+        </fieldset>
+        <fieldset id={"review-stars-#{@attempt.id}"} class="activity-stars">
+          <legend class="text-sm">Yıldız</legend>
+          <label :for={n <- 1..3} class="activity-star-choice">
+            <input type="radio" name="stars" value={n} checked={n == 2} />
+            {n} ★
+          </label>
+        </fieldset>
+        <input
+          id={"review-feedback-#{@attempt.id}"}
+          type="text"
+          name="feedback"
+          class="input"
+          maxlength="280"
+          placeholder="Kısa teşvik notu"
+          autocomplete="off"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button
+            id={"review-approve-#{@attempt.id}"}
+            type="submit"
+            name="decision"
+            value="approved"
+            class="btn btn-primary min-h-11"
+          >
+            Hareketi Onayla
+          </button>
+          <button
+            id={"review-retry-#{@attempt.id}"}
+            type="submit"
+            name="decision"
+            value="retry_needed"
+            class="btn min-h-11"
+          >
+            Tekrar Dene
+          </button>
+        </div>
+      </form>
+      <button
+        :if={@attempt.status == "pending"}
+        id={"review-ai-#{@attempt.id}"}
+        type="button"
+        class="btn min-h-11"
+        phx-click="request_ai"
+        phx-value-id={@attempt.id}
+      >
+        AI İncelemesi İste
+      </button>
+    </article>
+    """
+  end
+
+  attr :reviews, :list, required: true
+
+  def pending_strip(assigns) do
+    ~H"""
+    <section :if={@reviews != []} id="pending-submissions" class="pending-strip">
+      <p class="font-semibold">Onay Bekleyenler / Videolar</p>
+      <.link
+        id="pending-submissions-open"
+        navigate={~p"/admin/notingen/gelisim/inceleme"}
+        class="btn min-h-11"
+      >
+        {length(@reviews)} gönderim bekliyor
+      </.link>
+    </section>
+    """
+  end
+
   defp track_slogan(%{id: "fitness"}), do: "1 tekrarla başla, yaptıkça artsın"
   defp track_slogan(%{id: "football"}), do: "İdol yolları ve 5 dakikalık görev"
   defp track_slogan(_), do: "Kısa günlük adım"
