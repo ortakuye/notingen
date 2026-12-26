@@ -3,6 +3,7 @@ defmodule EAnyPanel.SkillPath.Packs do
 
   @packs [
     EAnyPanel.SkillPath.Packs.Football,
+    EAnyPanel.SkillPath.Packs.Fitness,
     EAnyPanel.SkillPath.Packs.Chess
   ]
 
@@ -22,6 +23,40 @@ defmodule EAnyPanel.SkillPath.Packs do
   end
 
   def default_id, do: "football"
+
+  def default_path_id(pack) when is_map(pack) do
+    Map.get(pack, :default_path) || "genel"
+  end
+
+  def default_path_id(pack_id) when is_binary(pack_id) do
+    pack_id |> get() |> default_path_id()
+  end
+
+  def default_path_id(_), do: "genel"
+
+  def progressive_reps?(pack) when is_map(pack), do: Map.get(pack, :progression) == "reps"
+  def progressive_reps?(_), do: false
+
+  def rep_ladder(pack, step \\ nil) do
+    cond do
+      is_map(step) and is_list(step[:ladder]) and step.ladder != [] -> step.ladder
+      is_map(pack) and is_list(pack[:rep_ladder]) and pack.rep_ladder != [] -> pack.rep_ladder
+      true -> [1, 2, 3, 5, 8, 10, 15, 20]
+    end
+  end
+
+  def note_tag(pack) when is_map(pack), do: Map.get(pack, :note_tag) || pack.label
+  def note_tag(_), do: "Futbol"
+
+  def note_category(pack) when is_map(pack) do
+    Map.get(pack, :note_category) || String.downcase(pack.label || "futbol")
+  end
+
+  def note_category(_), do: "futbol"
+
+  def cover_folder(pack_id) when pack_id in ["football", "futbol"], do: "futbol"
+  def cover_folder(pack_id) when is_binary(pack_id), do: pack_id
+  def cover_folder(_), do: "futbol"
 
   def move(pack, move_id) when is_map(pack) do
     Enum.find(pack.moves, &(&1.id == move_id))
@@ -46,7 +81,12 @@ defmodule EAnyPanel.SkillPath.Packs do
     Enum.find(idol_paths(pack), &(&1.id == path_id))
   end
 
-  def idol_path(pack, _), do: idol_path(pack, "genel") || default_genel_path(pack)
+  def idol_path(pack, _) do
+    default = default_path_id(pack)
+
+    Enum.find(idol_paths(pack), &(&1.id == default)) || List.first(idol_paths(pack)) ||
+      default_genel_path(pack)
+  end
 
   def path_steps(pack, path_id) when is_map(pack) do
     path = idol_path(pack, path_id) || default_genel_path(pack)

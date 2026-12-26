@@ -1462,7 +1462,7 @@ defmodule EAnyPanelWeb.HomeLive do
             class="ntg-chip-btn w-full justify-between"
           >
             <span>
-              Futbol · {@futbol_reminder.title} — bugün kolay adımla 3 dakika tekrar deneyelim
+              {@futbol_reminder[:pack_label] || "Futbol"} · {@futbol_reminder.title} — bugün kolay adımla 3 dakika tekrar deneyelim
             </span>
             <.icon name="hero-chevron-right" class="size-4 opacity-70" />
           </.link>

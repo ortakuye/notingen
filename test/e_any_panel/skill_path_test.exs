@@ -395,4 +395,184 @@ defmodule EAnyPanel.SkillPathTest do
     user = user!()
     refute SkillPath.due_futbol_reminder(user.id)
   end
+
+  test "fitness pack is playable with three environment paths and local covers" do
+    fitness = Packs.get!("fitness")
+    football = Packs.get!("football")
+
+    assert fitness.playable?
+    assert football.playable?
+    assert Packs.progressive_reps?(fitness)
+    refute Packs.progressive_reps?(football)
+
+    assert Enum.map(Packs.idol_paths(fitness), & &1.id) == [
+             "fitness_evde",
+             "fitness_park",
+             "fitness_salon"
+           ]
+
+    evde = Packs.idol_path(fitness, "fitness_evde")
+    park = Packs.idol_path(fitness, "fitness_park")
+    salon = Packs.idol_path(fitness, "fitness_salon")
+    assert hd(evde.steps).move_id == "evde-sinav"
+    assert hd(park.steps).move_id == "park-bank-sinav"
+    assert hd(salon.steps).move_id == "salon-itis"
+
+    priv = :code.priv_dir(:e_any_panel) |> to_string()
+
+    for path <- [evde, park, salon] do
+      cover =
+        Path.join([priv, "static", "images", "gelisim", "fitness", "units", "#{path.id}.svg"])
+
+      assert File.regular?(cover), "missing fitness unit cover #{path.id}"
+
+      for step <- path.steps do
+        assert Packs.move(fitness, step.move_id)
+
+        move_cover =
+          Path.join([
+            priv,
+            "static",
+            "images",
+            "gelisim",
+            "fitness",
+            "moves",
+            "#{step.move_id}.svg"
+          ])
+
+        assert File.regular?(move_cover), "missing fitness move cover #{step.move_id}"
+      end
+    end
+  end
+
+  test "choosing fitness persists and keeps football progress intact" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "arda_guler")
+    assert SkillPath.today_task(user.id).step.id == "arda-l1-taban"
+
+    assert {:ok, %{pack: pack, profile: profile}} = SkillPath.choose_pack(user.id, "fitness")
+    assert pack.id == "fitness"
+    assert profile.pack_id == "fitness"
+    assert profile.active_idol_path == "fitness_evde"
+    assert SkillPath.active_pack_id(user.id) == "fitness"
+
+    task = SkillPath.today_task(user.id, "fitness")
+    assert task.step.id == "evde-l1-sinav"
+    assert task.target_label == "Bugünkü hedef: 1 şınav"
+    assert task.current_reps == 1
+
+    football_task = SkillPath.today_task(user.id, "football")
+    assert football_task.step.id == "arda-l1-taban"
+
+    assert {:ok, _} = SkillPath.choose_pack(user.id, "football")
+    assert SkillPath.active_pack_id(user.id) == "football"
+    assert SkillPath.today_task(user.id).step.id == "arda-l1-taban"
+    assert {:error, :unknown_pack} = SkillPath.choose_pack(user.id, "chess")
+  end
+
+  test "fitness environments start at 1 rep and ramp after Yaptım" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.choose_pack(user.id, "fitness")
+
+    evde = SkillPath.today_task(user.id, "fitness")
+    assert evde.target_label == "Bugünkü hedef: 1 şınav"
+
+    assert {:ok, first} = SkillPath.mark_move_done(user.id, "evde-l1-sinav", %{}, "fitness")
+    assert first.stars == 1
+    refute first.mastered?
+    assert first.progress.target_reps == 2
+    assert SkillPath.today_task(user.id, "fitness").target_label == "Bugünkü hedef: 2 şınav"
+
+    assert {:ok, second} = SkillPath.mark_move_done(user.id, "evde-l1-sinav", %{}, "fitness")
+    assert second.progress.target_reps == 3
+    assert SkillPath.today_task(user.id, "fitness").current_reps == 3
+
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "fitness_park", "fitness")
+    park = SkillPath.today_task(user.id, "fitness")
+    assert park.step.id == "park-l1-bank-sinav"
+    assert park.target_label == "Bugünkü hedef: 1 bank şınavı"
+
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "fitness_salon", "fitness")
+    salon = SkillPath.today_task(user.id, "fitness")
+    assert salon.step.id == "salon-l1-itis"
+    assert salon.target_label == "Bugünkü hedef: 1 set · 1 tekrar hafif itiş"
+
+    assert {:ok, salon_done} = SkillPath.mark_move_done(user.id, "salon-l1-itis", %{}, "fitness")
+    assert salon_done.progress.target_reps == 2
+
+    assert SkillPath.today_task(user.id, "fitness").target_label ==
+             "Bugünkü hedef: 1 set · 2 tekrar hafif itiş"
+  end
+
+  test "fitness Zorlandım eases the target and queues a reminder" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.choose_pack(user.id, "fitness")
+    {:ok, _} = SkillPath.mark_move_done(user.id, "evde-l1-sinav", %{}, "fitness")
+    assert SkillPath.today_task(user.id, "fitness").current_reps == 2
+
+    assert {:ok, payload} =
+             SkillPath.mark_move_struggle(
+               user.id,
+               "evde-l1-sinav",
+               %{
+                 "reminder_interval_days" => "1"
+               },
+               "fitness"
+             )
+
+    assert payload.easier =~ "diz üstü"
+    assert payload.progress.needs_practice
+    assert payload.progress.target_reps == 1
+    assert payload.progress.struggle_count == 1
+    assert SkillPath.today_task(user.id, "fitness").current_reps == 1
+
+    queue = SkillPath.reminder_queue(user.id, "fitness")
+    assert length(queue) == 1
+    assert hd(queue).node_id == "evde-l1-sinav"
+    refute hd(queue).due?
+
+    past = DateTime.utc_now() |> DateTime.add(-60, :second) |> DateTime.truncate(:second)
+
+    payload.progress
+    |> Ecto.Changeset.change(%{next_reminder_at: past})
+    |> EAnyPanel.Repo.update!()
+
+    banner = SkillPath.due_futbol_reminder(user.id)
+    assert banner.pack_label == "Fitness"
+    assert banner.title =~ "şınav"
+    assert SkillPath.today_task(user.id, "fitness").due?
+
+    assert {:ok, _} = SkillPath.mark_move_done(user.id, "evde-l1-sinav", %{}, "fitness")
+    assert SkillPath.reminder_queue(user.id, "fitness") == []
+  end
+
+  test "optional #Fitness note is saved on the home notes list" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.choose_pack(user.id, "fitness")
+
+    assert {:ok, payload} =
+             SkillPath.mark_move_done(
+               user.id,
+               "evde-l1-sinav",
+               %{"note" => "1 şınav yaptım", "save_note" => "true"},
+               "fitness"
+             )
+
+    assert payload.note
+    assert payload.note.tags =~ "Fitness"
+    refute SkillPath.home_hidden_note?(payload.note)
+    listed = Hub.list(user.id, "note", "Fitness", "")
+    assert Enum.any?(listed, &(&1.id == payload.note.id))
+
+    assert {:ok, skipped} =
+             SkillPath.mark_move_struggle(
+               user.id,
+               "evde-l1-sinav",
+               %{"note" => "kaydetme", "save_note" => "false"},
+               "fitness"
+             )
+
+    refute skipped.note
+  end
 end

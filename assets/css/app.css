@@ -2498,9 +2498,14 @@ input.ntg-search {
   gap: 0.5rem;
 }
 
-.idol-path-choices {
+.idol-path-choices,
+.skill-track-choices {
   display: grid;
   gap: 0.45rem;
+}
+
+.skill-track-choices {
+  grid-template-columns: 1fr 1fr;
 }
 
 .idol-path-btn {
@@ -2553,9 +2558,14 @@ input.ntg-search {
 
 .today-hero-meta,
 .today-hero-tip,
-.today-hero-stars {
+.today-hero-stars,
+.today-hero-target {
   margin: 0;
   font-size: 0.9rem;
+}
+
+.today-hero-target {
+  font-weight: 700;
 }
 
 .today-hero-visual {

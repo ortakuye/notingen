@@ -1,7 +1,7 @@
 defmodule EAnyPanel.SkillPath.Daily do
   @moduledoc """
-  Kid-simple daily loop for Gelişim Yolu: idol path, 5-minute hero task,
-  stars, struggle reminders, weak-foot check-in, optional #Futbol note.
+  Kid-simple daily loop for Gelişim Yolu: idol or environment path, 5-minute
+  hero task, stars, struggle reminders, optional #Futbol / #Fitness note.
   """
 
   import Ecto.Query
@@ -14,7 +14,18 @@ defmodule EAnyPanel.SkillPath.Daily do
   def default_path, do: @default_path
   def cadences, do: @cadences
 
-  def active_path_id(%Profile{active_idol_path: id}) when is_binary(id) and id != "", do: id
+  def active_path_id(%Profile{} = profile) do
+    pack = Packs.get(profile.pack_id)
+    default = Packs.default_path_id(pack)
+    id = profile.active_idol_path
+
+    if (is_binary(id) and id != "" and pack) && Packs.idol_path(pack, id) do
+      id
+    else
+      default
+    end
+  end
+
   def active_path_id(_), do: @default_path
 
   def choose_path(user_id, path_id, pack_id) do
@@ -44,7 +55,7 @@ defmodule EAnyPanel.SkillPath.Daily do
     pack = Packs.get!(pack_id)
     profile = Repo.get_by(Profile, user_id: user_id, pack_id: pack_id)
     path_id = active_path_id(profile)
-    path = Packs.idol_path(pack, path_id) || Packs.idol_path(pack, @default_path)
+    path = Packs.idol_path(pack, path_id) || Packs.idol_path(pack, Packs.default_path_id(pack))
 
     if curriculum?(path) do
       :curriculum
@@ -89,7 +100,7 @@ defmodule EAnyPanel.SkillPath.Daily do
     pack = Packs.get!(pack_id)
     profile = Repo.get_by(Profile, user_id: user_id, pack_id: pack_id)
     path_id = active_path_id(profile)
-    path = Packs.idol_path(pack, path_id) || Packs.idol_path(pack, @default_path)
+    path = Packs.idol_path(pack, path_id) || Packs.idol_path(pack, Packs.default_path_id(pack))
     progress = progress_map(user_id, pack_id)
     due = List.first(due_reminders(user_id, pack_id))
 
@@ -101,6 +112,8 @@ defmodule EAnyPanel.SkillPath.Daily do
 
     row = step && Map.get(progress, step.id)
     stars = (row && row.mastery_stars) || 0
+    step = overlay_target(pack, step, row)
+    progressive? = Packs.progressive_reps?(pack)
 
     %{
       path: path,
@@ -111,8 +124,12 @@ defmodule EAnyPanel.SkillPath.Daily do
       due?: not is_nil(due),
       needs_practice?: row && row.needs_practice,
       easier: step && step.easier,
-      can_advance?: stars >= 1 and stars < 3 and not done?(row),
-      mastered?: stars >= 3 or done?(row),
+      current_reps: step && step.reps,
+      target_label: if(progressive?, do: step && (step[:target_label] || step.target), else: nil),
+      note_tag: Packs.note_tag(pack),
+      can_advance?: stars >= 1 and not done?(row, pack),
+      mastered?: done?(row, pack),
+      progressive?: progressive?,
       nudge:
         if(due || (row && row.needs_practice),
           do: "Bu harekette biraz takılmıştık — bugün kolay adımla 3 dakika tekrar deneyelim!",
@@ -138,7 +155,7 @@ defmodule EAnyPanel.SkillPath.Daily do
       %{
         node_id: row.node_id,
         title: (step && step.title) || row.node_id,
-        easier: (step && step.easier) || "Önce top dururken yavaşça 5 kez dene.",
+        easier: (step && step.easier) || default_easier(pack),
         move_id: step && step.move_id,
         next_reminder_at: row.next_reminder_at,
         reminder_interval_days: row.reminder_interval_days || 1,
@@ -153,20 +170,42 @@ defmodule EAnyPanel.SkillPath.Daily do
     reminder_queue(user_id, pack_id) |> Enum.filter(& &1.due?)
   end
 
-  def due_banner(user_id, pack_id \\ Packs.default_id()) do
+  def due_banner(user_id, pack_id \\ nil) do
     if EAnyPanel.SkillPath.enabled?(user_id) do
-      case List.first(due_reminders(user_id, pack_id)) do
-        nil ->
-          nil
+      pack_ids =
+        case pack_id do
+          id when is_binary(id) ->
+            [id]
 
-        item ->
-          %{
-            title: item.title,
-            easier: item.easier,
-            href: "/admin/notingen/gelisim",
-            node_id: item.node_id
-          }
-      end
+          _ ->
+            active = EAnyPanel.SkillPath.active_pack_id(user_id)
+
+            others =
+              Packs.playable()
+              |> Enum.map(& &1.id)
+              |> Enum.reject(&(&1 == active))
+
+            [active | others]
+        end
+
+      Enum.find_value(pack_ids, fn pid ->
+        case List.first(due_reminders(user_id, pid)) do
+          nil ->
+            nil
+
+          item ->
+            pack = Packs.get!(pid)
+
+            %{
+              title: item.title,
+              easier: item.easier,
+              href: "/admin/notingen/gelisim",
+              node_id: item.node_id,
+              pack_id: pid,
+              pack_label: pack.label
+            }
+        end
+      end)
     else
       nil
     end
@@ -177,10 +216,11 @@ defmodule EAnyPanel.SkillPath.Daily do
 
     with {:ok, profile} <- fetch_profile(user_id, pack_id),
          {:ok, step} <- fetch_step(profile, pack_id, node_id) do
+      pack = Packs.get!(pack_id)
       row = get_or_new(user_id, pack_id, node_id)
       stars = min((row.mastery_stars || 0) + 1, 3)
-      mastered? = stars >= 3
       now = DateTime.utc_now() |> DateTime.truncate(:second)
+      {mastered?, target_reps} = done_progress(pack, step, row, stars)
 
       {:ok, row} =
         row
@@ -192,12 +232,24 @@ defmodule EAnyPanel.SkillPath.Daily do
           mastery_stars: stars,
           needs_practice: false,
           next_reminder_at: nil,
+          target_reps: target_reps,
           completed_at: if(mastered?, do: row.completed_at || now, else: row.completed_at)
         })
         |> Repo.insert_or_update()
 
-      note = maybe_save_futbol_note(user_id, step, attrs)
-      {:ok, %{progress: row, step: step, note: note, mastered?: mastered?, stars: stars}}
+      step = overlay_target(pack, step, row)
+      note = maybe_save_training_note(user_id, pack, step, attrs)
+
+      {:ok,
+       %{
+         progress: row,
+         step: step,
+         note: note,
+         mastered?: mastered?,
+         stars: stars,
+         current_reps: step && step.reps,
+         target_label: step && (step[:target_label] || step.target)
+       }}
     end
   end
 
@@ -207,8 +259,10 @@ defmodule EAnyPanel.SkillPath.Daily do
 
     with {:ok, profile} <- fetch_profile(user_id, pack_id),
          {:ok, step} <- fetch_step(profile, pack_id, node_id) do
+      pack = Packs.get!(pack_id)
       row = get_or_new(user_id, pack_id, node_id)
       next_at = reminder_at(days)
+      eased_reps = eased_target(pack, step, row)
 
       {:ok, row} =
         row
@@ -219,11 +273,13 @@ defmodule EAnyPanel.SkillPath.Daily do
           needs_practice: true,
           struggle_count: (row.struggle_count || 0) + 1,
           reminder_interval_days: days,
-          next_reminder_at: next_at
+          next_reminder_at: next_at,
+          target_reps: eased_reps
         })
         |> Repo.insert_or_update()
 
-      note = maybe_save_futbol_note(user_id, step, attrs)
+      step = overlay_target(pack, step, row)
+      note = maybe_save_training_note(user_id, pack, step, attrs)
 
       {:ok,
        %{
@@ -231,6 +287,8 @@ defmodule EAnyPanel.SkillPath.Daily do
          step: step,
          note: note,
          easier: step.easier,
+         current_reps: step && step.reps,
+         target_label: step && (step[:target_label] || step.target),
          message: "Sorun değil. #{step.easier} Sonra yine deneriz."
        }}
     end
@@ -308,7 +366,7 @@ defmodule EAnyPanel.SkillPath.Daily do
 
     Enum.find(steps, fn step ->
       row = Map.get(progress, step.id)
-      not done?(row)
+      not done?(row, pack)
     end) || List.last(steps)
   end
 
@@ -330,7 +388,7 @@ defmodule EAnyPanel.SkillPath.Daily do
         reps: move.reps,
         target: move.target,
         tip: move.tip,
-        easier: "Önce top dururken yavaşça 5 kez dene.",
+        easier: default_easier(pack),
         level: 1
       }
     else
@@ -369,10 +427,17 @@ defmodule EAnyPanel.SkillPath.Daily do
     |> Map.new(&{&1.node_id, &1})
   end
 
-  defp done?(nil), do: false
-  defp done?(%{status: "done"}), do: true
-  defp done?(%{mastery_stars: stars}) when is_integer(stars) and stars >= 3, do: true
-  defp done?(_), do: false
+  defp done?(row, pack), do: done_row?(row, pack)
+
+  defp done_row?(nil, _pack), do: false
+  defp done_row?(%{status: "done"}, _pack), do: true
+
+  defp done_row?(%{mastery_stars: stars}, pack)
+       when is_integer(stars) and stars >= 3 do
+    not Packs.progressive_reps?(pack)
+  end
+
+  defp done_row?(_, _), do: false
 
   defp reminder_state(state, %{needs_practice: true}),
     do: if(state == "locked", do: state, else: "needs_practice")
@@ -404,24 +469,102 @@ defmodule EAnyPanel.SkillPath.Daily do
 
   defp parse_days(_), do: 1
 
-  defp maybe_save_futbol_note(user_id, step, attrs) do
+  defp maybe_save_training_note(user_id, pack, step, attrs) do
     note = attrs["note"] |> to_string() |> String.trim()
     save? = truthy?(attrs["save_note"])
+    tag = Packs.note_tag(pack)
 
     if save? and note != "" do
       {:ok, entry} =
         Hub.save(user_id, nil, %{
           "kind" => "note",
-          "title" => String.slice("Futbol · #{step.title}", 0, 250),
+          "title" => String.slice("#{tag} · #{step.title}", 0, 250),
           "body" => note,
           "status" => "open",
-          "tags" => "Futbol",
-          "category" => "futbol"
+          "tags" => tag,
+          "category" => Packs.note_category(pack)
         })
 
       entry
     else
       nil
+    end
+  end
+
+  defp done_progress(pack, step, row, stars) do
+    if Packs.progressive_reps?(pack) do
+      ladder = Packs.rep_ladder(pack, step)
+      current = current_reps(pack, step, row)
+      idx = ladder_index(ladder, current)
+      last? = idx >= length(ladder) - 1
+      next = if last?, do: current, else: Enum.at(ladder, idx + 1)
+      {last?, next}
+    else
+      {stars >= 3, row.target_reps}
+    end
+  end
+
+  defp eased_target(pack, step, row) do
+    if Packs.progressive_reps?(pack) do
+      ladder = Packs.rep_ladder(pack, step)
+      current = current_reps(pack, step, row)
+      idx = ladder_index(ladder, current)
+      Enum.at(ladder, max(idx - 1, 0))
+    else
+      row.target_reps
+    end
+  end
+
+  defp overlay_target(_pack, nil, _row), do: nil
+
+  defp overlay_target(pack, step, row) do
+    if Packs.progressive_reps?(pack) do
+      reps = current_reps(pack, step, row)
+      label = target_label(pack, step, reps)
+
+      step
+      |> Map.put(:reps, reps)
+      |> Map.put(:target, label)
+      |> Map.put(:target_label, label)
+    else
+      step
+    end
+  end
+
+  defp current_reps(pack, step, row) do
+    ladder = Packs.rep_ladder(pack, step)
+
+    cond do
+      is_integer(row && row.target_reps) and row.target_reps > 0 -> row.target_reps
+      true -> List.first(ladder) || 1
+    end
+  end
+
+  defp ladder_index(ladder, reps) do
+    Enum.find_index(ladder, &(&1 == reps)) ||
+      Enum.find_index(ladder, &(&1 >= reps)) ||
+      max(length(ladder) - 1, 0)
+  end
+
+  defp target_label(pack, step, reps) do
+    unit = step[:rep_unit] || "tekrar"
+    sets_ladder = step[:sets_ladder]
+    ladder = Packs.rep_ladder(pack, step)
+    idx = ladder_index(ladder, reps)
+
+    if is_list(sets_ladder) and sets_ladder != [] do
+      sets = Enum.at(sets_ladder, idx) || 1
+      "Bugünkü hedef: #{sets} set · #{reps} #{unit}"
+    else
+      "Bugünkü hedef: #{reps} #{unit}"
+    end
+  end
+
+  defp default_easier(pack) do
+    if Packs.progressive_reps?(pack) do
+      "Kolay adım: yarım tekrar."
+    else
+      "Önce top dururken yavaşça 5 kez dene."
     end
   end
 
