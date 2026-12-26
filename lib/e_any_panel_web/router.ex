@@ -12,6 +12,7 @@ defmodule EAnyPanelWeb.Router do
     plug :put_secure_browser_headers
     plug EAnyPanelWeb.Plugs.HostTenant
     plug EAnyPanelWeb.Plugs.Locale
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   # OAuth callbacks (esp. Azure form_post) cannot carry Phoenix CSRF tokens.
@@ -33,6 +34,7 @@ defmodule EAnyPanelWeb.Router do
   pipeline :api_authenticated do
     plug :accepts, ["json"]
     plug EAnyPanelWeb.ApiTokenAuth
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
@@ -44,6 +46,7 @@ defmodule EAnyPanelWeb.Router do
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   pipeline :auth_redirect do
@@ -141,6 +144,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
       live "/admin/notingen/botlar", BotsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/sunucu-ayrimi", NodeIsolationLive, :index
       live "/admin/notingen/gelisim", SkillPathLive, :index
       live "/admin/notingen/gelisim/profil", SkillPathLive, :profile
       live "/admin/notingen/gelisim/idoller", SkillPathLive, :idols
@@ -174,6 +178,13 @@ defmodule EAnyPanelWeb.Router do
       ] do
       live "/admin/dashboard", DashboardLive, :index
     end
+  end
+
+  scope "/", EAnyPanelWeb do
+    pipe_through :api
+
+    get "/healthz", NodeInfoController, :health
+    get "/api/node/info", NodeInfoController, :info
   end
 
   scope "/api", EAnyPanelWeb do

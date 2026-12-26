@@ -133,6 +133,13 @@ defmodule EAnyPanelWeb.ModulesLive do
           <p class="mt-1 text-sm opacity-70">
             Temel not uygulaması aynı kalır. Gelişmiş özellikler isteğe bağlıdır.
           </p>
+          <.link
+            navigate={~p"/admin/notingen/sunucu-ayrimi"}
+            id="modules-node-isolation-link"
+            class="mt-3 inline-flex min-h-11 items-center text-sm link"
+          >
+            Sunucu ve modül ayrımı
+          </.link>
         </div>
 
         <div id="modules-list" class="grid gap-3">

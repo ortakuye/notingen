@@ -10,7 +10,7 @@ defmodule EAnyPanelWeb.PageController do
 
       user_id ->
         if Accounts.get_user(user_id) do
-          redirect(conn, to: ~p"/admin/notingen")
+          redirect(conn, to: EAnyPanel.Node.home_path())
         else
           conn
           |> clear_session()

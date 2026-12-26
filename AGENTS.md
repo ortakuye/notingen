@@ -405,5 +405,7 @@ Root owns Phoenix app wiring, shared `config/`, `assets/`, `priv/repo` migration
 | `sites/notingen-com/AGENTS.md` | Public site and Phoenix proxy routes |
 | `cli/AGENTS.md` | Portable Python `notingen` CLI |
 | `skills/AGENTS.md` | Agent Skill (`SKILL.md`) for bots |
+| `lib/e_any_panel/node/AGENTS.md` | Self-host node identity and module isolation |
+| `deploy/self-host/` | Turnkey Docker kits for full or module-only nodes |
 
 Parent retains hub/cards/providers/accounts/prices/social/matchmaking/memory/audit until they grow their own AGENTS.md.

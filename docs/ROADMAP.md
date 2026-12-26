@@ -46,6 +46,8 @@ Hedef IA: **Bugün · Alanlar · ＋ · Kasa · Ben** (Masraf ＋ ve alanda).
 
 ---
 
+Self-host / modül ayrımı: `docs/self-host-and-module-isolation.md`. Tam kurulum veya yalnızca `onay` düğümü. Notlar ana ekranı değişmez.
+
 ## Next (öncelik)
 
 - **X16** Masraf modeli + manuel/foto (Faz 5)
