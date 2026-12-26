@@ -1,0 +1,53 @@
+{
+  "version": "2026.12.26-aktif-moduller-ana-menu",
+  "title": "Aktif modüller ana menüde",
+  "released_at": "2026-12-26T22:00:00Z",
+  "summary": "Bir oyun veya modül açılınca ana menüde tek dokunuşla görünür. Kapatınca menüden kalkar. Notlar sade kalır. Gerçek müşteri notu kullanmayın.",
+  "steps": [
+    {
+      "id": "notlar-sade-aktif-menu",
+      "title": "1 · Kapalıyken menü sade",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Gelişim Yolu ve Akış kapalıysa Futbol, Fitness veya Akış kısayolu görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #active-modules-nav, #active-nav-football ve #skill-home yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "modul-ac-ana-menu",
+      "title": "2 · Gelişim Yolu'nu aç",
+      "what": "Ben → Modüller. Gelişim Yolu'nu Açık yapın. Aynı ekranda altta veya masaüstü Aktif grubunda Futbol ve Fitness hemen görünsün.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#module-skill_path",
+      "expect": "#module-toggle-skill_path Açık olur; #active-nav-football ve #active-nav-fitness görünür",
+      "safe_note": "Modülü açmak notları herkese açmaz."
+    },
+    {
+      "id": "futbol-tek-dokunus",
+      "title": "3 · Futbol'a tek dokunuş",
+      "what": "Notlar'a dönün. Ana menüdeki Futbol kısayoluna bir kez dokunun. Gelişim yolu açılsın.",
+      "path": "/admin/notingen",
+      "anchor": "#active-nav-football",
+      "expect": "#active-nav-football görünür; dokununca #skill-home açılır",
+      "safe_note": "Telefonda 390px genişlikte tek elle basılabilmeli."
+    },
+    {
+      "id": "fitness-tek-dokunus",
+      "title": "4 · Fitness'e tek dokunuş",
+      "what": "Ana menüdeki Fitness kısayoluna dokunun. Fitness yolu açılsın.",
+      "path": "/admin/notingen/gelisim?pack=fitness",
+      "anchor": "#active-nav-fitness",
+      "expect": "#active-nav-fitness ve #fitness-path-picker görünür",
+      "safe_note": "1 tekrar yeter. Ağır antrenman yapmayın."
+    },
+    {
+      "id": "modul-kapat-menu-temiz",
+      "title": "5 · Kapatınca menüden kalksın",
+      "what": "Ben → Modüller. Gelişim Yolu'nu Kapalı yapın. Notlar'a dönün. Futbol ve Fitness kısayolları menüden kalkmış olsun. Alt menü yine Notlar · Gelen · Ben kalsın.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#module-toggle-skill_path",
+      "expect": "Kapalı sonrası #active-nav-football yok; #tab-notingen, #tab-inbox ve #tab-more-summary durur",
+      "safe_note": "Kapatmak kayıtlı antrenman notlarını silmez."
+    }
+  ]
+}

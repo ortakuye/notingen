@@ -8,4 +8,7 @@ defmodule EAnyPanel.Capabilities.Capability do
   @callback label() :: String.t()
   @callback blurb() :: String.t()
   @callback default_enabled?() :: boolean()
+  @callback nav_specs() :: [map()]
+
+  @optional_callbacks nav_specs: 0
 end

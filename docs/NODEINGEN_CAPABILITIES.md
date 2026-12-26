@@ -1,6 +1,6 @@
 # NODEINGEN modular capabilities
 
-Design law: everything with the simplicity of a note. Basic users see the same clean note app. Advanced features stay behind Ben → Modules.
+Design law: everything with the simplicity of a note. Basic users see the same clean note app. Advanced features stay behind Ben → Modules. After a module is turned on, it appears in the main menu for 1-tap use and leaves the menu when turned off.
 
 ## Modules (default off)
 

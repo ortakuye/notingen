@@ -59,8 +59,37 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+    socket =
+      socket
+      |> maybe_choose_pack(params)
+      |> apply_action(socket.assigns.live_action, params)
+
+    {:noreply, socket}
   end
+
+  defp maybe_choose_pack(socket, %{"pack" => pack_id}) when is_binary(pack_id) do
+    if pack_id != socket.assigns.pack.id do
+      case SkillPath.choose_pack(socket.assigns.current_user.id, pack_id) do
+        {:ok, %{pack: pack}} ->
+          socket
+          |> assign(
+            pack: pack,
+            env: default_env(pack),
+            session: nil,
+            struggle_help: nil,
+            move: nil
+          )
+          |> refresh()
+
+        _ ->
+          socket
+      end
+    else
+      socket
+    end
+  end
+
+  defp maybe_choose_pack(socket, _), do: socket
 
   defp apply_action(socket, :move, %{"move_id" => move_id}) do
     pack = socket.assigns.pack
@@ -415,7 +444,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
     <EAnyPanelWeb.MobileShell.shell
       flash={@flash}
       scope={@current_scope}
-      current="gelisim"
+      current={@pack.id}
       title={@page_title}
       show_fab={false}
     >
