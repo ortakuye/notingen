@@ -245,10 +245,15 @@ defmodule EAnyPanel.SkillPath.Nutrition do
       |> Enum.filter(fn item -> truthy?(Map.get(checks, item.id)) end)
       |> Enum.map(& &1.label)
 
+    extra_down = String.downcase(extra)
+
+    duplicate_extra? =
+      extra != "" and Enum.any?(labels, &(String.downcase(&1) == extra_down))
+
     parts =
       []
       |> maybe_add(labels != [], Enum.join(labels, " · "))
-      |> maybe_add(extra != "", extra)
+      |> maybe_add(extra != "" and not duplicate_extra?, extra)
 
     Enum.join(parts, "\n")
   end

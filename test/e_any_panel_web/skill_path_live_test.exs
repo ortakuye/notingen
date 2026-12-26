@@ -306,11 +306,14 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(ronaldo, "#nutrition-progress", "Süper")
 
     ronaldo
-    |> form("#nutrition-note-form", %{"note" => "Suyumu içtim"})
+    |> form("#nutrition-note-form", %{"note" => "Bugün erken uyudum"})
     |> render_submit()
 
+    assert has_element?(ronaldo, "#nutrition-note-1")
+    refute render(ronaldo) =~ "Bugün erken uyudum"
+
     notes = EAnyPanel.Hub.list(user.id, "note", "Futbol", "")
-    assert Enum.any?(notes, &(&1.body =~ "Suyumu içtim"))
+    assert Enum.any?(notes, &(&1.body =~ "Bugün erken uyudum"))
 
     {:ok, fitness, _} = live(conn, ~p"/admin/notingen/gelisim")
     fitness |> element("#skill-track-fitness") |> render_click()

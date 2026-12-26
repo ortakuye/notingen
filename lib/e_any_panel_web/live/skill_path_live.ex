@@ -45,6 +45,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
            custom_media: nil,
            attempt_url: "",
            attempt_nonce: 0,
+           nutrition_note_nonce: 0,
            struggle_help: nil,
            weak_foot_message: nil
          )
@@ -252,7 +253,11 @@ defmodule EAnyPanelWeb.SkillPathLive do
            %{"note" => note, "activity" => activity}
          ) do
       {:ok, _} ->
-        {:noreply, socket |> put_flash(:info, "Beslenme notu kaydedildi.") |> refresh()}
+        {:noreply,
+         socket
+         |> assign(:nutrition_note_nonce, socket.assigns.nutrition_note_nonce + 1)
+         |> put_flash(:info, "Beslenme notu kaydedildi.")
+         |> refresh()}
 
       {:error, :empty} ->
         {:noreply, put_flash(socket, :error, "Önce bir madde işaretle veya kısa not yaz.")}
@@ -474,7 +479,11 @@ defmodule EAnyPanelWeb.SkillPathLive do
           <% :challenge -> %>
             <.challenge_panel challenge={@challenge} />
           <% :nutrition -> %>
-            <UI.nutrition_panel :if={@nutrition[:available?]} snapshot={@nutrition} />
+            <UI.nutrition_panel
+              :if={@nutrition[:available?]}
+              snapshot={@nutrition}
+              note_nonce={@nutrition_note_nonce}
+            />
             <p :if={!@nutrition[:available?]} id="nutrition-missing" class="skill-nudge">
               Bu aktivite için beslenme kartı henüz yok.
             </p>

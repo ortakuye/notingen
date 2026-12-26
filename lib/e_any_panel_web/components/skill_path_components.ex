@@ -26,6 +26,14 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         <strong>{@card.level}</strong>
       </div>
       <.link
+        :if={@nutrition?}
+        id="skill-open-nutrition"
+        navigate={~p"/admin/notingen/gelisim/beslenme"}
+        class="skill-hud-chip"
+      >
+        Beslenme
+      </.link>
+      <.link
         :if={@football?}
         id="skill-idol-badge"
         navigate={~p"/admin/notingen/gelisim/idoller"}
@@ -48,14 +56,6 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         class="skill-hud-chip"
       >
         Lig
-      </.link>
-      <.link
-        :if={@nutrition?}
-        id="skill-open-nutrition"
-        navigate={~p"/admin/notingen/gelisim/beslenme"}
-        class="skill-hud-chip"
-      >
-        Beslenme
       </.link>
     </div>
     """
@@ -566,6 +566,7 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   end
 
   attr :snapshot, :map, required: true
+  attr :note_nonce, :integer, default: 0
 
   def nutrition_panel(assigns) do
     ~H"""
@@ -593,7 +594,7 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         <.nutrition_checks snapshot={@snapshot} />
         <form id="nutrition-note-form" phx-submit="nutrition_note" class="today-hero-form">
           <input
-            id="nutrition-note"
+            id={"nutrition-note-#{@note_nonce}"}
             type="text"
             name="note"
             class="skill-quick-input"

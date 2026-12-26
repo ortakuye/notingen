@@ -652,6 +652,7 @@ defmodule EAnyPanel.SkillPathTest do
     assert payload.note.tags =~ "Futbol"
     assert payload.note.body =~ "Suyumu içtim"
     assert payload.note.body =~ "Meyve / sebze yedim"
+    refute payload.note.body =~ "Suyumu içtim\nSuyumu içtim"
     refute SkillPath.home_hidden_note?(payload.note)
     listed = Hub.list(user.id, "note", "Futbol", "")
     assert Enum.any?(listed, &(&1.id == payload.note.id))
