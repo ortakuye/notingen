@@ -132,6 +132,7 @@ defmodule EAnyPanelWeb.ModulesLive do
           <h1 class="text-2xl font-bold">Yalnızca açtıkların görünür</h1>
           <p class="mt-1 text-sm opacity-70">
             Temel not uygulaması aynı kalır. Gelişmiş özellikler isteğe bağlıdır.
+            Açtığın modül ana menüde tek dokunuşla görünür; kapatınca kalkar.
           </p>
           <.link
             navigate={~p"/admin/notingen/sunucu-ayrimi"}

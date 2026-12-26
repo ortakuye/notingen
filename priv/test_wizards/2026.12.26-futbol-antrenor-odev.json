@@ -1,7 +1,7 @@
 {
   "version": "2026.12.26-futbol-antrenor-odev",
   "title": "Futbol antrenör: oyuncu, ödev, gelişim",
-  "released_at": "2026-12-26T21:00:00Z",
+  "released_at": "2026-12-26T22:20:00Z",
   "summary": "Gelişim Yolu açıkken Antrenör ekranında tek satır oyuncu eklenir, liste yapıştırılır, tüm takıma ödev verilir ve Tamamladı / Bekliyor / Zorlandı tek dokunuşla işaretlenir. Rol etiketi ve davet kodu sade durur. Notlar ana sayfası sade kalır.",
   "steps": [
     {

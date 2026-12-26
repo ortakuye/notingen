@@ -1,6 +1,6 @@
 # Gelişim Yolu
 
-Optional skill / mastery engine inside NOTINGEN. Default off under Ben → Modüller → Gelişim Yolu / Futbol.
+Optional skill / mastery engine inside NOTINGEN. Default off under Ben → Modüller → Gelişim Yolu / Futbol. When on, Futbol and Fitness appear in the main menu for 1-tap open (`/admin/notingen/gelisim?pack=`).
 
 ## Why packs
 Core logic does not know football. A pack supplies profile fields, history fields, environments, skill axes, idols, lesson cards and units. Chess can later use ELO and Masa başı without rewriting the engine.

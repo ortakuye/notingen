@@ -19,6 +19,7 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(home, "#notes-home")
     refute has_element?(home, "#skill-home")
     refute has_element?(home, "#more-gelisim")
+    refute has_element?(home, "#active-nav-football")
     refute html =~ "Gelişim Yolu"
 
     {:ok, modules, _} = live(conn, ~p"/admin/notingen/moduller")
@@ -37,6 +38,8 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
 
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
     assert has_element?(home, "#more-gelisim")
+    assert has_element?(home, "#active-nav-football")
+    assert has_element?(home, "#active-nav-fitness")
     assert has_element?(home, "#notes-home")
     refute has_element?(home, "#skill-path")
 

@@ -37,4 +37,31 @@ defmodule EAnyPanel.CapabilitiesTest do
     user = user!()
     assert {:error, :unknown_capability} = Capabilities.enable(user.id, "nope")
   end
+
+  test "enabled modules expose dynamic main-nav items" do
+    user = user!()
+    assert Capabilities.enabled_nav_items(user.id) == []
+
+    {:ok, _} = Capabilities.enable(user.id, "skill_path")
+    ids = Enum.map(Capabilities.enabled_nav_items(user.id), & &1.id)
+    assert "football" in ids
+    assert "fitness" in ids
+    refute "chess" in ids
+    refute "akis" in ids
+
+    {:ok, _} = Capabilities.enable(user.id, "akis")
+    {:ok, _} = Capabilities.enable(user.id, "erp_webhooks")
+    items = Capabilities.enabled_nav_items(user.id)
+    ids = Enum.map(items, & &1.id)
+    assert "akis" in ids
+    assert "erp_webhooks" in ids
+    assert Enum.find(items, &(&1.id == "football")).href =~ "pack=football"
+    assert Enum.find(items, &(&1.id == "erp_webhooks")).href == "/admin/notingen/moduller"
+
+    {:ok, _} = Capabilities.disable(user.id, "skill_path")
+    ids = Enum.map(Capabilities.enabled_nav_items(user.id), & &1.id)
+    refute "football" in ids
+    refute "fitness" in ids
+    assert "akis" in ids
+  end
 end

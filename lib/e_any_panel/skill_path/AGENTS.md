@@ -31,6 +31,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Add nutrition for a sport by implementing `Nutrition.Catalog` and registering it in `Nutrition.Catalogs`
 - Do not hardcode football axes in core logic
 - Keep HomeLive chrome unchanged while the module is off
+- When `skill_path` is on, playable packs appear in the main menu (`#active-nav-football`, `#active-nav-fitness`). `/admin/notingen/gelisim?pack=` selects the pack
 
 ## Verification
 - `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel/activity_submission_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/activity_submission_api_test.exs test/e_any_panel/coach_test.exs test/e_any_panel_web/coach_live_test.exs`
