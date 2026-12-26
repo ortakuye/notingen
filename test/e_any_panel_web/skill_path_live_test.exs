@@ -255,5 +255,76 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(view2, "#idol-path-arda_guler")
     assert has_element?(view2, "#skill-node-ilk-dokunus")
     assert has_element?(view2, "#weak-foot-checkin")
+    assert has_element?(view2, "#nutrition-home")
+    assert has_element?(view2, "#skill-open-nutrition")
+  end
+
+  test "football nutrition tips, idol hint, daily checks and note", %{conn: conn} do
+    user = user!()
+    {:ok, _} = Capabilities.enable(user.id, "skill_path")
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+
+    {:ok, home, _} = live(conn, ~p"/admin/notingen")
+    refute has_element?(home, "#nutrition-panel")
+
+    {:ok, view, html} = live(conn, ~p"/admin/notingen/gelisim")
+    assert has_element?(view, "#skill-open-nutrition")
+    assert has_element?(view, "#nutrition-home")
+    assert has_element?(view, "#nutrition-check-water")
+    refute html =~ "kalori"
+    refute html =~ "diyet"
+
+    view |> element("#nutrition-check-water") |> render_click()
+    assert has_element?(view, "#nutrition-check-water.is-done")
+    assert has_element?(view, "#nutrition-home-progress", "Güzel gidiyor")
+
+    {:ok, nutrition, nutrition_html} = live(conn, ~p"/admin/notingen/gelisim/beslenme")
+    assert has_element?(nutrition, "#nutrition-panel")
+    assert has_element?(nutrition, "#nutrition-idol-tip")
+    assert has_element?(nutrition, "#nutrition-cat-antrenman-oncesi")
+    assert has_element?(nutrition, "#nutrition-cat-antrenman-sonrasi")
+    assert has_element?(nutrition, "#nutrition-cat-mac-gunu")
+    assert has_element?(nutrition, "#nutrition-cat-su-uyku")
+    assert has_element?(nutrition, "#nutrition-cat-dikkat")
+    assert has_element?(nutrition, "#nutrition-check-water.is-done")
+    refute nutrition_html =~ "kalori"
+    refute nutrition_html =~ "kilo"
+    refute nutrition_html =~ "diyet"
+    refute nutrition_html =~ "supplement"
+
+    {:ok, path, _} = live(conn, ~p"/admin/notingen/gelisim")
+    path |> element("#idol-path-arda_guler") |> render_click()
+    {:ok, arda, _} = live(conn, ~p"/admin/notingen/gelisim/beslenme")
+    assert has_element?(arda, "#nutrition-idol-tip-body", "Çeviklik")
+
+    path |> element("#idol-path-cristiano_ronaldo") |> render_click()
+    {:ok, ronaldo, _} = live(conn, ~p"/admin/notingen/gelisim/beslenme")
+    assert has_element?(ronaldo, "#nutrition-idol-tip-body", "zıplama")
+
+    ronaldo |> element("#nutrition-check-produce") |> render_click()
+    ronaldo |> element("#nutrition-check-meal") |> render_click()
+    assert has_element?(ronaldo, "#nutrition-progress", "Süper")
+
+    ronaldo
+    |> form("#nutrition-note-form", %{"note" => "Bugün erken uyudum"})
+    |> render_submit()
+
+    assert has_element?(ronaldo, "#nutrition-note-1")
+    refute render(ronaldo) =~ "Bugün erken uyudum"
+
+    notes = EAnyPanel.Hub.list(user.id, "note", "Futbol", "")
+    assert Enum.any?(notes, &(&1.body =~ "Bugün erken uyudum"))
+
+    {:ok, fitness, _} = live(conn, ~p"/admin/notingen/gelisim")
+    fitness |> element("#skill-track-fitness") |> render_click()
+    assert has_element?(fitness, "#nutrition-home")
+    assert has_element?(fitness, "#skill-open-nutrition")
+
+    {:ok, fitness_nutrition, fitness_html} = live(conn, ~p"/admin/notingen/gelisim/beslenme")
+    assert has_element?(fitness_nutrition, "#nutrition-activity", "Fitness")
+    assert has_element?(fitness_nutrition, "#nutrition-cat-dinlenme")
+    refute fitness_html =~ "kalori"
+    fitness_nutrition |> element("#nutrition-check-water") |> render_click()
+    assert has_element?(fitness_nutrition, "#nutrition-check-water.is-done")
   end
 end

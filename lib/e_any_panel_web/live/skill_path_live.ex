@@ -45,6 +45,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
            custom_media: nil,
            attempt_url: "",
            attempt_nonce: 0,
+           nutrition_note_nonce: 0,
            struggle_help: nil,
            weak_foot_message: nil
          )
@@ -90,6 +91,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
         :log -> "Hızlı not"
         :review -> "İnceleme"
         :challenge -> "Haftanın hareketi"
+        :nutrition -> "Beslenme"
         _ -> "Gelişim Yolu"
       end
 
@@ -226,6 +228,42 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
       _ ->
         {:noreply, put_flash(socket, :error, "Hatırlatıcı ayarlanamadı.")}
+    end
+  end
+
+  def handle_event("nutrition_toggle", %{"id" => item_id}, socket) do
+    activity = nutrition_activity(socket)
+
+    case SkillPath.toggle_nutrition(socket.assigns.current_user.id, item_id, activity) do
+      {:ok, _} ->
+        {:noreply, refresh(socket)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Kayıt alınamadı.")}
+    end
+  end
+
+  def handle_event("nutrition_note", params, socket) do
+    note = get_in(params, ["nutrition", "note"]) || params["note"] || ""
+
+    activity = nutrition_activity(socket)
+
+    case SkillPath.save_nutrition_note(
+           socket.assigns.current_user.id,
+           %{"note" => note, "activity" => activity}
+         ) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:nutrition_note_nonce, socket.assigns.nutrition_note_nonce + 1)
+         |> put_flash(:info, "Beslenme notu kaydedildi.")
+         |> refresh()}
+
+      {:error, :empty} ->
+        {:noreply, put_flash(socket, :error, "Önce bir madde işaretle veya kısa not yaz.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Not kaydedilemedi.")}
     end
   end
 
@@ -378,6 +416,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
       today_task: SkillPath.today_task(user_id, pack_id),
       reminder_queue: SkillPath.reminder_queue(user_id, pack_id),
       weak_foot_done?: EAnyPanel.SkillPath.Daily.weak_foot_done_today?(profile),
+      nutrition: SkillPath.nutrition_snapshot(user_id, pack_id),
       profile_form: profile_form(profile),
       log_form:
         to_form(
@@ -439,6 +478,15 @@ defmodule EAnyPanelWeb.SkillPathLive do
             <.review_panel reviews={@reviews} pack={@pack} />
           <% :challenge -> %>
             <.challenge_panel challenge={@challenge} />
+          <% :nutrition -> %>
+            <UI.nutrition_panel
+              :if={@nutrition[:available?]}
+              snapshot={@nutrition}
+              note_nonce={@nutrition_note_nonce}
+            />
+            <p :if={!@nutrition[:available?]} id="nutrition-missing" class="skill-nudge">
+              Bu aktivite için beslenme kartı henüz yok.
+            </p>
           <% :move -> %>
             <.move_panel
               :if={@move}
@@ -465,6 +513,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
               struggle_help={@struggle_help}
               weak_foot_done?={@weak_foot_done?}
               weak_foot_message={@weak_foot_message}
+              nutrition={@nutrition}
             />
         <% end %>
 
@@ -521,6 +570,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
         done?={@weak_foot_done?}
         message={@weak_foot_message}
       />
+      <UI.nutrition_home :if={@nutrition[:available?]} snapshot={@nutrition} />
       <p :if={!profile_ready?(@profile, @pack)} id="skill-profile-nudge" class="skill-nudge">
         <.link navigate={~p"/admin/notingen/gelisim/profil"}>
           Profilini bir kez yaz, yol açılsın.
@@ -916,6 +966,11 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   defp pack_id(socket), do: socket.assigns.pack.id
+
+  defp nutrition_activity(socket) do
+    snapshot = socket.assigns[:nutrition] || %{}
+    snapshot[:activity_slug] || socket.assigns.pack.id
+  end
 
   defp default_env(%{environments: [%{id: id} | _]}), do: id
   defp default_env(_), do: "home"

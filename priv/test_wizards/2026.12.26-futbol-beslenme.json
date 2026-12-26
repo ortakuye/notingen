@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.26-futbol-beslenme",
+  "title": "Futbol beslenme tavsiyeleri",
+  "released_at": "2026-12-26T22:00:00Z",
+  "summary": "Gelişim Yolu açıkken Futbol ekranından Beslenme'ye 1 dokunuşla geçilir. 5 kısa tavsiye, idol ipucu, 3 günlük kontrol ve #Futbol notu telefonda denenir. Kalori veya diyet dili yoktur. Notlar sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-beslenme",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Beslenme paneli ana sayfada durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #nutrition-panel yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "beslenme-ac",
+      "title": "2 · Beslenme'yi aç",
+      "what": "Gelişim Yolu'nu açın. Üstte Beslenme görünsün. Bir dokunuşla tavsiyeler açılsın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-open-nutrition",
+      "expect": "#skill-open-nutrition ve #nutrition-home görünür",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "beslenme-kartlar",
+      "title": "3 · Beş kısa tavsiye",
+      "what": "Beslenme sayfasında Antrenman Öncesi, Antrenman Sonrası, Maç Günü, Su ve Uyku, Dikkat kartları görünsün. Kalori veya diyet yazısı olmasın.",
+      "path": "/admin/notingen/gelisim/beslenme",
+      "anchor": "#nutrition-panel",
+      "expect": "#nutrition-cat-antrenman-oncesi, #nutrition-cat-antrenman-sonrasi, #nutrition-cat-mac-gunu, #nutrition-cat-su-uyku ve #nutrition-cat-dikkat görünür",
+      "safe_note": "Sadece okuyun. Gerçek öğün fotoğrafı yüklemeyin."
+    },
+    {
+      "id": "idol-ipucu",
+      "title": "4 · İdol ipucu",
+      "what": "Yola dönün. Arda yolunu seçin. Beslenme'de Arda ipucu görünsün. Sonra Ronaldo'yu seçip ipucunun değiştiğini görün.",
+      "path": "/admin/notingen/gelisim/beslenme",
+      "anchor": "#nutrition-idol-tip",
+      "expect": "#nutrition-idol-tip-body seçili yola göre değişir",
+      "safe_note": "Yol değişince eski antrenman ilerlemesi silinmez."
+    },
+    {
+      "id": "gunluk-kontrol",
+      "title": "5 · Üç günlük kontrol",
+      "what": "Suyumu içtim, Meyve / sebze yedim ve Antrenman öğünüm tamamdı maddelerine tek tek dokunun. İlerleme yazısı güncellensin.",
+      "path": "/admin/notingen/gelisim/beslenme",
+      "anchor": "#nutrition-checks",
+      "expect": "#nutrition-activity, #nutrition-check-water, #nutrition-check-produce, #nutrition-check-meal ve #nutrition-progress görünür",
+      "safe_note": "Tek dokunuş yeter. Tartı veya ölçü kullanmayın."
+    },
+    {
+      "id": "beslenme-notu",
+      "title": "6 · #Futbol notu",
+      "what": "Kısa bir satır yazıp #Futbol notuna yaz'a dokunun. Notlar'a dönün. #Futbol etiketli kısa not listede görünsün.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; kaydedilen Futbol notu listede durur",
+      "safe_note": "Kısa test cümlesi yazın. Örnek: Suyumu içtim."
+    },
+    {
+      "id": "futbol-durur-beslenme",
+      "title": "7 · Futbol yolu bozulmasın",
+      "what": "Gelişim'e dönün. Bugünün 5 dakikalık görevi, Yaptım ve Genel / Arda / Ronaldo seçenekleri yine görünsün.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task",
+      "expect": "#today-task, #idol-path-genel ve #idol-path-arda_guler görünür",
+      "safe_note": "Beslenme kontrolü antrenman yıldızlarını silmez."
+    }
+  ]
+}

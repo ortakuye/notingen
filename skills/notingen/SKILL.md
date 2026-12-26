@@ -77,6 +77,9 @@ Core tools:
 | `hashtag_list` | List hashtags used on notes |
 | `card_search` | Search notes and link cards |
 | `vault_request` | Ask a human to approve secret use. Never returns the secret |
+| `skill_path_nutrition` | Read youth-safe nutrition tips and today's check. Optional `activity` slug |
+| `skill_path_nutrition_check` | Toggle a catalog daily item. Optional `activity` |
+| `skill_path_nutrition_note` | Save today's check as a short tagged note |
 
 Example create:
 
@@ -111,6 +114,9 @@ python3 cli/notingen notes read 123
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen notes tag 123 "Fikri,SAP"
 python3 cli/notingen hashtags
+python3 cli/notingen nutrition --activity futbol
+python3 cli/notingen nutrition check water --activity futbol
+python3 cli/notingen nutrition note --note "Suyumu ictim" --activity futbol
 ```
 
 Rust client (ADR 007), after `cd native && cargo build -p notingen --release`:
@@ -137,6 +143,9 @@ curl -sS "$NOTINGEN_URL/api/hub/notes" \
 
 curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
   -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/skill_path/nutrition?activity=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
 ```
 
 ## Workflows
@@ -159,6 +168,15 @@ curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
 1. Read the note.
 2. Update `tags` (keep old tags unless the human asked to replace them).
 3. Read again to confirm.
+
+### Activity nutrition
+
+Use this only when Gelişim Yolu is on and the human asks about food, water, or sleep habits for an activity.
+
+1. Pass `activity` as a slug such as `futbol`, `fitness`, or `satranc`. Omit it to use the active Gelişim track.
+2. `skill_path_nutrition` reads that catalog's tip cards, path hint, and today's checks.
+3. `skill_path_nutrition_check` toggles a catalog item id from the snapshot.
+4. `skill_path_nutrition_note` writes a short tagged note. Do not add calorie, diet, or supplement advice.
 
 ## Safe usage
 

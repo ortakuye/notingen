@@ -36,6 +36,8 @@ Eski `/api/notes` ve MCP `note_create` dosya/Markdown deposudur; mevcut istemcil
 Araçlar: `hub_note_list`, `hub_note_search`, `hub_note_read`, `hub_note_create`, `hub_note_update`, `hashtag_list`.  
 `#Fikri` başlık, gövde veya `tags` içinde yeter.
 
+Gelişim Yolu açıksa beslenme: `skill_path_nutrition`, `skill_path_nutrition_check`, `skill_path_nutrition_note`. `activity` slug: `futbol`, `fitness`, `satranc`. Kalori, diyet veya takviye dili yok.
+
 Ayrıntı: `docs/NOTINGEN_MCP_VAULT.md`.
 
 ## CLI
@@ -48,6 +50,8 @@ python3 cli/notingen notes list
 python3 cli/notingen notes search Fikri
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen hashtags
+python3 cli/notingen nutrition --activity futbol
+python3 cli/notingen nutrition check water --activity futbol
 ```
 
 Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
@@ -61,6 +65,9 @@ Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
 | GET | `/api/hub/notes/:id` | Oku |
 | PATCH | `/api/hub/notes/:id` | Güncelle / etiketle |
 | GET | `/api/hub/hashtags` | Hashtag listesi |
+| GET | `/api/skill_path/nutrition?activity=futbol` | Aktivite beslenme tavsiyesi ve günlük kontrol |
+| POST | `/api/skill_path/nutrition/check` | Katalog maddesini işaretle (`activity` + `item`) |
+| POST | `/api/skill_path/nutrition/note` | Kontrolü kısa etiketli nota yaz |
 
 Auth: `Authorization: Bearer YOUR_NOTINGEN_TOKEN`.
 

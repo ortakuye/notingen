@@ -97,6 +97,30 @@ def cmd_hashtags(_args: argparse.Namespace) -> None:
     dump(request("GET", "/api/hub/hashtags"))
 
 
+def activity_query(activity: str) -> str:
+    if not activity:
+        return ""
+    return "?" + urllib.parse.urlencode({"activity": activity})
+
+
+def cmd_nutrition(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/skill_path/nutrition" + activity_query(args.activity)))
+
+
+def cmd_nutrition_check(args: argparse.Namespace) -> None:
+    body = {"item": args.item}
+    if args.activity:
+        body["activity"] = args.activity
+    dump(request("POST", "/api/skill_path/nutrition/check", body))
+
+
+def cmd_nutrition_note(args: argparse.Namespace) -> None:
+    body = {"note": args.note or ""}
+    if args.activity:
+        body["activity"] = args.activity
+    dump(request("POST", "/api/skill_path/nutrition/note", body))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="notingen", description="NOTINGEN hub notes CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +158,21 @@ def build_parser() -> argparse.ArgumentParser:
     tag_p.set_defaults(func=cmd_notes_tag)
 
     sub.add_parser("hashtags", help="List hashtags").set_defaults(func=cmd_hashtags)
+
+    nutrition = sub.add_parser("nutrition", help="Activity nutrition tips and daily check")
+    nutrition.add_argument("--activity", "-a", default="", help="futbol, fitness, satranc, ...")
+    nutrition.set_defaults(func=cmd_nutrition)
+    nutrition_sub = nutrition.add_subparsers(dest="nutrition_command")
+
+    check_p = nutrition_sub.add_parser("check", help="Toggle a catalog daily item")
+    check_p.add_argument("item")
+    check_p.add_argument("--activity", "-a", default="")
+    check_p.set_defaults(func=cmd_nutrition_check)
+
+    note_p = nutrition_sub.add_parser("note", help="Save today's check as a tagged note")
+    note_p.add_argument("--note", "-n", default="")
+    note_p.add_argument("--activity", "-a", default="")
+    note_p.set_defaults(func=cmd_nutrition_note)
     return parser
 
 

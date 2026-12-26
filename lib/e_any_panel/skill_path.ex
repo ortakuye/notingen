@@ -21,6 +21,7 @@ defmodule EAnyPanel.SkillPath do
     MoveMedia,
     NodeProgress,
     Notes,
+    Nutrition,
     Packs,
     Profile,
     Settings
@@ -250,6 +251,18 @@ defmodule EAnyPanel.SkillPath do
       Daily.weak_foot_checkin(user_id, pack_id)
     end
   end
+
+  def nutrition_snapshot(user_id, activity \\ nil), do: Nutrition.snapshot(user_id, activity)
+
+  def toggle_nutrition(user_id, item_id, activity \\ nil) do
+    Nutrition.toggle(user_id, item_id, activity)
+  end
+
+  def save_nutrition_note(user_id, attrs \\ %{}, activity \\ nil) do
+    Nutrition.save_note(user_id, attrs, activity)
+  end
+
+  def nutrition_available?(pack_or_slug), do: Nutrition.available?(pack_or_slug)
 
   def idol_paths(pack_id \\ Packs.default_id()), do: Packs.idol_paths(Packs.get!(pack_id))
 

@@ -2535,7 +2535,8 @@ input.ntg-search {
 .today-hero,
 .reminder-queue,
 .weak-foot-spark,
-.reminder-card {
+.reminder-card,
+.nutrition-card {
   display: grid;
   gap: 0.55rem;
   padding: 0.9rem 0.95rem;
@@ -2611,6 +2612,42 @@ input.ntg-search {
 .today-hero-struggle {
   border-color: #d4a27f;
   background: color-mix(in srgb, #d4a27f 18%, var(--color-base-100));
+}
+
+.nutrition-home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.nutrition-checks {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.nutrition-check-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  width: 100%;
+  text-align: left;
+  border-radius: 0.95rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.55rem 0.8rem;
+  color: var(--color-base-content);
+}
+
+.nutrition-check-btn.is-done {
+  border-color: #c8f542;
+  background: color-mix(in srgb, #c8f542 16%, var(--color-base-100));
+}
+
+.nutrition-check-mark {
+  width: 1.4rem;
+  font-weight: 800;
 }
 
 .skill-node.is-needs_practice .skill-node-mark {
