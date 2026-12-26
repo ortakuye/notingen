@@ -169,7 +169,7 @@ defmodule EAnyPanelWeb.ModulesLive do
         >
           <h2 class="font-semibold">Gelişim Yolu</h2>
           <p class="mt-1 text-sm opacity-70">
-            İlk paket Futbol. Satranç ve diğer paketler sonra. Not almak kadar sade: yol, 1 satır not, foto, kısa video.
+            Futbol ve Fitness. Satranç sonra. Not almak kadar sade: yol, 1 satır not, foto, kısa video.
           </p>
           <.link
             id="skill-path-open"

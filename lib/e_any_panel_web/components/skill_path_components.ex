@@ -6,6 +6,10 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   attr :card, :map, required: true
 
   def hud(assigns) do
+    pack = assigns.card[:pack]
+    football? = is_nil(pack) or pack.id == "football"
+    assigns = assign(assigns, :football?, football?)
+
     ~H"""
     <div id="skill-hud" class="skill-hud">
       <div id="skill-streak" class="skill-hud-chip">
@@ -21,6 +25,7 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         <strong>{@card.level}</strong>
       </div>
       <.link
+        :if={@football?}
         id="skill-idol-badge"
         navigate={~p"/admin/notingen/gelisim/idoller"}
         class="skill-hud-chip skill-idol-chip"
@@ -35,7 +40,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
       >
         Antrenman
       </.link>
-      <.link id="skill-open-league" navigate={~p"/admin/notingen/gelisim/lig"} class="skill-hud-chip">
+      <.link
+        :if={@football?}
+        id="skill-open-league"
+        navigate={~p"/admin/notingen/gelisim/lig"}
+        class="skill-hud-chip"
+      >
         Lig
       </.link>
     </div>
@@ -46,10 +56,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   attr :pack, :map, default: nil
 
   def path(assigns) do
+    pack_id = (assigns.pack && assigns.pack.id) || "football"
+
     units =
       Enum.map(assigns.units, fn unit ->
         unit
-        |> Map.put(:cover, unit_cover_src(unit.id))
+        |> Map.put(:cover, unit_cover_src(unit.id, pack_id))
         |> Map.put(:stats, path_stats([unit]))
       end)
 
@@ -102,7 +114,7 @@ defmodule EAnyPanelWeb.SkillPathComponents do
           >
             <.link
               id={"skill-node-link-#{node.id}"}
-              navigate={~p"/admin/notingen/gelisim/hareket/#{node.id}"}
+              navigate={~p"/admin/notingen/gelisim/hareket/#{node[:move_id] || node.id}"}
               class="skill-node-btn"
             >
               <span class="skill-node-mark">{node_mark(node)}</span>
@@ -148,8 +160,11 @@ defmodule EAnyPanelWeb.SkillPathComponents do
 
   attr :move, :map, required: true
 
+  attr :pack, :map, default: nil
+
   def diagram(assigns) do
-    cover = move_cover_src(assigns.move.id)
+    pack_id = (assigns.pack && assigns.pack.id) || "football"
+    cover = move_cover_src(assigns.move.id, pack_id)
     assigns = assign(assigns, :cover, cover)
 
     ~H"""
@@ -190,8 +205,11 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   attr :youtube_id, :string, default: nil
   attr :watch, :string, required: true
 
+  attr :pack, :map, default: nil
+
   def youtube_preview(assigns) do
-    cover = move_cover_src(assigns.move.id) || "/images/logo.svg"
+    pack_id = (assigns[:pack] && assigns.pack.id) || "football"
+    cover = move_cover_src(assigns.move.id, pack_id) || "/images/logo.svg"
     thumb = youtube_thumb_src(assigns.youtube_id) || cover
     assigns = assign(assigns, cover: cover, thumb: thumb)
 
@@ -220,8 +238,8 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     """
   end
 
-  def unit_cover_src(unit_id), do: static_cover("units", unit_id)
-  def move_cover_src(move_id), do: static_cover("moves", move_id)
+  def unit_cover_src(unit_id, pack_id \\ "football"), do: static_cover(pack_id, "units", unit_id)
+  def move_cover_src(move_id, pack_id \\ "football"), do: static_cover(pack_id, "moves", move_id)
 
   def youtube_thumb_src(id) when is_binary(id) and id != "" do
     "https://img.youtube.com/vi/#{id}/hqdefault.jpg"
@@ -279,25 +297,259 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     %{done: done, total: total, pct: pct}
   end
 
-  defp static_cover(kind, id) when is_binary(id) do
-    rel = "images/gelisim/futbol/#{kind}/#{id}.jpg"
+  defp static_cover(pack_id, kind, id) when is_binary(id) do
+    folder = EAnyPanel.SkillPath.Packs.cover_folder(pack_id)
 
-    case :code.priv_dir(:e_any_panel) do
-      priv when is_list(priv) or is_binary(priv) ->
-        path = Path.join([to_string(priv), "static", rel])
-        if File.regular?(path), do: "/" <> rel, else: nil
+    Enum.find_value([".svg", ".jpg", ".png", ".webp"], fn ext ->
+      rel = "images/gelisim/#{folder}/#{kind}/#{id}#{ext}"
 
-      _ ->
-        nil
-    end
+      case :code.priv_dir(:e_any_panel) do
+        priv when is_list(priv) or is_binary(priv) ->
+          path = Path.join([to_string(priv), "static", rel])
+          if File.regular?(path), do: "/" <> rel, else: nil
+
+        _ ->
+          nil
+      end
+    end)
   end
 
-  defp static_cover(_, _), do: nil
+  defp static_cover(_, _, _), do: nil
+
+  attr :paths, :list, required: true
+  attr :active_id, :string, required: true
+  attr :kicker, :string, default: "İdol yolu"
+  attr :picker_id, :string, default: "idol-path-picker"
+
+  def idol_path_picker(assigns) do
+    ~H"""
+    <div id={@picker_id} class="idol-path-picker">
+      <p class="skill-path-kicker">{@kicker}</p>
+      <div class="idol-path-choices">
+        <button
+          :for={path <- @paths}
+          type="button"
+          id={"idol-path-#{path.id}"}
+          phx-click="choose_idol_path"
+          phx-value-id={path.id}
+          class={["idol-path-btn", @active_id == path.id && "is-selected"]}
+        >
+          <strong>{path.title}</strong>
+          <span>{path.slogan}</span>
+        </button>
+      </div>
+    </div>
+    """
+  end
+
+  attr :packs, :list, required: true
+  attr :active_id, :string, required: true
+
+  def track_picker(assigns) do
+    ~H"""
+    <div id="skill-track-picker" class="idol-path-picker">
+      <p class="skill-path-kicker">Gelişim yolu</p>
+      <div class="skill-track-choices">
+        <button
+          :for={pack <- @packs}
+          type="button"
+          id={"skill-track-#{pack.id}"}
+          phx-click="choose_pack"
+          phx-value-id={pack.id}
+          class={["idol-path-btn", @active_id == pack.id && "is-selected"]}
+        >
+          <strong>{pack.label}</strong>
+          <span>{track_slogan(pack)}</span>
+        </button>
+      </div>
+    </div>
+    """
+  end
+
+  attr :task, :map, required: true
+  attr :struggle_help, :string, default: nil
+  attr :pack, :map, default: nil
+
+  def today_hero(assigns) do
+    step = assigns.task.step
+    move_id = step && (step[:move_id] || step.move_id)
+    pack_id = (assigns.pack && assigns.pack.id) || "football"
+    cover = move_id && move_cover_src(move_id, pack_id)
+    note_tag = assigns.task[:note_tag] || (assigns.pack && assigns.pack.label) || "Futbol"
+    target_label = assigns.task[:target_label]
+
+    assigns =
+      assign(assigns,
+        step: step,
+        move_id: move_id,
+        cover: cover,
+        note_tag: note_tag,
+        target_label: target_label
+      )
+
+    ~H"""
+    <article :if={@step} id="today-task" class={["today-hero", @task.due? && "is-due"]}>
+      <p class="skill-path-kicker">Bugünün 5 dakikalık görevi</p>
+      <h2 id="today-task-title" class="today-hero-title">{@step.title}</h2>
+      <p id="today-task-meta" class="today-hero-meta">
+        {@step.minutes} dk · {@step.reps} tekrar
+      </p>
+      <p :if={@target_label} id="today-task-target" class="today-hero-target">{@target_label}</p>
+      <img
+        :if={@cover}
+        id="today-task-visual"
+        class="today-hero-visual"
+        src={@cover}
+        alt={@step.title}
+        width="960"
+        height="540"
+      />
+      <p id="today-task-tip" class="today-hero-tip">{@step.tip}</p>
+      <p id="today-task-stars" class="today-hero-stars" aria-label={"#{@task.stars} yıldız"}>
+        {star_marks(@task.stars)}
+      </p>
+      <p :if={@task.nudge} id="today-task-nudge" class="today-hero-nudge">{@task.nudge}</p>
+      <p :if={@struggle_help} id="today-task-easier" class="today-hero-easier">{@struggle_help}</p>
+      <form id="today-task-form" phx-submit="hero_action" class="today-hero-form">
+        <input type="hidden" name="node_id" value={@step.id} />
+        <input
+          id="today-task-note"
+          type="text"
+          name="note"
+          class="skill-quick-input"
+          placeholder="1 satır antrenman notu (isteğe bağlı)"
+          autocomplete="off"
+        />
+        <label id="today-task-save-wrap" class="today-hero-save">
+          <input id="today-task-save-note" type="checkbox" name="save_note" value="true" checked />
+          Notlara #{@note_tag} olarak kaydet
+        </label>
+        <div class="today-hero-actions">
+          <button
+            id="today-task-done"
+            type="submit"
+            name="intent"
+            value="done"
+            class="btn btn-primary min-h-11"
+          >
+            Yaptım! ⭐
+          </button>
+          <button
+            id="today-task-struggle"
+            type="submit"
+            name="intent"
+            value="struggle"
+            class="btn min-h-11 today-hero-struggle"
+          >
+            Zorlandım, tekrar hatırlat
+          </button>
+        </div>
+      </form>
+      <button
+        :if={@task.can_advance?}
+        id="today-task-advance"
+        type="button"
+        class="btn min-h-11"
+        phx-click="hero_advance"
+        phx-value-id={@step.id}
+      >
+        Sonraki harekete geç
+      </button>
+    </article>
+    """
+  end
+
+  attr :items, :list, required: true
+
+  def reminder_queue(assigns) do
+    ~H"""
+    <section :if={@items != []} id="reminder-queue" class="reminder-queue">
+      <h2 class="today-hero-title">Bugün Tekrar Dene / Hatırlatıcı</h2>
+      <article
+        :for={item <- @items}
+        id={"reminder-#{item.node_id}"}
+        class={["reminder-card", item.due? && "is-due"]}
+      >
+        <p class="font-semibold">{item.title}</p>
+        <p :if={item.due?} id={"reminder-nudge-#{item.node_id}"} class="today-hero-nudge">
+          Bu harekette biraz takılmıştık — bugün kolay adımla 3 dakika tekrar deneyelim!
+        </p>
+        <p class="today-hero-easier">{item.easier}</p>
+        <div class="reminder-cadence" id={"reminder-cadence-#{item.node_id}"}>
+          <button
+            type="button"
+            id={"reminder-#{item.node_id}-1"}
+            class={["btn min-h-11", item.reminder_interval_days == 1 && "btn-primary"]}
+            phx-click="set_reminder"
+            phx-value-id={item.node_id}
+            phx-value-days="1"
+          >
+            Yarın
+          </button>
+          <button
+            type="button"
+            id={"reminder-#{item.node_id}-2"}
+            class={["btn min-h-11", item.reminder_interval_days == 2 && "btn-primary"]}
+            phx-click="set_reminder"
+            phx-value-id={item.node_id}
+            phx-value-days="2"
+          >
+            2 gün sonra
+          </button>
+          <button
+            type="button"
+            id={"reminder-#{item.node_id}-3"}
+            class={["btn min-h-11", item.reminder_interval_days == 3 && "btn-primary"]}
+            phx-click="set_reminder"
+            phx-value-id={item.node_id}
+            phx-value-days="3"
+          >
+            3 gün sonra
+          </button>
+        </div>
+      </article>
+    </section>
+    """
+  end
+
+  attr :done?, :boolean, default: false
+  attr :message, :string, default: nil
+
+  def weak_foot_spark(assigns) do
+    ~H"""
+    <div id="weak-foot-spark" class="weak-foot-spark">
+      <button
+        id="weak-foot-checkin"
+        type="button"
+        class="btn min-h-11"
+        phx-click="weak_foot"
+      >
+        Zayıf ayakla 10 dokunuş yaptım
+      </button>
+      <p :if={@done? or @message} id="weak-foot-copy" class="today-hero-tip">
+        {@message || "Kaldığın yerden devam!"}
+      </p>
+    </div>
+    """
+  end
+
+  defp track_slogan(%{id: "fitness"}), do: "1 tekrarla başla, yaptıkça artsın"
+  defp track_slogan(%{id: "football"}), do: "İdol yolları ve 5 dakikalık görev"
+  defp track_slogan(_), do: "Kısa günlük adım"
+
+  defp star_marks(stars) when is_integer(stars) do
+    filled = String.duplicate("★", max(stars, 0))
+    empty = String.duplicate("☆", max(3 - stars, 0))
+    filled <> empty
+  end
+
+  defp star_marks(_), do: "☆☆☆"
 
   defp node_mark(%{state: "mastered", badge: "gold"}), do: "★"
   defp node_mark(%{state: "mastered", badge: "silver"}), do: "◆"
   defp node_mark(%{state: "mastered"}), do: "●"
   defp node_mark(%{state: "completed"}), do: "✓"
+  defp node_mark(%{state: "needs_practice"}), do: "↻"
   defp node_mark(%{state: "current"}), do: "►"
   defp node_mark(%{state: "locked"}), do: "·"
   defp node_mark(_), do: "○"

@@ -12,6 +12,7 @@ defmodule EAnyPanel.SkillPath do
 
   alias EAnyPanel.SkillPath.{
     Attempt,
+    Daily,
     Generator,
     League,
     Log,
@@ -21,7 +22,8 @@ defmodule EAnyPanel.SkillPath do
     NodeProgress,
     Notes,
     Packs,
-    Profile
+    Profile,
+    Settings
   }
 
   @capability "skill_path"
@@ -35,6 +37,43 @@ defmodule EAnyPanel.SkillPath do
 
   def playable_packs, do: Packs.playable()
   def pack(id \\ Packs.default_id()), do: Packs.get!(id)
+
+  def active_pack_id(user_id) do
+    case Repo.get_by(Settings, user_id: user_id) do
+      %Settings{active_pack_id: id} when is_binary(id) ->
+        pack = Packs.get(id)
+        if pack && pack.playable?, do: id, else: Packs.default_id()
+
+      _ ->
+        Packs.default_id()
+    end
+  end
+
+  def active_pack(user_id), do: Packs.get!(active_pack_id(user_id))
+
+  def choose_pack(user_id, pack_id) when is_binary(pack_id) do
+    pack = Packs.get(pack_id)
+
+    with :ok <- require_enabled(user_id),
+         %{playable?: true} <- pack || {:error, :unknown_pack} do
+      settings =
+        case Repo.get_by(Settings, user_id: user_id) do
+          nil -> %Settings{user_id: user_id}
+          existing -> existing
+        end
+
+      {:ok, _} =
+        settings
+        |> Settings.changeset(%{active_pack_id: pack.id})
+        |> Repo.insert_or_update()
+
+      {:ok, profile} = ensure_profile(user_id, pack.id)
+      {:ok, %{pack: pack, profile: profile}}
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :unknown_pack}
+    end
+  end
 
   def home_hidden_note?(entry), do: Notes.hidden_from_home?(entry)
 
@@ -50,7 +89,12 @@ defmodule EAnyPanel.SkillPath do
 
         {:ok, profile} =
           %Profile{user_id: user_id}
-          |> Profile.changeset(%{pack_id: pack_id, fields: %{}, skill_ratings: ratings})
+          |> Profile.changeset(%{
+            pack_id: pack_id,
+            fields: %{},
+            skill_ratings: ratings,
+            active_idol_path: Packs.default_path_id(pack)
+          })
           |> Repo.insert()
 
         {:ok, maybe_seed_notes(user_id, pack, profile)}
@@ -127,31 +171,87 @@ defmodule EAnyPanel.SkillPath do
   def path(user_id, pack_id \\ Packs.default_id()) do
     pack = Packs.get!(pack_id)
     progress = progress_map(user_id, pack_id)
-    node_ids = Packs.node_ids(pack)
-    current_id = current_node_id(node_ids, progress)
 
-    Enum.map(pack.units, fn unit ->
-      nodes =
-        Enum.map(unit.node_ids, fn node_id ->
-          move = Packs.move(pack, node_id)
-          row = Map.get(progress, node_id)
-          state = node_state(node_id, node_ids, progress, current_id)
+    case Daily.path_units(user_id, pack_id, progress, &current_node_id/2, &node_state/4) do
+      :curriculum ->
+        node_ids = Packs.node_ids(pack)
+        current_id = current_node_id(node_ids, progress)
 
-          %{
-            id: node_id,
-            title: (move && move.title) || node_id,
-            move: move,
-            state: state,
-            badge: (row && row.badge) || "none",
-            practice_count: (row && row.practice_count) || 0,
-            best_score: (row && row.best_score) || 0,
-            note_id: move_note_id(user_id, pack_id, node_id)
-          }
+        Enum.map(pack.units, fn unit ->
+          nodes =
+            Enum.map(unit.node_ids, fn node_id ->
+              move = Packs.move(pack, node_id)
+              row = Map.get(progress, node_id)
+              state = node_state(node_id, node_ids, progress, current_id)
+
+              %{
+                id: node_id,
+                title: (move && move.title) || node_id,
+                move: move,
+                move_id: node_id,
+                state: state,
+                badge: (row && row.badge) || "none",
+                practice_count: (row && row.practice_count) || 0,
+                best_score: (row && row.best_score) || 0,
+                mastery_stars: (row && row.mastery_stars) || 0,
+                needs_practice: row && row.needs_practice,
+                note_id: move_note_id(user_id, pack_id, node_id)
+              }
+            end)
+
+          Map.put(unit, :nodes, nodes)
         end)
 
-      Map.put(unit, :nodes, nodes)
-    end)
+      units ->
+        units
+    end
   end
+
+  def choose_idol_path(user_id, path_id, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.choose_path(user_id, path_id, pack_id)
+    end
+  end
+
+  def today_task(user_id, pack_id \\ Packs.default_id()), do: Daily.today_task(user_id, pack_id)
+
+  def reminder_queue(user_id, pack_id \\ Packs.default_id()),
+    do: Daily.reminder_queue(user_id, pack_id)
+
+  def due_futbol_reminder(user_id), do: Daily.due_banner(user_id)
+  def due_reminder(user_id), do: Daily.due_banner(user_id)
+
+  def mark_move_done(user_id, node_id, attrs \\ %{}, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.mark_done(user_id, node_id, attrs, pack_id)
+    end
+  end
+
+  def mark_move_struggle(user_id, node_id, attrs \\ %{}, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.mark_struggle(user_id, node_id, attrs, pack_id)
+    end
+  end
+
+  def advance_move(user_id, node_id, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.advance(user_id, node_id, pack_id)
+    end
+  end
+
+  def set_reminder_days(user_id, node_id, days, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.set_reminder_days(user_id, node_id, days, pack_id)
+    end
+  end
+
+  def weak_foot_checkin(user_id, pack_id \\ Packs.default_id()) do
+    with :ok <- require_enabled(user_id) do
+      Daily.weak_foot_checkin(user_id, pack_id)
+    end
+  end
+
+  def idol_paths(pack_id \\ Packs.default_id()), do: Packs.idol_paths(Packs.get!(pack_id))
 
   def generate_session(user_id, opts, pack_id \\ Packs.default_id()) do
     with :ok <- require_enabled(user_id),

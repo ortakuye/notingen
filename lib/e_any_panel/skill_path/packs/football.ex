@@ -18,7 +18,8 @@ defmodule EAnyPanel.SkillPath.Packs.Football do
       idols: idols(),
       moves: moves(),
       units: units(),
-      weekly_challenge_ids: ~w(trivela makas duvar-pasi ilk-dokunus)
+      weekly_challenge_ids: ~w(trivela makas duvar-pasi ilk-dokunus),
+      idol_paths: idol_paths()
     }
   end
 
@@ -611,6 +612,235 @@ defmodule EAnyPanel.SkillPath.Packs.Football do
         "coordination drill kids soccer"
       )
     ]
+  end
+
+  defp idol_paths do
+    [
+      %{
+        id: "genel",
+        idol_id: nil,
+        title: "Genel Futbol Yolu",
+        slogan: "Beş ünite, adım adım",
+        kind: "curriculum",
+        steps: nil
+      },
+      %{
+        id: "arda_guler",
+        idol_id: "arda-guler",
+        title: "Ben Arda Güler olacağım",
+        slogan: "Sol ayak, dar alan, ilk dokunuş",
+        kind: "idol",
+        steps: arda_steps()
+      },
+      %{
+        id: "cristiano_ronaldo",
+        idol_id: "cristiano-ronaldo",
+        title: "Ben Ronaldo olacağım",
+        slogan: "Hızlı adım, şut, sıçrama",
+        kind: "idol",
+        steps: ronaldo_steps()
+      }
+    ]
+  end
+
+  defp arda_steps do
+    [
+      path_step(
+        "arda-l1-taban",
+        "taban-cekme",
+        "Sol ayak tabanla top çekme",
+        1,
+        3,
+        10,
+        "3 dk · 10 tekrar",
+        "Sol ayak tabanınla topu yavaşça geri çek. 10 kez yeter.",
+        "Önce top dururken yavaşça 5 kez dene."
+      ),
+      path_step(
+        "arda-l2-sol-kontrol",
+        "zayif-ayak-kontrol",
+        "Sol ayak kontrolü",
+        2,
+        4,
+        10,
+        "4 dk · 10 tekrar",
+        "Sadece sol ayak. Topu yakın tut, acele etme.",
+        "Önce sol ayakla topu 5 kez durdur, sonra devam et."
+      ),
+      path_step(
+        "arda-l3-ilk-dokunus",
+        "ilk-dokunus",
+        "Dar alan ilk dokunuş",
+        3,
+        4,
+        10,
+        "4 dk · 10 tekrar",
+        "İlk dokunuşla topu bir adım öne al. Dar alan yeter.",
+        "Önce duran topa yumuşak 5 dokunuş yap."
+      ),
+      path_step(
+        "arda-l4-v",
+        "v-hareketi",
+        "Dar alanda V hareketi",
+        4,
+        4,
+        8,
+        "4 dk · 8 tekrar",
+        "Tabanla çek, dış ayakla V çiz. Evde sessiz çalış.",
+        "Önce sadece taban çekmeyi 5 kez tekrarla."
+      ),
+      path_step(
+        "arda-l5-vucut",
+        "vucut-calimi",
+        "Vücut çalımı",
+        5,
+        5,
+        8,
+        "5 dk · 8 tekrar",
+        "Omuz bir yöne, kalça ters yöne. Top diğer ayakta kalsın.",
+        "Önce topsuz 5 kez omuz yatır, sonra topla dene."
+      ),
+      path_step(
+        "arda-l6-ara-pas",
+        "kisa-pas",
+        "Ara pas",
+        6,
+        5,
+        10,
+        "5 dk · 10 pas",
+        "İç ayakla kısa ara pas. Hedef küçük olsun.",
+        "Önce 5 yavaş iç ayak pası, tempo sonra gelsin."
+      ),
+      path_step(
+        "arda-l7-trivela",
+        "trivela",
+        "Trivela",
+        7,
+        5,
+        8,
+        "5 dk · 8 vuruş",
+        "Ayak dışıyla topun dış yanına sürt. Falso sonra gelir.",
+        "Önce dış ayakla 5 yavaş dokunuş, vuruş sonra."
+      ),
+      path_step(
+        "arda-l8-duran-top",
+        "plase",
+        "Duran top",
+        8,
+        5,
+        8,
+        "5 dk · 8 plase",
+        "Duran topa iç ayakla köşeyi seç. Yerleştir, kaldırma.",
+        "Önce duran topa 5 yavaş iç ayak vuruşu yap."
+      )
+    ]
+  end
+
+  defp ronaldo_steps do
+    [
+      path_step(
+        "ronaldo-l1-makas",
+        "makas",
+        "Durarak tek sahte adım (step-over)",
+        1,
+        3,
+        10,
+        "3 dk · 10 tekrar",
+        "Dur, topun üzerinden bir sahte adım at. 10 kez yeter.",
+        "Önce topsuz 5 sahte adım, sonra topu koy."
+      ),
+      path_step(
+        "ronaldo-l2-cift-makas",
+        "cift-makas",
+        "Çift sahte adım",
+        2,
+        4,
+        8,
+        "4 dk · 8 tekrar",
+        "Sağ makas, hemen sol makas. İkinci adımdan sonra çık.",
+        "Önce tek makası 5 kez yavaşça tekrarla."
+      ),
+      path_step(
+        "ronaldo-l3-yon",
+        "yon-degistirme",
+        "Patlayıcı yön değiştirme",
+        3,
+        4,
+        8,
+        "4 dk · 8 kesiş",
+        "Kısa koş, dizini kır, ilk adımda tekrar hızlan.",
+        "Önce yürüyerek 5 kez yön değiştir."
+      ),
+      path_step(
+        "ronaldo-l4-hiz",
+        "sprint-10m",
+        "Hızlı adım",
+        4,
+        4,
+        6,
+        "4 dk · 6 çıkış",
+        "Kısa mesafe. İlk 5 adımı güçlü bas.",
+        "Önce 5 hızlı ama kısa adım, sprint sonra."
+      ),
+      path_step(
+        "ronaldo-l5-sut",
+        "sut-teknigi",
+        "Çift ayak şut · sağ",
+        5,
+        5,
+        8,
+        "5 dk · 8 şut",
+        "Destek ayağı topun yanında. Merkeze vur, acele etme.",
+        "Önce duran topa 5 yavaş şut dene."
+      ),
+      path_step(
+        "ronaldo-l6-sol-sut",
+        "zayif-ayak-pas",
+        "Çift ayak şut · sol",
+        6,
+        5,
+        8,
+        "5 dk · 8 vuruş",
+        "Sol ayak içi veya üstü. İsabet, güçten önce gelir.",
+        "Önce sol ayakla 5 yavaş pas, şut sonra."
+      ),
+      path_step(
+        "ronaldo-l7-kafa",
+        "kafa-vurusu",
+        "Sıçrama ve kafa",
+        7,
+        5,
+        6,
+        "5 dk · 6 kafa",
+        "Hafif top. Alınla vur, gözlerin açık kalsın.",
+        "Önce topsuz 5 küçük sıçrama, kafa sonra."
+      ),
+      path_step(
+        "ronaldo-l8-frikik",
+        "plase",
+        "Serbest vuruş",
+        8,
+        5,
+        8,
+        "5 dk · 8 vuruş",
+        "Duran top. Köşeyi seç, yerleştir.",
+        "Önce duran topa 5 yavaş plase dene."
+      )
+    ]
+  end
+
+  defp path_step(id, move_id, title, level, minutes, reps, target, tip, easier) do
+    %{
+      id: id,
+      move_id: move_id,
+      title: title,
+      level: level,
+      minutes: minutes,
+      reps: reps,
+      target: target,
+      tip: tip,
+      easier: easier
+    }
   end
 
   defp move(id, title, env, axis, diagram, reps, target, steps, tip, query, yt \\ nil) do
