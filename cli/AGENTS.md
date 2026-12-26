@@ -5,7 +5,7 @@ Zero-dependency Python client so humans and terminal agents can use hub notes wi
 
 ## Ownership
 - `cli/notingen` — `NOTINGEN_URL` + `NOTINGEN_TOKEN`
-- Talks to `/api/hub/notes` and `/api/hub/hashtags`
+- Talks to `/api/hub/notes`, `/api/hub/hashtags`, and `/api/coach/*`
 
 ## Local Contracts
 - Never print or log the token

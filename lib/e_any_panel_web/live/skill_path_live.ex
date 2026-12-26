@@ -506,6 +506,13 @@ defmodule EAnyPanelWeb.SkillPathLive do
     ~H"""
     <div id="skill-path-home" class="grid gap-3">
       <UI.track_picker packs={@playable_packs} active_id={@pack.id} />
+      <.link
+        id="coach-open"
+        navigate={~p"/admin/notingen/gelisim/antrenor"}
+        class="skill-hud-chip"
+      >
+        Antrenör
+      </.link>
       <UI.idol_path_picker
         paths={@idol_paths}
         active_id={

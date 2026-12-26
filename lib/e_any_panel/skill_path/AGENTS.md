@@ -15,6 +15,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Mastery videos stay private to the athlete and chosen reviewer
 - Guests never gain admin through this module
 - Actions stay note-simple: one-line log, photo/video attach, tap a saved move note
+- Group notebook (`EAnyPanel.Coach`) is activity-agnostic (`activity_slug`, default `futbol`) with simple `role` labels and a short invite code. No RBAC tables
 - Football demo art is self-hosted under `priv/static/images/gelisim/futbol/` (unit covers + move diagrams). YouTube thumbs may load remotely and fall back to the local move cover
 
 ## Work Guidance
@@ -23,7 +24,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Keep HomeLive chrome unchanged while the module is off
 
 ## Verification
-- `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel_web/skill_path_live_test.exs`
+- `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel/coach_test.exs test/e_any_panel_web/coach_live_test.exs`
 
 ## Child DOX Index
 - (none)

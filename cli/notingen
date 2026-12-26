@@ -97,6 +97,63 @@ def cmd_hashtags(_args: argparse.Namespace) -> None:
     dump(request("GET", "/api/hub/hashtags"))
 
 
+def coach_query(args: argparse.Namespace) -> str:
+    params = {"activity_slug": args.activity, "track_slug": args.track}
+    query = urllib.parse.urlencode({k: v for k, v in params.items() if v})
+    return ("?" + query) if query else ""
+
+
+def cmd_coach_roster(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/roster" + coach_query(args)))
+
+
+def cmd_coach_members(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/members" + coach_query(args)))
+
+
+def cmd_coach_member_add(args: argparse.Namespace) -> None:
+    body = {"activity_slug": args.activity, "track_slug": args.track, "role": args.role}
+    if args.paste:
+        body["paste"] = args.paste
+    else:
+        body["name"] = args.name
+        if args.jersey:
+            body["jersey_no"] = args.jersey
+        if args.note:
+            body["note"] = args.note
+    dump(request("POST", "/api/coach/members", body))
+
+
+def cmd_coach_homework(args: argparse.Namespace) -> None:
+    body = {
+        "activity_slug": args.activity,
+        "track_slug": args.track,
+        "title": args.title,
+        "all": not bool(args.member),
+        "member_ids": args.member or [],
+        "save_note": True,
+    }
+    if args.due:
+        body["due_on"] = args.due
+    if args.note:
+        body["coach_note"] = args.note
+    dump(request("POST", "/api/coach/assignments", body))
+
+
+def cmd_coach_status(args: argparse.Namespace) -> None:
+    dump(
+        request(
+            "PATCH",
+            f"/api/coach/assignments/{args.id}",
+            {"status": args.status, "feedback": args.feedback or ""},
+        )
+    )
+
+
+def cmd_coach_progress(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/progress" + coach_query(args)))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="notingen", description="NOTINGEN hub notes CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +191,49 @@ def build_parser() -> argparse.ArgumentParser:
     tag_p.set_defaults(func=cmd_notes_tag)
 
     sub.add_parser("hashtags", help="List hashtags").set_defaults(func=cmd_hashtags)
+
+    coach = sub.add_parser("coach", help="Group notebook (default activity futbol)")
+    coach_sub = coach.add_subparsers(dest="coach_command", required=True)
+
+    def add_activity_flags(parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--activity", default="futbol")
+        parser.add_argument("--track", default="")
+
+    roster_p = coach_sub.add_parser("roster", help="Get or create the group")
+    add_activity_flags(roster_p)
+    roster_p.set_defaults(func=cmd_coach_roster)
+
+    members_p = coach_sub.add_parser("members", help="List members")
+    add_activity_flags(members_p)
+    members_p.set_defaults(func=cmd_coach_members)
+
+    add_p = coach_sub.add_parser("add", help="Add one member or paste a list")
+    add_activity_flags(add_p)
+    add_p.add_argument("--name", default="")
+    add_p.add_argument("--jersey", default="")
+    add_p.add_argument("--note", default="")
+    add_p.add_argument("--role", default="oyuncu")
+    add_p.add_argument("--paste", default="")
+    add_p.set_defaults(func=cmd_coach_member_add)
+
+    homework_p = coach_sub.add_parser("homework", help="Give homework to the group")
+    add_activity_flags(homework_p)
+    homework_p.add_argument("--title", required=True)
+    homework_p.add_argument("--due", default="")
+    homework_p.add_argument("--note", default="")
+    homework_p.add_argument("--member", action="append", default=[])
+    homework_p.set_defaults(func=cmd_coach_homework)
+
+    status_p = coach_sub.add_parser("status", help="Update homework status")
+    status_p.add_argument("id")
+    status_p.add_argument("status")
+    status_p.add_argument("--feedback", default="")
+    status_p.set_defaults(func=cmd_coach_status)
+
+    progress_p = coach_sub.add_parser("progress", help="Read group progress")
+    add_activity_flags(progress_p)
+    progress_p.set_defaults(func=cmd_coach_progress)
+
     return parser
 
 

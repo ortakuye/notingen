@@ -77,6 +77,16 @@ Core tools:
 | `hashtag_list` | List hashtags used on notes |
 | `card_search` | Search notes and link cards |
 | `vault_request` | Ask a human to approve secret use. Never returns the secret |
+| `coach_roster_get` | Get the group notebook. Default `activity_slug` `futbol` |
+| `coach_member_list` | List members and homework counts |
+| `coach_member_add` | Add one name, or `paste` one name per line. Optional `role` |
+| `coach_assignment_give` | Give homework to all or selected members |
+| `coach_assignment_status` | Set `pending`, `done`, or `struggled` |
+| `coach_progress` | Read group progress |
+| `coach_invite_join` | Join with invite `code`, `name`, and `role` |
+
+Roles: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.  
+Other activities use the same tools with `activity_slug` such as `fitness`, `yoga`, or `satranc`.
 
 Example create:
 
@@ -111,6 +121,10 @@ python3 cli/notingen notes read 123
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen notes tag 123 "Fikri,SAP"
 python3 cli/notingen hashtags
+python3 cli/notingen coach roster
+python3 cli/notingen coach add --name "Ali" --jersey 10 --role oyuncu
+python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
+python3 cli/notingen coach progress
 ```
 
 Rust client (ADR 007), after `cd native && cargo build -p notingen --release`:
@@ -137,6 +151,14 @@ curl -sS "$NOTINGEN_URL/api/hub/notes" \
 
 curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
   -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/members?activity_slug=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/assignments" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Gunde 5 dk sol ayak duvar pasi","all":true}'
 ```
 
 ## Workflows

@@ -41,6 +41,13 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         Antrenman
       </.link>
       <.link
+        id="skill-open-coach"
+        navigate={~p"/admin/notingen/gelisim/antrenor"}
+        class="skill-hud-chip"
+      >
+        Antrenör
+      </.link>
+      <.link
         :if={@football?}
         id="skill-open-league"
         navigate={~p"/admin/notingen/gelisim/lig"}

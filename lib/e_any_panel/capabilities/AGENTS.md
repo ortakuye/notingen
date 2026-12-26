@@ -25,7 +25,7 @@ Capability / Module Registry. Basic notes stay uncluttered. Advanced modules sta
 - Keep HomeLive chrome unchanged unless a module is enabled
 
 ## Verification
-- `mix test test/e_any_panel/capabilities_test.exs test/e_any_panel/nodeingen_test.exs test/e_any_panel/guest_approvals_test.exs test/e_any_panel/erp_webhooks_test.exs test/e_any_panel/live_triggers_test.exs test/e_any_panel/emergency_vault_test.exs test/e_any_panel/skill_path_test.exs test/e_any_panel/akis_test.exs`
+- `mix test test/e_any_panel/capabilities_test.exs test/e_any_panel/nodeingen_test.exs test/e_any_panel/guest_approvals_test.exs test/e_any_panel/erp_webhooks_test.exs test/e_any_panel/live_triggers_test.exs test/e_any_panel/emergency_vault_test.exs test/e_any_panel/skill_path_test.exs test/e_any_panel/akis_test.exs test/e_any_panel/coach_test.exs`
 
 ## Child DOX Index
 - (none)

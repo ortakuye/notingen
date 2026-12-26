@@ -41,6 +41,9 @@ defmodule EAnyPanelWeb.MCPController do
     domain_dns_check domain_ssl_check server_list server_get server_create server_update
     provider_account_list provider_account_link domain_server_link
     infrastructure_cost_summary infrastructure_inventory
+    coach_roster_get coach_roster_update coach_member_list coach_member_add
+    coach_assignment_give coach_assignment_list coach_assignment_status coach_progress
+    coach_invite_preview coach_invite_join
   )
 
   def handle(conn, params) do
@@ -828,6 +831,10 @@ defmodule EAnyPanelWeb.MCPController do
      }}
   end
 
+  defp dispatch(user_id, "coach_" <> _ = tool, args, meta) do
+    EAnyPanel.Coach.mcp(user_id, tool, args, meta)
+  end
+
   defp dispatch(_user_id, _, _, _), do: {:error, :not_found}
 
   defp parse_days(nil), do: 30
@@ -919,6 +926,13 @@ defmodule EAnyPanelWeb.MCPController do
 
       method in ~w(provider_account_list provider_account_link domain_server_link infrastructure_cost_summary infrastructure_inventory) and
           "write" in scopes ->
+        true
+
+      method in ~w(coach_roster_get coach_member_list coach_assignment_list coach_progress coach_invite_preview) and
+          ("cards" in scopes or "write" in scopes) ->
+        true
+
+      String.starts_with?(method, "coach_") and "write" in scopes ->
         true
 
       true ->
@@ -1128,6 +1142,98 @@ defmodule EAnyPanelWeb.MCPController do
     %{type: "object", properties: %{}, required: []}
   end
 
+  defp tool_schema(name)
+       when name in ~w(coach_roster_get coach_member_list coach_assignment_list coach_progress) do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{
+          type: "string",
+          description: "Default futbol. Also fitness, yoga, satranc"
+        },
+        track_slug: %{type: "string"},
+        filter: %{type: "string", description: "all | pending | done"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("coach_roster_update") do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{type: "string"},
+        track_slug: %{type: "string"},
+        name: %{type: "string"},
+        role: %{
+          type: "string",
+          description: "antrenor | veli | ogretmen | kaptan | arkadas | oyuncu"
+        }
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("coach_member_add") do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{type: "string"},
+        track_slug: %{type: "string"},
+        name: %{type: "string"},
+        jersey_no: %{type: "string"},
+        group_label: %{type: "string"},
+        note: %{type: "string"},
+        role: %{type: "string"},
+        paste: %{type: "string", description: "One name per line, optional #number"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("coach_assignment_give") do
+    %{
+      type: "object",
+      properties: %{
+        activity_slug: %{type: "string"},
+        title: %{type: "string"},
+        move_ids: %{type: "array", items: %{type: "string"}},
+        member_ids: %{type: "array", items: %{type: "integer"}},
+        all: %{type: "boolean"},
+        due_on: %{type: "string"},
+        coach_note: %{type: "string"},
+        save_note: %{type: "boolean"}
+      },
+      required: []
+    }
+  end
+
+  defp tool_schema("coach_assignment_status") do
+    %{
+      type: "object",
+      properties: %{
+        id: %{type: "integer"},
+        assignment_id: %{type: "integer"},
+        status: %{type: "string", description: "pending | done | struggled"},
+        feedback: %{type: "string"}
+      },
+      required: ["id"]
+    }
+  end
+
+  defp tool_schema(name) when name in ~w(coach_invite_preview coach_invite_join) do
+    %{
+      type: "object",
+      properties: %{
+        code: %{type: "string"},
+        invite_code: %{type: "string"},
+        name: %{type: "string"},
+        role: %{type: "string"}
+      },
+      required: ["code"]
+    }
+  end
+
   defp tool_schema(_name) do
     %{type: "object", properties: %{}, additionalProperties: true}
   end
@@ -1211,6 +1317,36 @@ defmodule EAnyPanelWeb.MCPController do
 
   defp tool_description("hashtag_list"),
     do: "List unique hashtags/tags used on hub notes."
+
+  defp tool_description("coach_roster_get"),
+    do: "Get or create the group notebook. Default activity_slug futbol."
+
+  defp tool_description("coach_roster_update"),
+    do: "Rename the group or set the owner role label."
+
+  defp tool_description("coach_member_list"),
+    do: "List group members with homework progress. Optional activity_slug."
+
+  defp tool_description("coach_member_add"),
+    do: "Add one member or paste one name per line. Optional role."
+
+  defp tool_description("coach_assignment_give"),
+    do: "Give homework to the whole group or selected members."
+
+  defp tool_description("coach_assignment_list"),
+    do: "List homework batches and per-member status."
+
+  defp tool_description("coach_assignment_status"),
+    do: "Set assignment status: pending, done, or struggled."
+
+  defp tool_description("coach_progress"),
+    do: "Read group progress summary for an activity_slug."
+
+  defp tool_description("coach_invite_preview"),
+    do: "Preview a shareable group invite code."
+
+  defp tool_description("coach_invite_join"),
+    do: "Join a group with an invite code, name, and role."
 
   defp tool_description(name), do: "NOTINGEN workspace tool #{name}"
 end

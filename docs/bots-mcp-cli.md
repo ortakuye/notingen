@@ -36,6 +36,9 @@ Eski `/api/notes` ve MCP `note_create` dosya/Markdown deposudur; mevcut istemcil
 Araçlar: `hub_note_list`, `hub_note_search`, `hub_note_read`, `hub_note_create`, `hub_note_update`, `hashtag_list`.  
 `#Fikri` başlık, gövde veya `tags` içinde yeter.
 
+Grup defteri (varsayılan `activity_slug=futbol`): `coach_roster_get`, `coach_member_list`, `coach_member_add`, `coach_assignment_give`, `coach_assignment_status`, `coach_progress`, `coach_invite_join`.  
+`role`: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.
+
 Ayrıntı: `docs/NOTINGEN_MCP_VAULT.md`.
 
 ## CLI
@@ -48,6 +51,10 @@ python3 cli/notingen notes list
 python3 cli/notingen notes search Fikri
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen hashtags
+python3 cli/notingen coach roster
+python3 cli/notingen coach add --name "Ali" --jersey 10
+python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
+python3 cli/notingen coach progress
 ```
 
 Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
@@ -61,6 +68,11 @@ Rust istemci: `docs/CLI.md` ve `native/notingen-cli`.
 | GET | `/api/hub/notes/:id` | Oku |
 | PATCH | `/api/hub/notes/:id` | Güncelle / etiketle |
 | GET | `/api/hub/hashtags` | Hashtag listesi |
+| GET | `/api/coach/roster?activity_slug=` | Grup defteri |
+| GET/POST | `/api/coach/members` | Üye listele / ekle |
+| GET/POST | `/api/coach/assignments` | Ödev listele / ver |
+| PATCH | `/api/coach/assignments/:id` | Durum güncelle |
+| GET | `/api/coach/progress` | Gelişim özeti |
 
 Auth: `Authorization: Bearer YOUR_NOTINGEN_TOKEN`.
 
