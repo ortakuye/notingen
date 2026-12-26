@@ -12,7 +12,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Product core = **one note object**, loop **al → gelsin → düzenle → onayla → gönder**
 - Default chrome: bottom tabs **Notlar · Gelen · Ben**. Anımsatıcı / Takvim / Bağlantı / Şifreler / Domainler = Notlar içi filtre veya Ben
 - **Gelen** (`/admin/notingen/gelen`, `InboxLive`): unread messages + pending approvals. Notlar üstünde `#inbox-strip` when badge > 0
-- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Botlar, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`. **Gelişim** appears in Diğer / desktop Me only after `skill_path` is on. Futbol path uses local unit covers, move diagrams, and a YouTube preview card; Notes home stays uncluttered. **Akış** appears the same way after `akis` is on (`/admin/notingen/akis`)
+- **Ben** sheet: Şifreler, Sunucular, Onaylar, Bugün, Mesajlar + Diğer (Dosyalar, Bağla, Botlar, Modüller, İndir, Profil, API, Yönetim). Advanced modules stay off until toggled at `/admin/notingen/moduller`. **Gelişim** appears in Diğer / desktop Me only after `skill_path` is on. Futbol path uses local unit covers, move diagrams, and a YouTube preview card; Notes home stays uncluttered. When the active track has a nutrition catalog, HUD `#skill-open-nutrition` opens `/admin/notingen/gelisim/beslenme` with that activity's tip cards, path hint, and daily checks. **Akış** appears the same way after `akis` is on (`/admin/notingen/akis`)
 - **Botlar** (`/admin/notingen/botlar`): MCP JSON, CLI, REST, SKILL.md copy/download. Home stays notes-only. Raw skill: `/skills/notingen/SKILL.md`
 - **Sunucu ve modül ayrımı** (`/admin/notingen/sunucu-ayrimi`): linked from Modules, never from Notes home. Shows node mode, maps a module to local or a remote self-host URL, probes `/api/node/info`, copies compose snippets
 - Guest approval (opt-in): public `/g/:token` shows only allowed blocks; password/vault never. Empty signer name falls back to a friendly guest name; the guest may type their own
@@ -40,7 +40,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 ## Verification
 - `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/akis_live_test.exs`
 - Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`, `/admin/notingen/botlar`
-- Botlar: `mix test test/e_any_panel_web/bots_live_test.exs test/e_any_panel_web/hub_notes_api_test.exs test/e_any_panel_web/mcp_controller_test.exs`
+- Botlar: `mix test test/e_any_panel_web/bots_live_test.exs test/e_any_panel_web/hub_notes_api_test.exs test/e_any_panel_web/mcp_controller_test.exs test/e_any_panel_web/skill_path_nutrition_api_test.exs`
 
 ## Child DOX Index
 - (none — LiveViews share this contract)

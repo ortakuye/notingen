@@ -2,7 +2,7 @@ defmodule EAnyPanel.SkillPathTest do
   use EAnyPanel.DataCase, async: false
 
   alias EAnyPanel.{Accounts, Capabilities, Hub, SkillPath}
-  alias EAnyPanel.SkillPath.{Generator, Packs}
+  alias EAnyPanel.SkillPath.{Generator, Nutrition, Packs}
 
   defp user! do
     Accounts.create_user!(%{
@@ -574,5 +574,91 @@ defmodule EAnyPanel.SkillPathTest do
              )
 
     refute skipped.note
+  end
+
+  test "nutrition catalogs are activity-agnostic and futbol is the first pack" do
+    futbol = Nutrition.catalog("futbol")
+    football_alias = Nutrition.catalog("football")
+    fitness = Nutrition.catalog("fitness")
+    satranc = Nutrition.catalog("satranc")
+
+    assert futbol.activity_slug == "futbol"
+    assert football_alias.activity_slug == "futbol"
+    assert fitness.activity_slug == "fitness"
+    assert satranc.activity_slug == "satranc"
+    assert Nutrition.catalog("chess").activity_slug == "satranc"
+
+    assert Enum.map(futbol.categories, & &1.id) == [
+             "antrenman-oncesi",
+             "antrenman-sonrasi",
+             "mac-gunu",
+             "su-uyku",
+             "dikkat"
+           ]
+
+    assert Nutrition.safe_copy?()
+    blob = inspect({futbol, fitness, satranc})
+    refute blob =~ ~r/kalori|diyet|supplement|protein tozu/i
+
+    user = user!()
+    {:error, :capability_disabled} = SkillPath.toggle_nutrition(user.id, "water")
+
+    user = enable!(user)
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    snap = SkillPath.nutrition_snapshot(user.id, "futbol")
+    assert snap.available?
+    assert snap.activity_slug == "futbol"
+    assert snap.path_id == "genel"
+    assert snap.today.done_count == 0
+    assert length(snap.daily_items) == 3
+    assert snap.idol_tip.body =~ "büyüme"
+
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "arda_guler")
+    assert SkillPath.nutrition_snapshot(user.id, "futbol").idol_tip.body =~ "Çeviklik"
+    {:ok, _} = SkillPath.choose_idol_path(user.id, "cristiano_ronaldo")
+    assert SkillPath.nutrition_snapshot(user.id, "futbol").idol_tip.body =~ "zıplama"
+
+    assert {:ok, first} = SkillPath.toggle_nutrition(user.id, "water", "futbol")
+    assert first.snapshot.today.done_count == 1
+    assert Enum.find(first.snapshot.daily_items, &(&1.id == "water")).done?
+
+    assert {:ok, _} = SkillPath.toggle_nutrition(user.id, "produce", "futbol")
+    assert {:ok, meal} = SkillPath.toggle_nutrition(user.id, "meal", "futbol")
+    assert meal.snapshot.today.complete?
+    assert meal.snapshot.today.message =~ "Süper"
+
+    assert {:ok, undone} = SkillPath.toggle_nutrition(user.id, "meal", "futbol")
+    refute undone.snapshot.today.complete?
+    assert {:error, :unknown_item} = SkillPath.toggle_nutrition(user.id, "dessert", "futbol")
+    assert {:error, :unknown_activity} = SkillPath.toggle_nutrition(user.id, "water", "yoga")
+
+    {:ok, _} = SkillPath.choose_pack(user.id, "fitness")
+    fitness_snap = SkillPath.nutrition_snapshot(user.id)
+    assert fitness_snap.activity_slug == "fitness"
+    assert {:ok, fitness_check} = SkillPath.toggle_nutrition(user.id, "water")
+    assert fitness_check.snapshot.activity_slug == "fitness"
+    assert SkillPath.nutrition_snapshot(user.id, "futbol").today.done_count == 2
+  end
+
+  test "nutrition check writes a short #Futbol note without hiding it" do
+    user = user!() |> enable!()
+    {:ok, _} = SkillPath.ensure_profile(user.id)
+    {:ok, _} = SkillPath.toggle_nutrition(user.id, "water")
+    {:ok, _} = SkillPath.toggle_nutrition(user.id, "produce")
+
+    assert {:ok, payload} =
+             SkillPath.save_nutrition_note(user.id, %{"note" => "Suyumu içtim"}, "futbol")
+
+    assert payload.note.tags =~ "Futbol"
+    assert payload.note.body =~ "Suyumu içtim"
+    assert payload.note.body =~ "Meyve / sebze yedim"
+    refute SkillPath.home_hidden_note?(payload.note)
+    listed = Hub.list(user.id, "note", "Futbol", "")
+    assert Enum.any?(listed, &(&1.id == payload.note.id))
+
+    {:ok, _} = SkillPath.toggle_nutrition(user.id, "meal")
+    assert {:ok, again} = SkillPath.save_nutrition_note(user.id, %{})
+    assert again.note.id == payload.note.id
+    assert again.note.body =~ "Antrenman öğünüm tamamdı"
   end
 end

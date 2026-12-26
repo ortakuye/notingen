@@ -157,6 +157,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelisim/kayit", SkillPathLive, :log
       live "/admin/notingen/gelisim/inceleme", SkillPathLive, :review
       live "/admin/notingen/gelisim/meydan", SkillPathLive, :challenge
+      live "/admin/notingen/gelisim/beslenme", SkillPathLive, :nutrition
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
@@ -201,6 +202,10 @@ defmodule EAnyPanelWeb.Router do
     get "/hub/notes/:id", HubNotesApiController, :show
     patch "/hub/notes/:id", HubNotesApiController, :update
     get "/hub/hashtags", HubNotesApiController, :hashtags
+
+    get "/skill_path/nutrition", SkillPathNutritionApiController, :show
+    post "/skill_path/nutrition/check", SkillPathNutritionApiController, :check
+    post "/skill_path/nutrition/note", SkillPathNutritionApiController, :note
 
     get "/links", ApiController, :index_links
     post "/links", ApiController, :create_link
