@@ -13,6 +13,10 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Master data and logs mirror to private `hub_entries` tagged `gelisim`; Home notes list hides them
 - Idol League returns anonymous counts and weekly minutes/points only
 - Mastery videos stay private to the athlete and chosen reviewer
+- Drill submissions live in `activity_submissions` with `activity_slug` (`futbol`, `fitness`, `satranc`, later `yoga`) so every pack reuses the same upload and review flow
+- Review is a light label, not a permission system: `reviewer_role` is `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas` or `ai`. Approval badges read "Antrenör Onaylı", "Veli Onaylı", "AI Onaylı"
+- Uploads stay under `SKILL_PATH_UPLOAD_DIR` / `NOTINGEN_FILES_DIR` at `activity-submissions/<activity_slug>/`. Path traversal, MIME and magic-byte checks apply. Video ~50 MB, photo ~10 MB
+- AI review is pull-based: UI sets `ai_requested`; MCP `activity_submission_*` and `/api/activity/submissions` list and review. No paid vision API key
 - Guests never gain admin through this module
 - Actions stay note-simple: one-line log, photo/video attach, tap a saved move note
 - Football demo art is self-hosted under `priv/static/images/gelisim/futbol/` (unit covers + move diagrams). YouTube thumbs may load remotely and fall back to the local move cover
@@ -23,7 +27,7 @@ Optional, pack-driven mastery engine. Default UI stays a clean note app. Footbal
 - Keep HomeLive chrome unchanged while the module is off
 
 ## Verification
-- `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel_web/skill_path_live_test.exs`
+- `mix test test/e_any_panel/skill_path_test.exs test/e_any_panel/activity_submission_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/activity_submission_api_test.exs`
 
 ## Child DOX Index
 - (none)

@@ -97,6 +97,8 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert html =~ "https://img.youtube.com/vi/0jrcJv1xhvE/hqdefault.jpg"
     assert has_element?(move, "#move-youtube-fallback")
     assert has_element?(move, "#move-attempt-form")
+    assert has_element?(move, "#move-attempt-form-capture")
+    assert has_element?(move, "#today-attempt-form") == false
 
     {:ok, first, first_html} = live(conn, ~p"/admin/notingen/gelisim/hareket/ilk-dokunus")
     assert has_element?(first, "#move-diagram-ilk-dokunus")
@@ -255,5 +257,48 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(view2, "#idol-path-arda_guler")
     assert has_element?(view2, "#skill-node-ilk-dokunus")
     assert has_element?(view2, "#weak-foot-checkin")
+    assert has_element?(view2, "#today-attempt-form")
+  end
+
+  test "upload form, pending review, role badge and AI request", %{conn: conn} do
+    user = user!()
+    {:ok, _} = Capabilities.enable(user.id, "skill_path")
+    {:ok, _} = EAnyPanel.SkillPath.ensure_profile(user.id)
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+
+    {:ok, home, _} = live(conn, ~p"/admin/notingen/gelisim")
+    assert has_element?(home, "#today-attempt-form")
+    assert has_element?(home, "#today-attempt-form-capture")
+
+    {:ok, attempt} =
+      EAnyPanel.SkillPath.submit_attempt(user.id, "trivela", %{
+        "youtube_url" => "https://www.youtube.com/watch?v=0jrcJv1xhvE",
+        "player_note" => "Trivela denemesi"
+      })
+
+    {:ok, home2, _} = live(conn, ~p"/admin/notingen/gelisim")
+    assert has_element?(home2, "#pending-submissions")
+
+    {:ok, review, _} = live(conn, ~p"/admin/notingen/gelisim/inceleme")
+    assert has_element?(review, "#skill-review")
+    assert has_element?(review, "#review-#{attempt.id}")
+    assert has_element?(review, "#review-youtube-#{attempt.id}")
+    assert has_element?(review, "#review-role-#{attempt.id}-antrenor")
+    assert has_element?(review, "#review-role-#{attempt.id}-veli")
+    assert has_element?(review, "#review-ai-#{attempt.id}")
+
+    review |> element("#review-ai-#{attempt.id}") |> render_click()
+    assert has_element?(review, "#review-ai-wait-#{attempt.id}")
+
+    review
+    |> form("#review-form-#{attempt.id}", %{
+      "stars" => "3",
+      "feedback" => "Harika",
+      "reviewer_role" => "antrenor"
+    })
+    |> render_submit(%{"decision" => "approved", "attempt_id" => "#{attempt.id}"})
+
+    {:ok, review2, _} = live(conn, ~p"/admin/notingen/gelisim/inceleme")
+    assert has_element?(review2, "#review-badge-#{attempt.id}", "Antrenör Onaylı")
   end
 end

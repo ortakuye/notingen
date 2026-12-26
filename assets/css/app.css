@@ -2115,7 +2115,7 @@ input.ntg-search {
 .skill-shell {
   display: grid;
   gap: 0.85rem;
-  padding-bottom: 10.5rem;
+  padding-bottom: 13.5rem;
   width: 100%;
   max-width: 26.5rem;
   margin-inline: auto;
@@ -2627,6 +2627,56 @@ input.ntg-search {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
+}
+
+.activity-submit,
+.pending-strip,
+.activity-player {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+}
+
+.activity-submit .input,
+.activity-submit input[type="url"],
+.activity-submit input[type="text"] {
+  width: 100%;
+}
+
+.activity-roles,
+.activity-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.activity-role-choice,
+.activity-star-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  font-size: 0.85rem;
+}
+
+.approval-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #c8f542 28%, var(--color-base-100));
+  font-weight: 700;
+  font-size: 0.85rem;
 }
 
 .sr-only {

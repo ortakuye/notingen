@@ -13,6 +13,8 @@ python3 cli/notingen notes read 123
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen notes tag 123 "Fikri,SAP"
 python3 cli/notingen hashtags
+python3 cli/notingen submissions list --activity futbol
+python3 cli/notingen submissions review 12 --decision approved --stars 3 --role ai --feedback "Hareket tamam"
 ```
 
 Rust CLI: `docs/CLI.md`. Skill: `skills/notingen/SKILL.md`.

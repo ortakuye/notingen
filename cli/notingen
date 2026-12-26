@@ -97,6 +97,30 @@ def cmd_hashtags(_args: argparse.Namespace) -> None:
     dump(request("GET", "/api/hub/hashtags"))
 
 
+def cmd_submissions_list(args: argparse.Namespace) -> None:
+    query = urllib.parse.urlencode(
+        {k: v for k, v in {"activity": args.activity, "status": args.status}.items() if v}
+    )
+    path = "/api/activity/submissions" + (("?" + query) if query else "")
+    dump(request("GET", path))
+
+
+def cmd_submissions_review(args: argparse.Namespace) -> None:
+    dump(
+        request(
+            "POST",
+            f"/api/activity/submissions/{args.id}/review",
+            {
+                "decision": args.decision,
+                "stars": args.stars,
+                "feedback": args.feedback or "",
+                "reviewer_role": args.role,
+                "reviewer_name": args.name or "",
+            },
+        )
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="notingen", description="NOTINGEN hub notes CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +158,27 @@ def build_parser() -> argparse.ArgumentParser:
     tag_p.set_defaults(func=cmd_notes_tag)
 
     sub.add_parser("hashtags", help="List hashtags").set_defaults(func=cmd_hashtags)
+
+    submissions = sub.add_parser("submissions", help="Activity drill submissions")
+    sub_sub = submissions.add_subparsers(dest="submissions_command", required=True)
+
+    sub_list = sub_sub.add_parser("list", help="List pending submissions")
+    sub_list.add_argument("--activity", default="")
+    sub_list.add_argument("--status", default="open")
+    sub_list.set_defaults(func=cmd_submissions_list)
+
+    sub_review = sub_sub.add_parser("review", help="Approve or retry a submission")
+    sub_review.add_argument("id")
+    sub_review.add_argument("--decision", required=True, choices=["approved", "retry_needed"])
+    sub_review.add_argument("--stars", type=int, default=2)
+    sub_review.add_argument("--feedback", default="")
+    sub_review.add_argument(
+        "--role",
+        default="ai",
+        choices=["antrenor", "veli", "ogretmen", "kaptan", "arkadas", "ai"],
+    )
+    sub_review.add_argument("--name", default="")
+    sub_review.set_defaults(func=cmd_submissions_review)
     return parser
 
 

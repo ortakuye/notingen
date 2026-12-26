@@ -2,7 +2,6 @@ defmodule EAnyPanelWeb.SkillPathMediaController do
   use EAnyPanelWeb, :controller
 
   alias EAnyPanel.SkillPath
-  alias EAnyPanel.SkillPath.Media
 
   def show(conn, %{"id" => id}) do
     user = conn.assigns.current_user
@@ -10,10 +9,11 @@ defmodule EAnyPanelWeb.SkillPathMediaController do
     with {int, ""} <- Integer.parse(to_string(id)),
          %{} = attempt <- SkillPath.get_attempt(int),
          true <- SkillPath.can_view_attempt?(user.id, attempt),
-         rel when is_binary(rel) <- attempt.video_relpath,
-         path when is_binary(path) <- Media.abs_path(attempt.user_id, rel),
-         true <- File.exists?(path) do
-      send_file(conn, 200, path)
+         {:ok, path, content_type} <- SkillPath.attempt_media_file(attempt) do
+      conn
+      |> put_resp_content_type(content_type)
+      |> put_resp_header("content-disposition", "inline")
+      |> send_file(200, path)
     else
       _ ->
         conn
