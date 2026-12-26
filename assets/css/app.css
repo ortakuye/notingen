@@ -2636,3 +2636,52 @@ input.ntg-search {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+.ntg-akis-feed {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.ntg-feed-card {
+  display: block;
+  width: 100%;
+}
+
+#akis-note-sheet,
+#akis-send-sheet {
+  scroll-margin-bottom: 6.5rem;
+}
+
+.ntg-feed-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.65rem 0.7rem 0.75rem;
+}
+
+.ntg-feed-action {
+  min-height: 2.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ntg-ink, #e8efe9) 12%, transparent);
+  background: color-mix(in oklab, var(--ntg-surface, #10201c) 92%, transparent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: 0.35rem 0.3rem;
+}
+
+.ntg-feed-action.is-on {
+  border-color: color-mix(in oklab, var(--color-primary) 55%, transparent);
+  color: var(--color-primary);
+}
+
+@media (min-width: 640px) {
+  .ntg-feed-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ntg-akis-feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

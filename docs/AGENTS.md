@@ -30,6 +30,7 @@ Durable product/architecture contracts for humans and agents (not diary).
 - `NODEINGEN_CAPABILITIES.md` — opt-in modules, guest signatures, ERP webhook, hash anchors, Gelişim Yolu
 - `SKILL_PATH.md` — pack engine, Futbol MVP, note-simple UX
 - `self-host-and-module-isolation.md` — tam self-host, modül bazlı hibrit kurulum, düğüm sağlık ucu
+- `AKIS.md` — optional Akış, RSS, universal pin, Ortak Akış
 - `roadmap/` — Human Gateway (Later)
 - `briefs/` — sürümlü TR brifler (v1.0 silinmez); `NOTINGEN-VIZYON-SSOT-AI-v1.1.md`, `NOTINGEN-MASRAF-HAKEDIS-v1.0.md`
 - `../native/AGENTS.md` — Rust CLI / future Tauri

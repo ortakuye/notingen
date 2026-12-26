@@ -93,6 +93,18 @@ topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+window.addEventListener("phx:akis-clear", (e) => {
+  const id = e.detail?.id
+  const el = id && document.getElementById(id)
+  if (el) el.value = ""
+})
+
+window.addEventListener("phx:akis-scroll", (e) => {
+  const id = e.detail?.id
+  const el = id && document.getElementById(id)
+  if (el) el.scrollIntoView({block: "center", behavior: "smooth"})
+})
+
 // Server-pushed clipboard copy (e.g. passwords without rendering the secret)
 window.addEventListener("phx:clipboard_copy", async (e) => {
   const text = e.detail?.text

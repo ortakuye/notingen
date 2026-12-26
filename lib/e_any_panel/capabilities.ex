@@ -14,7 +14,8 @@ defmodule EAnyPanel.Capabilities do
     EAnyPanel.Capabilities.Modules.ErpWebhooks,
     EAnyPanel.Capabilities.Modules.EmergencyVault,
     EAnyPanel.Capabilities.Modules.NodeingenProofs,
-    EAnyPanel.Capabilities.Modules.SkillPath
+    EAnyPanel.Capabilities.Modules.SkillPath,
+    EAnyPanel.Capabilities.Modules.Akis
   ]
 
   def modules, do: @modules

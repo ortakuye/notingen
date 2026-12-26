@@ -35,6 +35,9 @@ defmodule EAnyPanel.TestWizardsTest do
     previous_isolation = TestWizards.get_wizard("2026.12.25-self-host-isolation")
     assert Enum.any?(previous_isolation.steps, &(&1.id == "dugum-kipi"))
     assert Enum.any?(previous_isolation.steps, &(&1.id == "kurulum-metni"))
+    previous_akis = TestWizards.get_wizard("2026.12.25-akis-pin")
+    assert Enum.any?(previous_akis.steps, &(&1.id == "link-pinle"))
+    assert Enum.any?(previous_akis.steps, &(&1.id == "fikir-yayinla"))
     previous_guest = TestWizards.get_wizard("2026.12.22-guest-names-admin-lock")
     assert Enum.any?(previous_guest.steps, &(&1.id == "profil-gorunen-ad"))
     assert Enum.any?(previous_guest.steps, &(&1.id == "yonetim-uye-admin"))
@@ -89,6 +92,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.25-self-host-isolation")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-akis-pin")
            )
 
     assert Enum.any?(
