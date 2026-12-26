@@ -45,13 +45,19 @@ defmodule EAnyPanelWeb.SkillPathLive do
            custom_media: nil,
            attempt_url: "",
            attempt_nonce: 0,
+           nutrition_note_nonce: 0,
            struggle_help: nil,
            weak_foot_message: nil
          )
          |> allow_upload(:capture,
            accept: ~w(.jpg .jpeg .png .webp .mp4 .mov .webm),
            max_entries: 1,
-           max_file_size: 12_000_000
+           max_file_size: EAnyPanel.SkillPath.Media.max_photo_bytes()
+         )
+         |> allow_upload(:submission,
+           accept: ~w(.jpg .jpeg .png .webp .mp4 .mov .webm),
+           max_entries: 1,
+           max_file_size: EAnyPanel.SkillPath.Media.max_upload_bytes()
          )
          |> refresh()}
     end
@@ -59,22 +65,62 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+    socket =
+      socket
+      |> maybe_choose_pack(params)
+      |> apply_action(socket.assigns.live_action, params)
+
+    {:noreply, socket}
   end
+
+  defp maybe_choose_pack(socket, %{"pack" => pack_id}) when is_binary(pack_id) do
+    if pack_id != socket.assigns.pack.id do
+      case SkillPath.choose_pack(socket.assigns.current_user.id, pack_id) do
+        {:ok, %{pack: pack}} ->
+          socket
+          |> assign(
+            pack: pack,
+            env: default_env(pack),
+            session: nil,
+            struggle_help: nil,
+            move: nil
+          )
+          |> refresh()
+
+        _ ->
+          socket
+      end
+    else
+      socket
+    end
+  end
+
+  defp maybe_choose_pack(socket, _), do: socket
 
   defp apply_action(socket, :move, %{"move_id" => move_id}) do
     pack = socket.assigns.pack
-    move = Packs.move(pack, move_id)
+
+    {pack, move} =
+      case Packs.move(pack, move_id) do
+        nil ->
+          case Packs.find_move(move_id) do
+            {found_pack, found_move} -> {found_pack, found_move}
+            _ -> {pack, nil}
+          end
+
+        found ->
+          {pack, found}
+      end
 
     socket
-    |> assign(move: move, page_title: (move && move.title) || "Hareket")
+    |> assign(pack: pack, move: move, page_title: (move && move.title) || "Hareket")
     |> assign(
       custom_media:
         move &&
           SkillPath.move_media(
             socket.assigns.current_user.id,
             move.id,
-            socket.assigns.pack.id
+            pack.id
           )
     )
   end
@@ -90,6 +136,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
         :log -> "Hızlı not"
         :review -> "İnceleme"
         :challenge -> "Haftanın hareketi"
+        :nutrition -> "Beslenme"
         _ -> "Gelişim Yolu"
       end
 
@@ -229,6 +276,42 @@ defmodule EAnyPanelWeb.SkillPathLive do
     end
   end
 
+  def handle_event("nutrition_toggle", %{"id" => item_id}, socket) do
+    activity = nutrition_activity(socket)
+
+    case SkillPath.toggle_nutrition(socket.assigns.current_user.id, item_id, activity) do
+      {:ok, _} ->
+        {:noreply, refresh(socket)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Kayıt alınamadı.")}
+    end
+  end
+
+  def handle_event("nutrition_note", params, socket) do
+    note = get_in(params, ["nutrition", "note"]) || params["note"] || ""
+
+    activity = nutrition_activity(socket)
+
+    case SkillPath.save_nutrition_note(
+           socket.assigns.current_user.id,
+           %{"note" => note, "activity" => activity}
+         ) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:nutrition_note_nonce, socket.assigns.nutrition_note_nonce + 1)
+         |> put_flash(:info, "Beslenme notu kaydedildi.")
+         |> refresh()}
+
+      {:error, :empty} ->
+        {:noreply, put_flash(socket, :error, "Önce bir madde işaretle veya kısa not yaz.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Not kaydedilemedi.")}
+    end
+  end
+
   def handle_event("weak_foot", _, socket) do
     case SkillPath.weak_foot_checkin(socket.assigns.current_user.id, pack_id(socket)) do
       {:ok, payload} ->
@@ -320,8 +403,8 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   def handle_event("submit_attempt", params, socket) do
-    move = socket.assigns.move
-    capture = consume_capture(socket)
+    drill_id = submit_drill_id(socket, params)
+    capture = consume_submission(socket)
 
     attrs =
       params
@@ -330,27 +413,67 @@ defmodule EAnyPanelWeb.SkillPathLive do
 
     case SkillPath.submit_attempt(
            socket.assigns.current_user.id,
-           move.id,
+           drill_id,
            attrs,
            pack_id(socket)
          ) do
       {:ok, _} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Deneme nota ve incelemeye gitti.")
+         |> put_flash(:info, "Gönderildi. İnceleme bekliyor.")
          |> assign(attempt_url: "", attempt_nonce: socket.assigns.attempt_nonce + 1)
          |> refresh()}
 
-      _ ->
-        {:noreply, put_flash(socket, :error, "Deneme gönderilemedi.")}
+      {:error, :invalid_url} ->
+        {:noreply, put_flash(socket, :error, "Yalnızca YouTube veya Shorts linki kabul edilir.")}
+
+      {:error, :too_large} ->
+        {:noreply, put_flash(socket, :error, "Dosya çok büyük. Daha kısa bir kayıt dene.")}
+
+      {:error, _} ->
+        {:noreply,
+         put_flash(socket, :error, "Video veya fotoğraf seç, ya da YouTube linki yapıştır.")}
     end
   end
 
-  def handle_event("review", %{"id" => id, "decision" => decision}, socket) do
-    case SkillPath.review_attempt(socket.assigns.current_user.id, String.to_integer(id), decision) do
-      {:ok, _} -> {:noreply, socket |> put_flash(:info, "İnceleme kaydedildi.") |> refresh()}
-      {:error, :forbidden} -> {:noreply, put_flash(socket, :error, "Bu videoyu göremezsin.")}
-      _ -> {:noreply, put_flash(socket, :error, "İnceleme yapılamadı.")}
+  def handle_event("review", params, socket) do
+    id = params["attempt_id"] || params["id"]
+    decision = params["decision"]
+
+    case SkillPath.review_attempt(socket.assigns.current_user.id, id, decision, %{
+           "stars" => params["stars"],
+           "feedback" => params["feedback"],
+           "reviewer_role" => params["reviewer_role"],
+           "reviewer_kind" => "human"
+         }) do
+      {:ok, reviewed} ->
+        badge = SkillPath.attempt_json(reviewed)["approval_badge"]
+
+        msg =
+          if reviewed.status == "approved",
+            do: badge || "Hareket onaylandı.",
+            else: "Tekrar dene. Yavaşça bir kez daha yap."
+
+        {:noreply, socket |> put_flash(:info, msg) |> refresh()}
+
+      {:error, :forbidden} ->
+        {:noreply, put_flash(socket, :error, "Bu kaydı göremezsin.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "İnceleme yapılamadı.")}
+    end
+  end
+
+  def handle_event("request_ai", %{"id" => id}, socket) do
+    case SkillPath.request_ai_review(socket.assigns.current_user.id, id) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, "AI incelemesi istendi.") |> refresh()}
+
+      {:error, :forbidden} ->
+        {:noreply, put_flash(socket, :error, "Bu kaydı göremezsin.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "AI incelemesi istenemedi.")}
     end
   end
 
@@ -373,11 +496,13 @@ defmodule EAnyPanelWeb.SkillPathLive do
       league: SkillPath.league(pack_id),
       challenge: SkillPath.weekly_challenge(pack_id),
       reviews: SkillPath.pending_reviews(user_id),
+      recent_reviews: SkillPath.recent_reviews(user_id),
       idol_paths: SkillPath.idol_paths(pack_id),
       playable_packs: SkillPath.playable_packs(),
       today_task: SkillPath.today_task(user_id, pack_id),
       reminder_queue: SkillPath.reminder_queue(user_id, pack_id),
       weak_foot_done?: EAnyPanel.SkillPath.Daily.weak_foot_done_today?(profile),
+      nutrition: SkillPath.nutrition_snapshot(user_id, pack_id),
       profile_form: profile_form(profile),
       log_form:
         to_form(
@@ -397,15 +522,45 @@ defmodule EAnyPanelWeb.SkillPathLive do
     Map.merge(params, consume_capture(socket))
   end
 
-  defp consume_capture(socket) do
+  defp consume_capture(socket), do: consume_named_upload(socket, :capture)
+
+  defp consume_submission(socket), do: consume_named_upload(socket, :submission)
+
+  defp consume_named_upload(socket, name) do
     uploaded =
-      consume_uploaded_entries(socket, :capture, fn %{path: path}, entry ->
-        {:ok, %{bytes: File.read!(path), filename: entry.client_name}}
+      consume_uploaded_entries(socket, name, fn %{path: path}, entry ->
+        {:ok,
+         %{
+           bytes: File.read!(path),
+           filename: entry.client_name,
+           content_type: entry.client_type
+         }}
       end)
 
     case uploaded do
-      [%{bytes: bytes, filename: filename} | _] -> %{"bytes" => bytes, "filename" => filename}
-      _ -> %{}
+      [%{bytes: bytes, filename: filename, content_type: type} | _] ->
+        %{"bytes" => bytes, "filename" => filename, "content_type" => type}
+
+      _ ->
+        %{}
+    end
+  end
+
+  defp submit_drill_id(socket, params) do
+    attempt = params["attempt"] || %{}
+
+    cond do
+      is_binary(attempt["node_id"]) and attempt["node_id"] != "" ->
+        attempt["node_id"]
+
+      socket.assigns.move ->
+        socket.assigns.move.id
+
+      socket.assigns.today_task && socket.assigns.today_task.step ->
+        socket.assigns.today_task.step.id
+
+      true ->
+        ""
     end
   end
 
@@ -415,7 +570,7 @@ defmodule EAnyPanelWeb.SkillPathLive do
     <EAnyPanelWeb.MobileShell.shell
       flash={@flash}
       scope={@current_scope}
-      current="gelisim"
+      current={@pack.id}
       title={@page_title}
       show_fab={false}
     >
@@ -436,9 +591,18 @@ defmodule EAnyPanelWeb.SkillPathLive do
           <% :log -> %>
             <.log_panel pack={@pack} form={@log_form} uploads={@uploads} logs={@logs} />
           <% :review -> %>
-            <.review_panel reviews={@reviews} pack={@pack} />
+            <.review_panel reviews={@reviews} recent_reviews={@recent_reviews} pack={@pack} />
           <% :challenge -> %>
             <.challenge_panel challenge={@challenge} />
+          <% :nutrition -> %>
+            <UI.nutrition_panel
+              :if={@nutrition[:available?]}
+              snapshot={@nutrition}
+              note_nonce={@nutrition_note_nonce}
+            />
+            <p :if={!@nutrition[:available?]} id="nutrition-missing" class="skill-nudge">
+              Bu aktivite için beslenme kartı henüz yok.
+            </p>
           <% :move -> %>
             <.move_panel
               :if={@move}
@@ -465,6 +629,10 @@ defmodule EAnyPanelWeb.SkillPathLive do
               struggle_help={@struggle_help}
               weak_foot_done?={@weak_foot_done?}
               weak_foot_message={@weak_foot_message}
+              nutrition={@nutrition}
+              reviews={@reviews}
+              attempt_url={@attempt_url}
+              attempt_nonce={@attempt_nonce}
             />
         <% end %>
 
@@ -506,6 +674,13 @@ defmodule EAnyPanelWeb.SkillPathLive do
     ~H"""
     <div id="skill-path-home" class="grid gap-3">
       <UI.track_picker packs={@playable_packs} active_id={@pack.id} />
+      <.link
+        id="coach-open"
+        navigate={~p"/admin/notingen/gelisim/antrenor"}
+        class="skill-hud-chip"
+      >
+        Antrenör
+      </.link>
       <UI.idol_path_picker
         paths={@idol_paths}
         active_id={
@@ -515,12 +690,22 @@ defmodule EAnyPanelWeb.SkillPathLive do
         picker_id={if(@pack.id == "fitness", do: "fitness-path-picker", else: "idol-path-picker")}
       />
       <UI.today_hero task={@today_task} struggle_help={@struggle_help} pack={@pack} />
+      <UI.submission_form
+        :if={@today_task && @today_task.step}
+        uploads={@uploads}
+        attempt_url={@attempt_url}
+        attempt_nonce={@attempt_nonce}
+        node_id={@today_task.step.id}
+        form_id="today-attempt-form"
+      />
+      <UI.pending_strip reviews={@reviews} />
       <UI.reminder_queue items={@reminder_queue} />
       <UI.weak_foot_spark
         :if={@pack.id == "football"}
         done?={@weak_foot_done?}
         message={@weak_foot_message}
       />
+      <UI.nutrition_home :if={@nutrition[:available?]} snapshot={@nutrition} />
       <p :if={!profile_ready?(@profile, @pack)} id="skill-profile-nudge" class="skill-nudge">
         <.link navigate={~p"/admin/notingen/gelisim/profil"}>
           Profilini bir kez yaz, yol açılsın.
@@ -757,44 +942,13 @@ defmodule EAnyPanelWeb.SkillPathLive do
   defp review_panel(assigns) do
     ~H"""
     <div id="skill-review" class="grid gap-2">
-      <p :if={@reviews == []} id="review-empty" class="text-sm opacity-70">Bekleyen deneme yok.</p>
-      <article
-        :for={attempt <- @reviews}
-        id={"review-#{attempt.id}"}
-        class="rounded-2xl border border-base-300 p-3"
-      >
-        <p class="font-semibold">{attempt.move_id}</p>
-        <video
-          :if={attempt.video_relpath}
-          id={"review-video-#{attempt.id}"}
-          class="mt-2 w-full rounded-xl"
-          controls
-          src={~p"/admin/notingen/gelisim/medya/#{attempt.id}"}
-        >
-        </video>
-        <div class="mt-2 flex gap-2">
-          <button
-            id={"review-pass-#{attempt.id}"}
-            type="button"
-            class="btn btn-primary min-h-11"
-            phx-click="review"
-            phx-value-id={attempt.id}
-            phx-value-decision="passed"
-          >
-            Başardı
-          </button>
-          <button
-            id={"review-retry-#{attempt.id}"}
-            type="button"
-            class="btn min-h-11"
-            phx-click="review"
-            phx-value-id={attempt.id}
-            phx-value-decision="retry"
-          >
-            Biraz daha pratik
-          </button>
-        </div>
-      </article>
+      <p class="font-semibold">Onay Bekleyenler / Videolar</p>
+      <p :if={@reviews == []} id="review-empty" class="text-sm opacity-70">Bekleyen gönderim yok.</p>
+      <UI.review_card :for={attempt <- @reviews} attempt={attempt} pack={@pack} />
+      <div :if={@recent_reviews != []} id="review-recent" class="grid gap-2">
+        <p class="text-sm font-semibold">Sonuçlar</p>
+        <UI.review_card :for={attempt <- @recent_reviews} attempt={attempt} pack={@pack} />
+      </div>
     </div>
     """
   end
@@ -876,27 +1030,13 @@ defmodule EAnyPanelWeb.SkillPathLive do
       >
         Pratik yaptım, nota yaz
       </button>
-      <form
-        id="move-attempt-form"
-        phx-submit="submit_attempt"
-        phx-change="validate"
-        class="grid gap-2"
-      >
-        <label id="move-attempt-capture" class="btn min-h-11">
-          10-15 sn video / foto çek <.live_file_input upload={@uploads.capture} class="sr-only" />
-        </label>
-        <input
-          id={"move-attempt-url-#{@attempt_nonce}"}
-          type="url"
-          name="attempt[video_url]"
-          value={@attempt_url}
-          class="input"
-          placeholder="veya video linki yapıştır"
-        />
-        <button id="move-attempt-send" type="submit" class="btn btn-primary min-h-11">
-          Denemeyi gönder
-        </button>
-      </form>
+      <UI.submission_form
+        uploads={@uploads}
+        attempt_url={@attempt_url}
+        attempt_nonce={@attempt_nonce}
+        node_id={@move.id}
+        form_id="move-attempt-form"
+      />
     </article>
     """
   end
@@ -916,6 +1056,11 @@ defmodule EAnyPanelWeb.SkillPathLive do
   end
 
   defp pack_id(socket), do: socket.assigns.pack.id
+
+  defp nutrition_activity(socket) do
+    snapshot = socket.assigns[:nutrition] || %{}
+    snapshot[:activity_slug] || socket.assigns.pack.id
+  end
 
   defp default_env(%{environments: [%{id: id} | _]}), do: id
   defp default_env(_), do: "home"

@@ -10,6 +10,7 @@ defmodule EAnyPanel.SkillPath.Packs.Chess do
   def spec do
     %{
       id: "chess",
+      activity_slug: "satranc",
       label: "Satranç",
       playable?: false,
       profile_fields: [

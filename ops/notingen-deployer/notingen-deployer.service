@@ -1,0 +1,17 @@
+[Unit]
+Description=NOTINGEN pull-only deploy agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/notingen-deployer
+EnvironmentFile=/etc/notingen-deployer.env
+ExecStart=/opt/notingen-deployer/deployer.sh
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

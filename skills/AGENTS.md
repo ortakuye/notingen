@@ -11,7 +11,8 @@ Drop-in skill files that tell bots how to use NOTINGEN.
 ## Local Contracts
 - Placeholders only; never real tokens
 - Do not overwrite repo `AGENTS.md` files with skill text
-- Skill must match MCP hub_note_* tools, CLI, and `/api/hub/notes`
+- Skill must match MCP hub_note_* and coach_* tools, CLI, `/api/hub/notes`, `/api/skill_path/nutrition`, and `/api/coach/*`
+- Nutrition tools stay youth-safe, activity-slug based, and match `/api/skill_path/nutrition`
 
 ## Work Guidance
 - Keep `skills/notingen/SKILL.md` and `priv/skills/notingen/SKILL.md` identical

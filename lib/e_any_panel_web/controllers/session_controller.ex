@@ -78,33 +78,35 @@ defmodule EAnyPanelWeb.SessionController do
   @doc """
   Opens NOTINGEN immediately (silent guest session if needed).
   """
-  def start_guest(conn, _params) do
+  def start_guest(conn, params) do
+    dest = safe_next(params["next"])
+
     case get_session(conn, :user_id) do
       user_id when is_integer(user_id) ->
         case Accounts.get_user(user_id) do
           %{guest: true} ->
-            redirect(conn, to: ~p"/admin/notingen")
+            redirect(conn, to: dest)
 
           %{} ->
-            redirect(conn, to: ~p"/admin/notingen")
+            redirect(conn, to: dest)
 
           nil ->
-            create_and_enter_guest(conn)
+            create_and_enter_guest(conn, dest)
         end
 
       _ ->
-        create_and_enter_guest(conn)
+        create_and_enter_guest(conn, dest)
     end
   end
 
-  defp create_and_enter_guest(conn) do
+  defp create_and_enter_guest(conn, dest) do
     locale = get_session(conn, :locale) || "tr"
 
     case Accounts.create_guest_user(locale: locale) do
       {:ok, user} ->
         conn
         |> put_session(:user_id, user.id)
-        |> redirect(to: ~p"/admin/notingen")
+        |> redirect(to: dest)
 
       {:error, _} ->
         conn
@@ -112,4 +114,14 @@ defmodule EAnyPanelWeb.SessionController do
         |> redirect(to: ~p"/")
     end
   end
+
+  defp safe_next(path) when is_binary(path) do
+    if String.starts_with?(path, "/admin/notingen/") and not String.contains?(path, "://") do
+      path
+    else
+      ~p"/admin/notingen"
+    end
+  end
+
+  defp safe_next(_), do: ~p"/admin/notingen"
 end

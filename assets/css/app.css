@@ -301,6 +301,78 @@ body {
   }
 }
 
+.active-modules-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(3.55rem + env(safe-area-inset-bottom));
+  z-index: 49;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4rem 0.65rem;
+  background: color-mix(in oklab, var(--color-base-100) 94%, transparent);
+  border-top: 1px solid var(--color-base-300);
+  backdrop-filter: blur(10px);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.active-modules-nav::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .active-modules-nav {
+    display: none;
+  }
+}
+
+.notingen-app .active-modules-nav {
+  background: color-mix(in oklab, oklch(16% 0.02 250) 90%, transparent);
+  border-top-color: color-mix(in oklab, white 8%, transparent);
+}
+
+.active-modules-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--color-base-200) 80%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.active-modules-chip.is-active {
+  color: var(--color-primary-content);
+  background: var(--color-primary);
+}
+
+.notingen-app.has-active-modules .notingen-main {
+  padding-bottom: calc(8.7rem + env(safe-area-inset-bottom));
+}
+
+.notingen-app.has-active-modules .mobile-fab {
+  bottom: calc(8.15rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .notingen-app.has-active-modules .notingen-main {
+    padding-bottom: 2rem;
+  }
+}
+
 .notingen-app .mobile-tabbar {
   background: color-mix(in oklab, oklch(16% 0.02 250) 88%, transparent);
   border-top-color: color-mix(in oklab, white 8%, transparent);
@@ -2115,7 +2187,7 @@ input.ntg-search {
 .skill-shell {
   display: grid;
   gap: 0.85rem;
-  padding-bottom: 10.5rem;
+  padding-bottom: 13.5rem;
   width: 100%;
   max-width: 26.5rem;
   margin-inline: auto;
@@ -2472,6 +2544,62 @@ input.ntg-search {
   font-size: 0.9rem;
 }
 
+.coach-shell {
+  gap: 0.75rem;
+}
+
+.coach-card {
+  display: grid;
+  gap: 0.55rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 1rem;
+  background: var(--color-base-100);
+  padding: 0.8rem;
+}
+
+.coach-role-row,
+.coach-status-row,
+.coach-move-row,
+.coach-optional-row,
+.coach-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.coach-role-chip,
+.coach-status-btn {
+  min-height: 2.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  padding: 0.35rem 0.75rem;
+  background: var(--color-base-100);
+  font-size: 0.85rem;
+}
+
+.coach-role-chip.is-on,
+.coach-status-btn.is-on {
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.coach-paste {
+  width: 100%;
+  min-height: 5.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.7rem 0.8rem;
+}
+
+.coach-assignment-row {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-base-300);
+}
+
 .skill-dock {
   position: fixed;
   left: 0.75rem;
@@ -2535,7 +2663,8 @@ input.ntg-search {
 .today-hero,
 .reminder-queue,
 .weak-foot-spark,
-.reminder-card {
+.reminder-card,
+.nutrition-card {
   display: grid;
   gap: 0.55rem;
   padding: 0.9rem 0.95rem;
@@ -2613,6 +2742,42 @@ input.ntg-search {
   background: color-mix(in srgb, #d4a27f 18%, var(--color-base-100));
 }
 
+.nutrition-home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.nutrition-checks {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.nutrition-check-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  width: 100%;
+  text-align: left;
+  border-radius: 0.95rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  padding: 0.55rem 0.8rem;
+  color: var(--color-base-content);
+}
+
+.nutrition-check-btn.is-done {
+  border-color: #c8f542;
+  background: color-mix(in srgb, #c8f542 16%, var(--color-base-100));
+}
+
+.nutrition-check-mark {
+  width: 1.4rem;
+  font-weight: 800;
+}
+
 .skill-node.is-needs_practice .skill-node-mark {
   background: #f4d35e;
   color: #1a120c;
@@ -2627,6 +2792,56 @@ input.ntg-search {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
+}
+
+.activity-submit,
+.pending-strip,
+.activity-player {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+}
+
+.activity-submit .input,
+.activity-submit input[type="url"],
+.activity-submit input[type="text"] {
+  width: 100%;
+}
+
+.activity-roles,
+.activity-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.activity-role-choice,
+.activity-star-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  font-size: 0.85rem;
+}
+
+.approval-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #c8f542 28%, var(--color-base-100));
+  font-weight: 700;
+  font-size: 0.85rem;
 }
 
 .sr-only {

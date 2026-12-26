@@ -60,6 +60,10 @@ defmodule EAnyPanel.AgentGuide do
     python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
     python3 cli/notingen notes search Fikri
     python3 cli/notingen hashtags
+    python3 cli/notingen coach roster
+    python3 cli/notingen coach add --name "Ali" --jersey 10
+    python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
+    python3 cli/notingen coach progress
     """
     |> String.trim()
   end

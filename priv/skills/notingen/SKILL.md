@@ -77,6 +77,21 @@ Core tools:
 | `hashtag_list` | List hashtags used on notes |
 | `card_search` | Search notes and link cards |
 | `vault_request` | Ask a human to approve secret use. Never returns the secret |
+| `skill_path_nutrition` | Read youth-safe nutrition tips and today's check. Optional `activity` slug |
+| `skill_path_nutrition_check` | Toggle a catalog daily item. Optional `activity` |
+| `skill_path_nutrition_note` | Save today's check as a short tagged note |
+| `coach_roster_get` | Get the group notebook. Default `activity_slug` `futbol` |
+| `coach_member_list` | List members and homework counts |
+| `coach_member_add` | Add one name, or `paste` one name per line. Optional `role` |
+| `coach_assignment_give` | Give homework to all or selected members |
+| `coach_assignment_status` | Set `pending`, `done`, or `struggled` |
+| `coach_progress` | Read group progress |
+| `coach_invite_join` | Join with invite `code`, `name`, and `role` |
+| `activity_submission_list` | List pending drill videos for any activity (`futbol`, `fitness`, `yoga`, `satranc`) |
+| `activity_submission_review` | Approve or retry. `reviewer_role`: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `ai` |
+
+Roles: `antrenor`, `veli`, `ogretmen`, `kaptan`, `arkadas`, `oyuncu`.  
+Other activities use the same tools with `activity_slug` such as `fitness`, `yoga`, or `satranc`.
 
 Example create:
 
@@ -111,6 +126,15 @@ python3 cli/notingen notes read 123
 python3 cli/notingen notes add --title "Fikir" --body "Ilk taslak #Fikri"
 python3 cli/notingen notes tag 123 "Fikri,SAP"
 python3 cli/notingen hashtags
+python3 cli/notingen nutrition --activity futbol
+python3 cli/notingen nutrition check water --activity futbol
+python3 cli/notingen nutrition note --note "Suyumu ictim" --activity futbol
+python3 cli/notingen coach roster
+python3 cli/notingen coach add --name "Ali" --jersey 10 --role oyuncu
+python3 cli/notingen coach homework --title "Gunde 5 dk sol ayak duvar pasi"
+python3 cli/notingen coach progress
+python3 cli/notingen submissions list --activity futbol
+python3 cli/notingen submissions review 12 --decision approved --stars 3 --role ai --feedback "Hareket tamam"
 ```
 
 Rust client (ADR 007), after `cd native && cargo build -p notingen --release`:
@@ -137,6 +161,20 @@ curl -sS "$NOTINGEN_URL/api/hub/notes" \
 
 curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
   -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/skill_path/nutrition?activity=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/members?activity_slug=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
+
+curl -sS "$NOTINGEN_URL/api/coach/assignments" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Gunde 5 dk sol ayak duvar pasi","all":true}'
+
+curl -sS "$NOTINGEN_URL/api/activity/submissions?activity=futbol" \
+  -H "Authorization: Bearer $NOTINGEN_TOKEN"
 ```
 
 ## Workflows
@@ -159,6 +197,15 @@ curl -sS "$NOTINGEN_URL/api/hub/hashtags" \
 1. Read the note.
 2. Update `tags` (keep old tags unless the human asked to replace them).
 3. Read again to confirm.
+
+### Activity nutrition
+
+Use this only when Gelişim Yolu is on and the human asks about food, water, or sleep habits for an activity.
+
+1. Pass `activity` as a slug such as `futbol`, `fitness`, or `satranc`. Omit it to use the active Gelişim track.
+2. `skill_path_nutrition` reads that catalog's tip cards, path hint, and today's checks.
+3. `skill_path_nutrition_check` toggles a catalog item id from the snapshot.
+4. `skill_path_nutrition_note` writes a short tagged note. Do not add calorie, diet, or supplement advice.
 
 ## Safe usage
 

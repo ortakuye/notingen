@@ -8,7 +8,8 @@ defmodule EAnyPanelWeb.SkillPathComponents do
   def hud(assigns) do
     pack = assigns.card[:pack]
     football? = is_nil(pack) or pack.id == "football"
-    assigns = assign(assigns, :football?, football?)
+    nutrition? = pack && EAnyPanel.SkillPath.nutrition_available?(pack.id)
+    assigns = assign(assigns, football?: football?, nutrition?: nutrition?)
 
     ~H"""
     <div id="skill-hud" class="skill-hud">
@@ -25,6 +26,14 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         <strong>{@card.level}</strong>
       </div>
       <.link
+        :if={@nutrition?}
+        id="skill-open-nutrition"
+        navigate={~p"/admin/notingen/gelisim/beslenme"}
+        class="skill-hud-chip"
+      >
+        Beslenme
+      </.link>
+      <.link
         :if={@football?}
         id="skill-idol-badge"
         navigate={~p"/admin/notingen/gelisim/idoller"}
@@ -39,6 +48,13 @@ defmodule EAnyPanelWeb.SkillPathComponents do
         class="skill-hud-chip"
       >
         Antrenman
+      </.link>
+      <.link
+        id="skill-open-coach"
+        navigate={~p"/admin/notingen/gelisim/antrenor"}
+        class="skill-hud-chip"
+      >
+        Antrenör
       </.link>
       <.link
         :if={@football?}
@@ -529,6 +545,315 @@ defmodule EAnyPanelWeb.SkillPathComponents do
       <p :if={@done? or @message} id="weak-foot-copy" class="today-hero-tip">
         {@message || "Kaldığın yerden devam!"}
       </p>
+    </div>
+    """
+  end
+
+  attr :uploads, :any, required: true
+  attr :attempt_url, :string, default: ""
+  attr :attempt_nonce, :integer, default: 0
+  attr :node_id, :string, default: nil
+  attr :form_id, :string, default: "move-attempt-form"
+
+  def submission_form(assigns) do
+    ~H"""
+    <form
+      id={@form_id}
+      phx-submit="submit_attempt"
+      phx-change="validate"
+      class="activity-submit grid gap-2"
+    >
+      <input :if={@node_id} type="hidden" name="attempt[node_id]" value={@node_id} />
+      <p class="text-sm font-semibold">Hareketi Gönder / Video Yükle</p>
+      <label id={"#{@form_id}-capture"} class="btn btn-primary min-h-11">
+        Kamera veya galeri
+        <.live_file_input upload={@uploads.submission} class="sr-only" accept="video/*,image/*" />
+      </label>
+      <p class="text-xs opacity-70">Video veya fotoğraf. İstersen YouTube linki de yapıştır.</p>
+      <input
+        id={"#{@form_id}-url-#{@attempt_nonce}"}
+        type="url"
+        name="attempt[youtube_url]"
+        value={@attempt_url}
+        class="input"
+        placeholder="YouTube veya Shorts linki (isteğe bağlı)"
+      />
+      <input
+        id={"#{@form_id}-note"}
+        type="text"
+        name="attempt[player_note]"
+        class="input"
+        maxlength="280"
+        placeholder="1 satır not (isteğe bağlı)"
+        autocomplete="off"
+      />
+      <button id={"#{@form_id}-send"} type="submit" class="btn btn-primary min-h-11">
+        Gönder
+      </button>
+    </form>
+    """
+  end
+
+  attr :attempt, :map, required: true
+
+  def submission_player(assigns) do
+    kind = assigns.attempt.media_kind
+    rel = assigns.attempt.media_relpath
+    yt = EAnyPanel.SkillPath.youtube_embed(assigns.attempt.media_url)
+    photo? = kind == "upload_photo" or EAnyPanel.SkillPath.Media.photo?(rel)
+    video? = kind == "upload_video" or EAnyPanel.SkillPath.Media.video?(rel)
+    assigns = assign(assigns, yt: yt, photo?: photo?, video?: video?)
+
+    ~H"""
+    <div id={"submission-player-#{@attempt.id}"} class="activity-player">
+      <img
+        :if={@photo? and @attempt.media_relpath}
+        id={"review-photo-#{@attempt.id}"}
+        class="mt-2 w-full rounded-xl"
+        src={~p"/admin/notingen/gelisim/medya/#{@attempt.id}"}
+        alt="Gönderilen fotoğraf"
+      />
+      <video
+        :if={@video? and @attempt.media_relpath}
+        id={"review-video-#{@attempt.id}"}
+        class="mt-2 w-full rounded-xl"
+        controls
+        playsinline
+        src={~p"/admin/notingen/gelisim/medya/#{@attempt.id}"}
+      >
+      </video>
+      <div :if={@yt} id={"review-youtube-#{@attempt.id}"} class="grid gap-2 mt-2">
+        <iframe
+          class="aspect-video w-full rounded-xl"
+          src={"https://www.youtube-nocookie.com/embed/#{@yt}"}
+          title="YouTube denemesi"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        >
+        </iframe>
+        <a
+          id={"review-youtube-link-#{@attempt.id}"}
+          href={@attempt.media_url}
+          target="_blank"
+          rel="noopener"
+          class="btn min-h-11"
+        >
+          YouTube’da aç
+        </a>
+      </div>
+    </div>
+    """
+  end
+
+  attr :attempt, :map, required: true
+  attr :pack, :map, default: nil
+
+  def review_card(assigns) do
+    title =
+      case EAnyPanel.SkillPath.Packs.find_move(assigns.attempt.drill_id) do
+        {_pack, move} -> move.title
+        _ -> assigns.attempt.drill_id
+      end
+
+    assigns = assign(assigns, :title, title)
+
+    ~H"""
+    <article
+      id={"review-#{@attempt.id}"}
+      class="rounded-2xl border border-base-300 p-3 grid gap-2"
+    >
+      <p class="font-semibold">{@title}</p>
+      <p :if={@attempt.player_note not in [nil, ""]} class="text-sm">{@attempt.player_note}</p>
+      <p :if={@attempt.status == "ai_requested"} id={"review-ai-wait-#{@attempt.id}"} class="text-sm">
+        AI incelemesi bekleniyor.
+      </p>
+      <p
+        :if={@attempt.status == "approved"}
+        id={"review-badge-#{@attempt.id}"}
+        class="approval-badge"
+      >
+        {EAnyPanel.SkillPath.ReviewerRole.badge(@attempt.reviewer_role || "veli")}
+      </p>
+      <p :if={@attempt.status in ["approved", "retry_needed"] and @attempt.stars} class="text-sm">
+        {@attempt.stars} yıldız
+      </p>
+      <p
+        :if={@attempt.status in ["approved", "retry_needed"] and @attempt.feedback not in [nil, ""]}
+        class="text-sm"
+      >
+        {@attempt.feedback}
+      </p>
+      <.submission_player attempt={@attempt} />
+      <form
+        :if={@attempt.status in ["pending", "ai_requested"]}
+        id={"review-form-#{@attempt.id}"}
+        phx-submit="review"
+        class="grid gap-2"
+      >
+        <input type="hidden" name="attempt_id" value={@attempt.id} />
+        <fieldset id={"review-roles-#{@attempt.id}"} class="activity-roles">
+          <legend class="text-sm">Kim bakıyor?</legend>
+          <label
+            :for={{label, role} <- EAnyPanel.SkillPath.ReviewerRole.choices()}
+            id={"review-role-#{@attempt.id}-#{role}"}
+            class="activity-role-choice"
+          >
+            <input type="radio" name="reviewer_role" value={role} checked={role == "veli"} />
+            {label}
+          </label>
+        </fieldset>
+        <fieldset id={"review-stars-#{@attempt.id}"} class="activity-stars">
+          <legend class="text-sm">Yıldız</legend>
+          <label :for={n <- 1..3} class="activity-star-choice">
+            <input type="radio" name="stars" value={n} checked={n == 2} />
+            {n} ★
+          </label>
+        </fieldset>
+        <input
+          id={"review-feedback-#{@attempt.id}"}
+          type="text"
+          name="feedback"
+          class="input"
+          maxlength="280"
+          placeholder="Kısa teşvik notu"
+          autocomplete="off"
+        />
+        <div class="flex flex-wrap gap-2">
+          <button
+            id={"review-approve-#{@attempt.id}"}
+            type="submit"
+            name="decision"
+            value="approved"
+            class="btn btn-primary min-h-11"
+          >
+            Hareketi Onayla
+          </button>
+          <button
+            id={"review-retry-#{@attempt.id}"}
+            type="submit"
+            name="decision"
+            value="retry_needed"
+            class="btn min-h-11"
+          >
+            Tekrar Dene
+          </button>
+        </div>
+      </form>
+      <button
+        :if={@attempt.status == "pending"}
+        id={"review-ai-#{@attempt.id}"}
+        type="button"
+        class="btn min-h-11"
+        phx-click="request_ai"
+        phx-value-id={@attempt.id}
+      >
+        AI İncelemesi İste
+      </button>
+    </article>
+    """
+  end
+
+  attr :reviews, :list, required: true
+
+  def pending_strip(assigns) do
+    ~H"""
+    <section :if={@reviews != []} id="pending-submissions" class="pending-strip">
+      <p class="font-semibold">Onay Bekleyenler / Videolar</p>
+      <.link
+        id="pending-submissions-open"
+        navigate={~p"/admin/notingen/gelisim/inceleme"}
+        class="btn min-h-11"
+      >
+        {length(@reviews)} gönderim bekliyor
+      </.link>
+    </section>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+
+  def nutrition_home(assigns) do
+    ~H"""
+    <section id="nutrition-home" class="nutrition-card">
+      <div class="nutrition-home-head">
+        <div>
+          <p class="skill-path-kicker">Beslenme</p>
+          <p id="nutrition-home-progress" class="today-hero-tip">{@snapshot.today.message}</p>
+        </div>
+        <.link
+          id="nutrition-open"
+          navigate={~p"/admin/notingen/gelisim/beslenme"}
+          class="btn min-h-11"
+        >
+          Tavsiyeler
+        </.link>
+      </div>
+      <.nutrition_checks snapshot={@snapshot} />
+    </section>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+  attr :note_nonce, :integer, default: 0
+
+  def nutrition_panel(assigns) do
+    ~H"""
+    <div id="nutrition-panel" class="grid gap-3">
+      <p id="nutrition-activity" class="skill-path-kicker">{@snapshot.label} · Beslenme</p>
+      <article id="nutrition-idol-tip" class="nutrition-card">
+        <p class="skill-path-kicker">{@snapshot.idol_tip.title}</p>
+        <p id="nutrition-idol-tip-body" class="today-hero-tip">{@snapshot.idol_tip.body}</p>
+      </article>
+
+      <article
+        :for={cat <- @snapshot.categories}
+        id={"nutrition-cat-#{cat.id}"}
+        class="nutrition-card"
+      >
+        <p class="skill-path-kicker">{cat.when}</p>
+        <h2 class="today-hero-title">{cat.title}</h2>
+        <p class="today-hero-tip">{cat.tip}</p>
+      </article>
+
+      <section id="nutrition-daily" class="nutrition-card">
+        <p class="skill-path-kicker">Bugünün kontrolü</p>
+        <h2 class="today-hero-title">3 küçük adım</h2>
+        <p id="nutrition-progress" class="today-hero-tip">{@snapshot.today.message}</p>
+        <.nutrition_checks snapshot={@snapshot} />
+        <form id="nutrition-note-form" phx-submit="nutrition_note" class="today-hero-form">
+          <input
+            id={"nutrition-note-#{@note_nonce}"}
+            type="text"
+            name="note"
+            class="skill-quick-input"
+            placeholder="1 satır beslenme notu (isteğe bağlı)"
+            autocomplete="off"
+          />
+          <button id="nutrition-note-save" type="submit" class="btn btn-primary min-h-11">
+            #{@snapshot.label} notuna yaz
+          </button>
+        </form>
+      </section>
+    </div>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+
+  def nutrition_checks(assigns) do
+    ~H"""
+    <div id="nutrition-checks" class="nutrition-checks">
+      <button
+        :for={item <- @snapshot.daily_items}
+        type="button"
+        id={"nutrition-check-#{item.id}"}
+        phx-click="nutrition_toggle"
+        phx-value-id={item.id}
+        class={["nutrition-check-btn", item.done? && "is-done"]}
+      >
+        <span class="nutrition-check-mark">{if(item.done?, do: "✓", else: "○")}</span>
+        <span>{item.label}</span>
+      </button>
     </div>
     """
   end

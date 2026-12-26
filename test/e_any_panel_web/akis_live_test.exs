@@ -51,6 +51,7 @@ defmodule EAnyPanelWeb.AkisLiveTest do
     assert has_element?(home, "#notes-home")
     refute has_element?(home, "#akis-home")
     refute has_element?(home, "#more-akis")
+    refute has_element?(home, "#active-nav-akis")
 
     assert {:error, {:live_redirect, %{to: "/admin/notingen/moduller"}}} =
              live(conn, ~p"/admin/notingen/akis")
@@ -71,6 +72,7 @@ defmodule EAnyPanelWeb.AkisLiveTest do
 
     {:ok, home, _} = live(conn, ~p"/admin/notingen")
     assert has_element?(home, "#more-akis")
+    assert has_element?(home, "#active-nav-akis")
 
     {:ok, view, _} = live(conn, ~p"/admin/notingen/akis")
     assert has_element?(view, "#akis-home")

@@ -38,3 +38,9 @@ config :e_any_panel, EAnyPanel.Node,
   name: "NOTINGEN",
   deployment_mode: "full",
   enabled_modules: ["all"]
+
+config :e_any_panel, EAnyPanel.DeployGate,
+  secret: "test-deploy-gate-secret",
+  api_token: "test-deploy-api-token",
+  deployer_token: "test-deployer-token",
+  github_repo: "ortakuye/notingen"
