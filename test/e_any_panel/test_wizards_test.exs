@@ -14,10 +14,54 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.22-sap-access-save"
+    assert wizard.version == "2026.12.26-aktif-moduller-ana-menu"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "sap-sablon-ac"))
-    assert Enum.any?(wizard.steps, &(&1.id == "not-listeden-ac"))
+    assert Enum.any?(wizard.steps, &(&1.id == "modul-ac-ana-menu"))
+    assert Enum.any?(wizard.steps, &(&1.id == "futbol-tek-dokunus"))
+    assert Enum.any?(wizard.steps, &(&1.id == "modul-kapat-menu-temiz"))
+    sap_save = TestWizards.get_wizard("2026.12.22-sap-access-save")
+    assert Enum.any?(sap_save.steps, &(&1.id == "sap-sablon-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "not-listeden-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "yeni-not-govde"))
+    previous_beslenme = TestWizards.get_wizard("2026.12.26-futbol-beslenme")
+    assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-ac"))
+    assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-kartlar"))
+    assert Enum.any?(previous_beslenme.steps, &(&1.id == "gunluk-kontrol"))
+    previous_deploy = TestWizards.get_wizard("2026.12.26-deploy-onay-kapisi")
+    assert Enum.any?(previous_deploy.steps, &(&1.id == "kuru-istek"))
+    assert Enum.any?(previous_deploy.steps, &(&1.id == "telefonda-onayla"))
+    assert Enum.any?(previous_deploy.steps, &(&1.id == "notlar-sade-deploy"))
+    previous_coach = TestWizards.get_wizard("2026.12.26-futbol-antrenor-odev")
+    assert Enum.any?(previous_coach.steps, &(&1.id == "antrenor-ac"))
+    assert Enum.any?(previous_coach.steps, &(&1.id == "toplu-odev"))
+    assert Enum.any?(previous_coach.steps, &(&1.id == "durum-isaretle"))
+    previous_video = TestWizards.get_wizard("2026.12.26-futbol-video-onay")
+    assert Enum.any?(previous_video.steps, &(&1.id == "hareket-gonder"))
+    assert Enum.any?(previous_video.steps, &(&1.id == "rol-ve-onay"))
+    assert Enum.any?(previous_video.steps, &(&1.id == "ai-iste"))
+    previous_fitness = TestWizards.get_wizard("2026.12.26-fitness-1-tekrar")
+    assert Enum.any?(previous_fitness.steps, &(&1.id == "fitness-sec"))
+    assert Enum.any?(previous_fitness.steps, &(&1.id == "evde-1-tekrar"))
+    assert Enum.any?(previous_fitness.steps, &(&1.id == "zorlandim-fitness"))
+    previous_idol = TestWizards.get_wizard("2026.12.26-futbol-idol-yollari")
+    assert Enum.any?(previous_idol.steps, &(&1.id == "idol-yolu-sec"))
+    assert Enum.any?(previous_idol.steps, &(&1.id == "zorlandim-hatirlat"))
+    assert Enum.any?(previous_idol.steps, &(&1.id == "yaptim-yildiz"))
+    previous_visuals = TestWizards.get_wizard("2026.12.25-futbol-demo-gorseller")
+    assert Enum.any?(previous_visuals.steps, &(&1.id == "futbol-demo-gorseller"))
+    assert Enum.any?(previous_visuals.steps, &(&1.id == "futbol-trivela-video"))
+    previous_futbol = TestWizards.get_wizard("2026.12.25-gelisim-yolu-futbol")
+    assert Enum.any?(previous_futbol.steps, &(&1.id == "yol"))
+    assert Enum.any?(previous_futbol.steps, &(&1.id == "modul-ac"))
+    previous_bots = TestWizards.get_wizard("2026.12.25-bots-mcp-cli")
+    assert Enum.any?(previous_bots.steps, &(&1.id == "botlar-sayfa"))
+    assert Enum.any?(previous_bots.steps, &(&1.id == "skill-indir"))
+    previous_isolation = TestWizards.get_wizard("2026.12.25-self-host-isolation")
+    assert Enum.any?(previous_isolation.steps, &(&1.id == "dugum-kipi"))
+    assert Enum.any?(previous_isolation.steps, &(&1.id == "kurulum-metni"))
+    previous_akis = TestWizards.get_wizard("2026.12.25-akis-pin")
+    assert Enum.any?(previous_akis.steps, &(&1.id == "link-pinle"))
+    assert Enum.any?(previous_akis.steps, &(&1.id == "fikir-yayinla"))
     previous_guest = TestWizards.get_wizard("2026.12.22-guest-names-admin-lock")
     assert Enum.any?(previous_guest.steps, &(&1.id == "profil-gorunen-ad"))
     assert Enum.any?(previous_guest.steps, &(&1.id == "yonetim-uye-admin"))
@@ -57,6 +101,66 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.22-sap-access-save")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-bots-mcp-cli")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-gelisim-yolu-futbol")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-futbol-demo-gorseller")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-self-host-isolation")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.25-akis-pin")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-futbol-idol-yollari")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-fitness-1-tekrar")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-deploy-onay-kapisi")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-futbol-beslenme")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-futbol-antrenor-odev")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-futbol-video-onay")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.26-aktif-moduller-ana-menu")
            )
   end
 

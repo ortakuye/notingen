@@ -1,6 +1,6 @@
 # NODEINGEN modular capabilities
 
-Design law: everything with the simplicity of a note. Basic users see the same clean note app. Advanced features stay behind Ben → Modules.
+Design law: everything with the simplicity of a note. Basic users see the same clean note app. Advanced features stay behind Ben → Modules. After a module is turned on, it appears in the main menu for 1-tap use and leaves the menu when turned off.
 
 ## Modules (default off)
 
@@ -11,6 +11,8 @@ Design law: everything with the simplicity of a note. Basic users see the same c
 | `erp_webhooks` | SAP-first `POST /api/approvals`, `GET /api/approvals/:id` |
 | `emergency_vault` | N-of-M trustees + optional inactivity |
 | `nodeingen_proofs` | Local Ed25519 DID, proof verify, async hash anchors |
+| `skill_path` | Gelişim Yolu. First pack Futbol. Duolingo-like units. Default off. Includes the activity-agnostic group notebook |
+| `akis` | Note-themed Akış, RSS, universal pin. Default off |
 
 ## Signatures
 

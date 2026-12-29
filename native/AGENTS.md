@@ -16,6 +16,7 @@ Desktop (Tauri, later) and CLI clients that talk to the Elixir NOTINGEN API/MCP.
 
 ## Work Guidance
 - Keep CLI/desktop thin: HTTP to `/api/*` (MCP later)
+- Hub notes: `notingen notes …` and `notingen hashtags` → `/api/hub/notes`. Portable agent CLI: `cli/notingen`
 - Chrome extension (if any) stays separate JS glue → same API
 - Plan: `docs/briefs/NOTINGEN-TAURI-CLI-PLAN-v1.0.md`
 

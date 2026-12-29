@@ -1,0 +1,44 @@
+{
+  "version": "2026.12.25-futbol-demo-gorseller",
+  "title": "Futbol demo görselleri",
+  "released_at": "2026-12-25T21:30:00Z",
+  "summary": "Gelişim Yolu açıkken ünite kapakları, hareket şemaları ve YouTube önizleme kartı telefonda görünür. Notlar ana sayfası sade kalır. Gerçek çocuk videosu kullanmayın.",
+  "steps": [
+    {
+      "id": "notlar-sade-kalir",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Gelişim kapakları veya futbol kartları burada durmasın. Alt menü Notlar · Gelen · Ben olsun.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #skill-path ve #skill-unit-cover-u1 yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "futbol-demo-gorseller",
+      "title": "2 · Futbol yolu kapakları",
+      "what": "Modül açıksa Gelişim Yolu'nu açın. Telefonda üstte ilerleme çubuğu, her ünitede renkli kapak resmi görünsün. 390 px genişlikte yazılar okunaklı kalsın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-path-hero",
+      "expect": "#skill-path-progress, #skill-unit-cover-u1 ve #skill-unit-cover-u5 görünür",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "futbol-hareket-sema",
+      "title": "3 · Hareket şeması",
+      "what": "Yoldan İlk dokunuş kartını açın. Yerel çizimli hareket şeması ve adımlar görünsün. Kırık dış görsel olmasın.",
+      "path": "/admin/notingen/gelisim/hareket/ilk-dokunus",
+      "anchor": "#move-diagram-ilk-dokunus",
+      "expect": "#move-diagram-ilk-dokunus ve #move-steps görünür; YouTube önizleme kartı yok çünkü bu harekette kayıtlı video kimliği yok",
+      "safe_note": "Kısa test bakışı yeter; gerçek antrenman videosu yüklemeyin."
+    },
+    {
+      "id": "futbol-trivela-video",
+      "title": "4 · Trivela video önizleme",
+      "what": "Trivela kartında YouTube önizleme kapağı ve oynat düğmesi görünsün. Kapak yüklenmezse yerel hareket çizimi yedek kalsın.",
+      "path": "/admin/notingen/gelisim/hareket/trivela",
+      "anchor": "#move-youtube-preview",
+      "expect": "#move-youtube-preview, #move-youtube-thumb ve #move-diagram-trivela görünür",
+      "safe_note": "YouTube'u yeni sekmede açmak yeter. Yorum veya hesap girişi gerekmez."
+    }
+  ]
+}

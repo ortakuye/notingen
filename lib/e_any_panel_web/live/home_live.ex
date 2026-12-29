@@ -61,7 +61,9 @@ defmodule EAnyPanelWeb.HomeLive do
          send_peers: [],
          peer_query: "",
          inbox: Inbox.summary(user.id),
+         pending_deploy_count: pending_deploy_count(user),
          wizard_banner: wizard_banner(user.id),
+         futbol_reminder: EAnyPanel.SkillPath.due_futbol_reminder(user.id),
          domain: nil,
          domains: [],
          domain_filter: "all",
@@ -153,6 +155,11 @@ defmodule EAnyPanelWeb.HomeLive do
      |> load_notes()
      |> load_view()
      |> load_inbox()
+     |> assign(:pending_deploy_count, pending_deploy_count(socket.assigns.current_user))
+     |> assign(
+       :futbol_reminder,
+       EAnyPanel.SkillPath.due_futbol_reminder(socket.assigns.current_user.id)
+     )
      |> maybe_capture_share(params)}
   end
 
@@ -1009,6 +1016,7 @@ defmodule EAnyPanelWeb.HomeLive do
       socket,
       :notes,
       Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
+      |> Enum.reject(&EAnyPanel.SkillPath.home_hidden_note?/1)
     )
   end
 
@@ -1074,6 +1082,14 @@ defmodule EAnyPanelWeb.HomeLive do
     assign(socket, inbox: Inbox.summary(socket.assigns.current_user.id))
   end
 
+  defp pending_deploy_count(user) do
+    if EAnyPanel.Accounts.admin?(user) do
+      EAnyPanel.DeployGate.pending_count()
+    else
+      0
+    end
+  end
+
   defp maybe_capture_share(socket, params) do
     url = share_url(params)
 
@@ -1092,6 +1108,8 @@ defmodule EAnyPanelWeb.HomeLive do
                "title" => title
              }) do
           {:ok, _} ->
+            _ = maybe_pin_akis(socket.assigns.current_user.id, url, title)
+
             socket
             |> assign(share_captured?: true, draft_url: "", draft_title: "")
             |> put_flash(:info, "Bağlantı yakalandı")
@@ -1100,6 +1118,14 @@ defmodule EAnyPanelWeb.HomeLive do
           {:error, _} ->
             assign(socket, draft_url: url, draft_title: title)
         end
+    end
+  end
+
+  defp maybe_pin_akis(user_id, url, title) do
+    if EAnyPanel.Akis.enabled?(user_id) do
+      EAnyPanel.Akis.pin_url(user_id, url, title: title, source: "share")
+    else
+      :ok
     end
   end
 
@@ -1751,6 +1777,16 @@ defmodule EAnyPanelWeb.HomeLive do
           phx-hook="PasteCapture"
         >
           <.link
+            :if={@pending_deploy_count > 0}
+            id="deploy-pending-pill"
+            navigate={~p"/admin/notingen/deploy"}
+            class="ntg-chip-btn w-full justify-between"
+          >
+            <span>Canlıya alma · {@pending_deploy_count} bekliyor</span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
+
+          <.link
             :if={@inbox.badge > 0}
             id="inbox-strip"
             navigate={~p"/admin/notingen/gelen"}
@@ -1760,6 +1796,18 @@ defmodule EAnyPanelWeb.HomeLive do
               {gettext("Inbox")} · {@inbox.unread_messages} {gettext("messages")} · {@inbox.pending_approvals} {gettext(
                 "approvals"
               )}
+            </span>
+            <.icon name="hero-chevron-right" class="size-4 opacity-70" />
+          </.link>
+
+          <.link
+            :if={@futbol_reminder}
+            id="futbol-reminder-strip"
+            navigate={~p"/admin/notingen/gelisim"}
+            class="ntg-chip-btn w-full justify-between"
+          >
+            <span>
+              {@futbol_reminder[:pack_label] || "Futbol"} · {@futbol_reminder.title} — bugün kolay adımla 3 dakika tekrar deneyelim
             </span>
             <.icon name="hero-chevron-right" class="size-4 opacity-70" />
           </.link>

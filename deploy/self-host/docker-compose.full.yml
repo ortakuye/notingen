@@ -1,0 +1,62 @@
+# Full standalone NOTINGEN for a company server or laptop.
+# No dependency on notingen.com or an external reverse-proxy network.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-notingen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-notingen}
+    volumes:
+      - notingen-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-notingen} -d ${POSTGRES_DB:-notingen}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    environment:
+      PHX_SERVER: "true"
+      PORT: "4000"
+      PHX_HOST: ${PHX_HOST:-localhost}
+      PHX_SCHEME: ${PHX_SCHEME:-http}
+      DATABASE_URL: ecto://${POSTGRES_USER:-notingen}:${POSTGRES_PASSWORD}@db/${POSTGRES_DB:-notingen}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      CLOAK_KEY: ${CLOAK_KEY}
+      POOL_SIZE: "10"
+      NOTINGEN_NODE_NAME: ${NOTINGEN_NODE_NAME:-sirket-notingen}
+      NOTINGEN_DEPLOYMENT_MODE: ${NOTINGEN_DEPLOYMENT_MODE:-full}
+      NOTINGEN_ENABLED_MODULES: ${NOTINGEN_ENABLED_MODULES:-all}
+      NOTINGEN_FILES_DIR: /data/notingen
+      VAULTWARDEN_URL: ${VAULTWARDEN_URL:-}
+      REMINDER_SCHEDULER: ${REMINDER_SCHEDULER:-true}
+      PRICE_SCHEDULER: ${PRICE_SCHEDULER:-true}
+      CAPABILITY_SCHEDULER: ${CAPABILITY_SCHEDULER:-true}
+    volumes:
+      - notingen-files:/data/notingen
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      [
+        "/bin/sh",
+        "-c",
+        "/app/bin/e_any_panel eval 'EAnyPanel.Release.migrate()' && /app/bin/e_any_panel start"
+      ]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  notingen-db:
+  notingen-files:

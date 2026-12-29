@@ -76,6 +76,18 @@ impl Client {
         json_response(res)
     }
 
+    pub fn patch(&self, path: &str, body: &Value) -> Result<Value> {
+        let url = format!("{}{}", self.cfg.base_url, path);
+        let res = self
+            .http
+            .patch(&url)
+            .bearer_auth(&self.cfg.token)
+            .json(body)
+            .send()
+            .with_context(|| format!("PATCH {url}"))?;
+        json_response(res)
+    }
+
     pub fn list_notes(&self) -> Result<Value> {
         self.get("/api/notes")
     }
@@ -85,6 +97,41 @@ impl Client {
             "/api/notes",
             &json!({ "title": title, "body": body, "folder": folder }),
         )
+    }
+
+    pub fn list_hub_notes(&self, q: &str, tag: &str) -> Result<Value> {
+        let mut path = String::from("/api/hub/notes");
+        let mut parts = Vec::new();
+        if !q.is_empty() {
+            parts.push(format!("q={}", urlencoding_lite(q)));
+        }
+        if !tag.is_empty() {
+            parts.push(format!("tag={}", urlencoding_lite(tag)));
+        }
+        if !parts.is_empty() {
+            path.push('?');
+            path.push_str(&parts.join("&"));
+        }
+        self.get(&path)
+    }
+
+    pub fn read_hub_note(&self, id: &str) -> Result<Value> {
+        self.get(&format!("/api/hub/notes/{id}"))
+    }
+
+    pub fn create_hub_note(&self, title: &str, body: &str, tags: &str) -> Result<Value> {
+        self.post(
+            "/api/hub/notes",
+            &json!({ "title": title, "body": body, "tags": tags }),
+        )
+    }
+
+    pub fn update_hub_note_tags(&self, id: &str, tags: &str) -> Result<Value> {
+        self.patch(&format!("/api/hub/notes/{id}"), &json!({ "tags": tags }))
+    }
+
+    pub fn list_hashtags(&self) -> Result<Value> {
+        self.get("/api/hub/hashtags")
     }
 
     pub fn list_links(&self) -> Result<Value> {
@@ -156,6 +203,18 @@ fn split_title_body(text: &str, extra: Option<&str>) -> (String, String) {
         _ => rest,
     };
     (title, body)
+}
+
+fn urlencoding_lite(value: &str) -> String {
+    value
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 fn json_response(res: reqwest::blocking::Response) -> Result<Value> {

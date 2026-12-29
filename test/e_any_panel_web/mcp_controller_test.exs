@@ -464,4 +464,63 @@ defmodule EAnyPanelWeb.MCPControllerTest do
              item["title"] =~ "Bağlantılar" or item["title"] =~ "Gratis"
            end)
   end
+
+  test "hub_note_create stores hashtags and hub_note_search finds them", %{
+    conn: conn,
+    raw: raw
+  } do
+    conn =
+      conn
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 21,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "hub_note_create",
+          "arguments" => %{
+            "title" => "Fikir",
+            "body" => "Ilk taslak #Fikri",
+            "tags" => ""
+          }
+        }
+      })
+
+    body = json_response(conn, 200)
+    assert body["result"]["isError"] == false
+    note = body["result"]["structuredContent"]
+    assert note["title"] == "Fikir"
+    assert note["tags"] =~ "Fikri"
+    id = note["id"]
+
+    search =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 22,
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "hub_note_search",
+          "arguments" => %{"query" => "Fikri"}
+        }
+      })
+      |> json_response(200)
+
+    items = search["result"]["structuredContent"]["items"]
+    assert Enum.any?(items, &(&1["id"] == id))
+
+    tags =
+      build_conn()
+      |> put_req_header("authorization", "Bearer #{raw}")
+      |> post("/mcp", %{
+        "jsonrpc" => "2.0",
+        "id" => 23,
+        "method" => "tools/call",
+        "params" => %{"name" => "hashtag_list", "arguments" => %{}}
+      })
+      |> json_response(200)
+
+    assert "Fikri" in tags["result"]["structuredContent"]["items"]
+  end
 end

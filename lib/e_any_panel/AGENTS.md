@@ -29,7 +29,12 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `vault_requests/` — human approval + secret grant pipeline
 - `messaging/` — conversations, card messages, PubSub inbox
 - `connectors/` — Bağla catalog + user_connectors
-- `capabilities/` — opt-in modules (live triggers, guest approvals, ERP webhooks, emergency vault, NODEINGEN proofs)
+- `capabilities/` — opt-in modules (live triggers, guest approvals, ERP webhooks, emergency vault, NODEINGEN proofs, Gelişim Yolu, Akış)
+- `skill_path/` — optional pack-driven Gelişim Yolu; Football first; default off. Drill submissions are activity-agnostic (`activity_submissions`, `activity_slug`)
+- `coach/` — activity-agnostic group notebook (members, bulk homework, progress); default `futbol`
+- `akis/` — optional note-themed Akış, RSS, universal pin; default off
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
+- `node/` — self-host düğüm kimliği, modül allowlist, ayrık düğüm yönlendirme
 - Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields
 - Hub notes: `Hub.get/2` is safe for bad ids. Body writes bump `rev` and keep encrypted `hub_entry_revisions`. Stale `expected_rev` returns conflict. SAP access tracking is a tagged note (`Content.CaseTrack`), not a new module. Template create writes blocks first, then syncs markdown once so `rev` does not jump per block
+- Hub notes for bots: `Cards.list/2`, `Cards.hashtags/1`, `Cards.create/3` extracts `#hashtag` into tags. MCP `hub_note_*`. REST `/api/hub/notes`. Guide copy: `AgentGuide`

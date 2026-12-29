@@ -795,6 +795,17 @@ defmodule EAnyPanelWeb.MessagesLive do
                 <p class="whitespace-pre-wrap break-words text-sm">{msg.body}</p>
                 <.link
                   :if={
+                    Map.get(msg, :attachment_type) == "skill_path_attempt" and
+                      Map.get(msg, :attachment_id)
+                  }
+                  id={"msg-skill-#{msg.id}"}
+                  navigate={~p"/admin/notingen/gelisim/inceleme"}
+                  class="btn btn-primary btn-sm mt-2 min-h-11 w-full"
+                >
+                  Denemeyi incele
+                </.link>
+                <.link
+                  :if={
                     Map.get(msg, :attachment_type) in ["hub_entry", "card"] and
                       Map.get(msg, :attachment_id)
                   }

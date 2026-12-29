@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.25-self-host-isolation",
+  "title": "Self-host ve modül ayrımı",
+  "released_at": "2026-12-25T20:00:00Z",
+  "summary": "Düğüm kipini gör, Şirket Onay'ı ayrık adrese bağla, sağlığı dene, kurulum metnini kopyala. Gerçek sır yazma.",
+  "steps": [
+    {
+      "id": "notlar-sade",
+      "title": "1 · Notlar sade kalır",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Self-host formu veya düğüm listesi görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #node-isolation-home yoktur",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "moduller-baglanti",
+      "title": "2 · Modüllerden ayrım ekranı",
+      "what": "Ben → Modüller. Sunucu ve modül ayrımı bağlantısına dokunun.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#modules-node-isolation-link",
+      "expect": "#modules-node-isolation-link görünür ve /admin/notingen/sunucu-ayrimi açılır",
+      "safe_note": "Bu ekran notları herkese açmaz."
+    },
+    {
+      "id": "dugum-kipi",
+      "title": "3 · Bu düğümün kipi",
+      "what": "Kartta düğüm adı, Tam Kurulum veya Seçili Modüller ve açık modül etiketleri dursun.",
+      "path": "/admin/notingen/sunucu-ayrimi",
+      "anchor": "#node-status-card",
+      "expect": "#node-name, #node-mode ve #node-enabled-modules görünür; sır veya parola yoktur",
+      "safe_note": "Ekranda CLOAK veya veritabanı parolası aramayın; görünmemelidir."
+    },
+    {
+      "id": "onay-esle",
+      "title": "4 · Şirket Onay ayrık düğüm",
+      "what": "Şirket Onay kartında Kendi Sunucum / Bilgisayarım seçin. Deneme adresi olarak https://onay.sirket.example yazıp kaydedin. Bu sahte addır.",
+      "path": "/admin/notingen/sunucu-ayrimi",
+      "anchor": "#node-route-onay",
+      "expect": "#node-route-form-onay kaydı alır; #node-open-onay ayrık adresi gösterir",
+      "safe_note": "Gerçek iç IP veya üretim adresi yazmak zorunda değilsiniz. Sahte örnek yeter."
+    },
+    {
+      "id": "saglik-dene",
+      "title": "5 · Bağlantıyı dene",
+      "what": "Aynı kartta Bağlantıyı dene'ye basın. Sahte adres başarısız olabilir; sonuç satırı yine görünsün. Kendi düğümünüz varsa gerçek /api/node/info yanıtı düğüm adını döner.",
+      "path": "/admin/notingen/sunucu-ayrimi",
+      "anchor": "#node-probe-onay",
+      "expect": "#node-probe-onay vardır; denemeden sonra #node-probe-result-onay veya hata iletisi görünür",
+      "safe_note": "Sağlık yanıtında kullanıcı listesi veya token olmamalıdır."
+    },
+    {
+      "id": "kurulum-metni",
+      "title": "6 · Kurulum metnini kopyala",
+      "what": "Tam kurulum ve yalnızca Şirket Onay metinlerini görün. Kopyala ile panoya alın. CHANGE_ME yer tutucuları kendi ürettiğiniz sırlarla değiştirilir; sihirbaza gerçek sır yazılmaz.",
+      "path": "/admin/notingen/sunucu-ayrimi",
+      "anchor": "#node-snippet-full",
+      "expect": "#node-snippet-full-text ve #node-snippet-onay-text görünür; gerçek parola yoktur",
+      "safe_note": "SECRET_KEY_BASE veya CLOAK_KEY değerini sohbete yapıştırmayın."
+    }
+  ]
+}

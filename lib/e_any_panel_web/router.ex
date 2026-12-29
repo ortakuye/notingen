@@ -12,6 +12,7 @@ defmodule EAnyPanelWeb.Router do
     plug :put_secure_browser_headers
     plug EAnyPanelWeb.Plugs.HostTenant
     plug EAnyPanelWeb.Plugs.Locale
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   # OAuth callbacks (esp. Azure form_post) cannot carry Phoenix CSRF tokens.
@@ -33,6 +34,17 @@ defmodule EAnyPanelWeb.Router do
   pipeline :api_authenticated do
     plug :accepts, ["json"]
     plug EAnyPanelWeb.ApiTokenAuth
+    plug EAnyPanelWeb.Plugs.ModuleGate
+  end
+
+  pipeline :deploy_request_api do
+    plug :accepts, ["json"]
+    plug EAnyPanelWeb.Plugs.DeployRequestAuth
+  end
+
+  pipeline :deployer_api do
+    plug :accepts, ["json"]
+    plug EAnyPanelWeb.Plugs.DeployerAuth
   end
 
   # Streamable HTTP MCP clients send Accept: application/json, text/event-stream
@@ -44,6 +56,7 @@ defmodule EAnyPanelWeb.Router do
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
+    plug EAnyPanelWeb.Plugs.ModuleGate
   end
 
   pipeline :auth_redirect do
@@ -55,6 +68,8 @@ defmodule EAnyPanelWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    get "/c/:code", CoachInviteController, :enter
+    get "/skills/notingen/SKILL.md", SkillController, :show
     get "/p/:slug", PublicNoteController, :show
     get "/locale/:locale", LocaleController, :update
 
@@ -104,7 +119,10 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
+    get "/admin/notingen/akis/paylas", AkisShareController, :create
     get "/admin/notingen/windows", DesktopController, :download_windows
+    get "/admin/notingen/botlar/skill.md", SkillController, :download
+    get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -131,12 +149,30 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelen", InboxLive, :index
       live "/admin/notingen/sunucular", SunucularLive, :index
       live "/admin/notingen/sunucular/:id", SunucularLive, :show
+      live "/admin/notingen/deploy", DeployLive, :index
       live "/admin/notingen/dosyalar", NotesFilesLive, :index
       live "/admin/notingen/takvim", CalendarLive, :index
       live "/admin/notingen/isler", ActivitiesLive, :index
       live "/admin/notingen/indir", ApkDownloadLive, :index
       live "/admin/notingen/baglantilar", ConnectorsLive, :index
+      live "/admin/notingen/botlar", BotsLive, :index
       live "/admin/notingen/moduller", ModulesLive, :index
+      live "/admin/notingen/sunucu-ayrimi", NodeIsolationLive, :index
+      live "/admin/notingen/akis", AkisLive, :index
+      live "/admin/notingen/gelisim", SkillPathLive, :index
+      live "/admin/notingen/gelisim/profil", SkillPathLive, :profile
+      live "/admin/notingen/gelisim/idoller", SkillPathLive, :idols
+      live "/admin/notingen/gelisim/lig", SkillPathLive, :league
+      live "/admin/notingen/gelisim/antrenman", SkillPathLive, :workout
+      live "/admin/notingen/gelisim/kutuphane", SkillPathLive, :library
+      live "/admin/notingen/gelisim/hareket/:move_id", SkillPathLive, :move
+      live "/admin/notingen/gelisim/kayit", SkillPathLive, :log
+      live "/admin/notingen/gelisim/inceleme", SkillPathLive, :review
+      live "/admin/notingen/gelisim/meydan", SkillPathLive, :challenge
+      live "/admin/notingen/gelisim/beslenme", SkillPathLive, :nutrition
+      live "/admin/notingen/gelisim/antrenor", CoachLive, :index
+      live "/admin/notingen/gelisim/grup/:activity_slug", CoachLive, :index
+      live "/admin/notingen/davet/:code", CoachLive, :invite
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
@@ -162,12 +198,41 @@ defmodule EAnyPanelWeb.Router do
     end
   end
 
+  scope "/", EAnyPanelWeb do
+    pipe_through :api
+
+    get "/healthz", NodeInfoController, :health
+    get "/api/node/info", NodeInfoController, :info
+  end
+
   scope "/api", EAnyPanelWeb do
     pipe_through :api_authenticated
 
     get "/notes", ApiController, :index_notes
     post "/notes", ApiController, :create_note
     get "/notes/:id", ApiController, :show_note
+
+    get "/hub/notes", HubNotesApiController, :index
+    post "/hub/notes", HubNotesApiController, :create
+    get "/hub/notes/:id", HubNotesApiController, :show
+    patch "/hub/notes/:id", HubNotesApiController, :update
+    get "/hub/hashtags", HubNotesApiController, :hashtags
+
+    get "/skill_path/nutrition", SkillPathNutritionApiController, :show
+    post "/skill_path/nutrition/check", SkillPathNutritionApiController, :check
+    post "/skill_path/nutrition/note", SkillPathNutritionApiController, :note
+
+    get "/coach/roster", CoachApiController, :roster
+    patch "/coach/roster", CoachApiController, :update_roster
+    get "/coach/members", CoachApiController, :members
+    post "/coach/members", CoachApiController, :create_member
+    patch "/coach/members/:id", CoachApiController, :update_member
+    get "/coach/assignments", CoachApiController, :assignments
+    post "/coach/assignments", CoachApiController, :create_assignment
+    patch "/coach/assignments/:id", CoachApiController, :update_assignment
+    get "/coach/progress", CoachApiController, :progress
+    get "/coach/invite/:code", CoachApiController, :invite
+    post "/coach/invite/:code/join", CoachApiController, :join
 
     get "/links", ApiController, :index_links
     post "/links", ApiController, :create_link
@@ -187,6 +252,28 @@ defmodule EAnyPanelWeb.Router do
 
     post "/approvals", ApprovalsApiController, :create
     get "/approvals/:id", ApprovalsApiController, :show
+
+    get "/activity/submissions", ActivitySubmissionApiController, :index
+    post "/activity/submissions", ActivitySubmissionApiController, :create
+    get "/activity/submissions/:id", ActivitySubmissionApiController, :show
+    get "/activity/submissions/:id/media", ActivitySubmissionApiController, :media
+    post "/activity/submissions/:id/request_ai", ActivitySubmissionApiController, :request_ai
+    post "/activity/submissions/:id/review", ActivitySubmissionApiController, :review
+  end
+
+  scope "/api", EAnyPanelWeb do
+    pipe_through :deploy_request_api
+
+    post "/deploy/requests", DeployApiController, :create
+    post "/deploy/requests/:id/approve", DeployApiController, :approve
+    post "/deploy/requests/:id/reject", DeployApiController, :reject
+  end
+
+  scope "/api", EAnyPanelWeb do
+    pipe_through :deployer_api
+
+    post "/deploy/claim", DeployApiController, :claim
+    post "/deploy/requests/:id/report", DeployApiController, :report
   end
 
   # Streamable HTTP probes: no standalone SSE / session store → 405 without auth.

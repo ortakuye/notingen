@@ -34,6 +34,7 @@ import QuickSwitcher from "./hooks/quick_switcher"
 import PasteCapture from "./hooks/paste_capture"
 import LongPress from "./hooks/long_press"
 import SignaturePad from "./hooks/signature_pad"
+import YtThumb from "./hooks/yt_thumb"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
@@ -46,12 +47,16 @@ const CopyButton = {
       try {
         await navigator.clipboard.writeText(text)
         const prev = this.el.getAttribute("aria-label")
-        this.el.setAttribute("aria-label", "Kopyalandı")
+        const prevText = this.el.textContent
+        const copied = this.el.dataset.copiedLabel || "Kopyalandı"
+        this.el.setAttribute("aria-label", copied)
+        this.el.textContent = copied
         this.el.classList.add("text-success")
         window.clearTimeout(this._copiedTimer)
         this._copiedTimer = window.setTimeout(() => {
           if (prev) this.el.setAttribute("aria-label", prev)
           else this.el.removeAttribute("aria-label")
+          this.el.textContent = prevText
           this.el.classList.remove("text-success")
         }, 1200)
       } catch (_err) {
@@ -79,6 +84,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     PasteCapture,
     LongPress,
     SignaturePad,
+    YtThumb,
   },
 })
 
@@ -86,6 +92,18 @@ const liveSocket = new LiveSocket("/live", Socket, {
 topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
+
+window.addEventListener("phx:akis-clear", (e) => {
+  const id = e.detail?.id
+  const el = id && document.getElementById(id)
+  if (el) el.value = ""
+})
+
+window.addEventListener("phx:akis-scroll", (e) => {
+  const id = e.detail?.id
+  const el = id && document.getElementById(id)
+  if (el) el.scrollIntoView({block: "center", behavior: "smooth"})
+})
 
 // Server-pushed clipboard copy (e.g. passwords without rendering the secret)
 window.addEventListener("phx:clipboard_copy", async (e) => {

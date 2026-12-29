@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""NOTINGEN portable CLI. Talks to /api/hub/* with NOTINGEN_URL and NOTINGEN_TOKEN."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+DEFAULT_URL = "https://notingen.com"
+
+
+def env_url() -> str:
+    return os.environ.get("NOTINGEN_URL", DEFAULT_URL).rstrip("/")
+
+
+def env_token() -> str:
+    return os.environ.get("NOTINGEN_TOKEN", "").strip()
+
+
+def request(method: str, path: str, body: dict | None = None) -> object:
+    token = env_token()
+    if not token:
+        raise SystemExit("NOTINGEN_TOKEN missing. Create a token in /admin/api-tokens.")
+
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(
+        env_url() + path,
+        data=data,
+        method=method,
+        headers={
+            "Authorization": "Bearer " + token,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "notingen-cli/portable",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode("utf-8", errors="replace")
+        raise SystemExit(f"HTTP {err.code}: {detail}") from err
+    except urllib.error.URLError as err:
+        raise SystemExit(f"request failed: {err.reason}") from err
+
+
+def dump(payload: object) -> None:
+    json.dump(payload, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+
+
+def cmd_status(_args: argparse.Namespace) -> None:
+    token = env_token()
+    print(f"url={env_url()}")
+    print("token=" + ("set" if token else "missing (export NOTINGEN_TOKEN)"))
+
+
+def cmd_notes_list(args: argparse.Namespace) -> None:
+    query = urllib.parse.urlencode(
+        {k: v for k, v in {"q": args.q, "tag": args.tag}.items() if v}
+    )
+    path = "/api/hub/notes" + (("?" + query) if query else "")
+    dump(request("GET", path))
+
+
+def cmd_notes_search(args: argparse.Namespace) -> None:
+    query = urllib.parse.urlencode({"q": args.query, "tag": args.tag or ""})
+    dump(request("GET", "/api/hub/notes?" + query))
+
+
+def cmd_notes_read(args: argparse.Namespace) -> None:
+    dump(request("GET", f"/api/hub/notes/{args.id}"))
+
+
+def cmd_notes_add(args: argparse.Namespace) -> None:
+    dump(
+        request(
+            "POST",
+            "/api/hub/notes",
+            {"title": args.title, "body": args.body or "", "tags": args.tags or ""},
+        )
+    )
+
+
+def cmd_notes_tag(args: argparse.Namespace) -> None:
+    dump(request("PATCH", f"/api/hub/notes/{args.id}", {"tags": args.tags}))
+
+
+def cmd_hashtags(_args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/hub/hashtags"))
+
+
+def activity_query(activity: str) -> str:
+    if not activity:
+        return ""
+    return "?" + urllib.parse.urlencode({"activity": activity})
+
+
+def cmd_nutrition(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/skill_path/nutrition" + activity_query(args.activity)))
+
+
+def cmd_nutrition_check(args: argparse.Namespace) -> None:
+    body = {"item": args.item}
+    if args.activity:
+        body["activity"] = args.activity
+    dump(request("POST", "/api/skill_path/nutrition/check", body))
+
+
+def cmd_nutrition_note(args: argparse.Namespace) -> None:
+    body = {"note": args.note or ""}
+    if args.activity:
+        body["activity"] = args.activity
+    dump(request("POST", "/api/skill_path/nutrition/note", body))
+
+
+def coach_query(args: argparse.Namespace) -> str:
+    params = {"activity_slug": args.activity, "track_slug": args.track}
+    query = urllib.parse.urlencode({k: v for k, v in params.items() if v})
+    return ("?" + query) if query else ""
+
+
+def cmd_coach_roster(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/roster" + coach_query(args)))
+
+
+def cmd_coach_members(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/members" + coach_query(args)))
+
+
+def cmd_coach_member_add(args: argparse.Namespace) -> None:
+    body = {"activity_slug": args.activity, "track_slug": args.track, "role": args.role}
+    if args.paste:
+        body["paste"] = args.paste
+    else:
+        body["name"] = args.name
+        if args.jersey:
+            body["jersey_no"] = args.jersey
+        if args.note:
+            body["note"] = args.note
+    dump(request("POST", "/api/coach/members", body))
+
+
+def cmd_coach_homework(args: argparse.Namespace) -> None:
+    body = {
+        "activity_slug": args.activity,
+        "track_slug": args.track,
+        "title": args.title,
+        "all": not bool(args.member),
+        "member_ids": args.member or [],
+        "save_note": True,
+    }
+    if args.due:
+        body["due_on"] = args.due
+    if args.note:
+        body["coach_note"] = args.note
+    dump(request("POST", "/api/coach/assignments", body))
+
+
+def cmd_coach_status(args: argparse.Namespace) -> None:
+    dump(
+        request(
+            "PATCH",
+            f"/api/coach/assignments/{args.id}",
+            {"status": args.status, "feedback": args.feedback or ""},
+        )
+    )
+
+
+def cmd_coach_progress(args: argparse.Namespace) -> None:
+    dump(request("GET", "/api/coach/progress" + coach_query(args)))
+
+
+def cmd_submissions_list(args: argparse.Namespace) -> None:
+    query = urllib.parse.urlencode(
+        {k: v for k, v in {"activity": args.activity, "status": args.status}.items() if v}
+    )
+    path = "/api/activity/submissions" + (("?" + query) if query else "")
+    dump(request("GET", path))
+
+
+def cmd_submissions_review(args: argparse.Namespace) -> None:
+    dump(
+        request(
+            "POST",
+            f"/api/activity/submissions/{args.id}/review",
+            {
+                "decision": args.decision,
+                "stars": args.stars,
+                "feedback": args.feedback or "",
+                "reviewer_role": args.role,
+                "reviewer_name": args.name or "",
+            },
+        )
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="notingen", description="NOTINGEN hub notes CLI")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("status", help="Show URL and whether token is set").set_defaults(
+        func=cmd_status
+    )
+
+    notes = sub.add_parser("notes", help="Hub notes (Notlar)")
+    notes_sub = notes.add_subparsers(dest="notes_command", required=True)
+
+    list_p = notes_sub.add_parser("list", help="List notes")
+    list_p.add_argument("--q", default="")
+    list_p.add_argument("--tag", default="")
+    list_p.set_defaults(func=cmd_notes_list)
+
+    search_p = notes_sub.add_parser("search", help="Search notes")
+    search_p.add_argument("query")
+    search_p.add_argument("--tag", default="")
+    search_p.set_defaults(func=cmd_notes_search)
+
+    read_p = notes_sub.add_parser("read", help="Read one note")
+    read_p.add_argument("id")
+    read_p.set_defaults(func=cmd_notes_read)
+
+    add_p = notes_sub.add_parser("add", help="Create a note")
+    add_p.add_argument("--title", "-t", required=True)
+    add_p.add_argument("--body", "-b", default="")
+    add_p.add_argument("--tags", default="")
+    add_p.set_defaults(func=cmd_notes_add)
+
+    tag_p = notes_sub.add_parser("tag", help="Replace tags on a note")
+    tag_p.add_argument("id")
+    tag_p.add_argument("tags")
+    tag_p.set_defaults(func=cmd_notes_tag)
+
+    sub.add_parser("hashtags", help="List hashtags").set_defaults(func=cmd_hashtags)
+
+    nutrition = sub.add_parser("nutrition", help="Activity nutrition tips and daily check")
+    nutrition.add_argument("--activity", "-a", default="", help="futbol, fitness, satranc, ...")
+    nutrition.set_defaults(func=cmd_nutrition)
+    nutrition_sub = nutrition.add_subparsers(dest="nutrition_command")
+
+    check_p = nutrition_sub.add_parser("check", help="Toggle a catalog daily item")
+    check_p.add_argument("item")
+    check_p.add_argument("--activity", "-a", default="")
+    check_p.set_defaults(func=cmd_nutrition_check)
+
+    note_p = nutrition_sub.add_parser("note", help="Save today's check as a tagged note")
+    note_p.add_argument("--note", "-n", default="")
+    note_p.add_argument("--activity", "-a", default="")
+    note_p.set_defaults(func=cmd_nutrition_note)
+
+    coach = sub.add_parser("coach", help="Group notebook (default activity futbol)")
+    coach_sub = coach.add_subparsers(dest="coach_command", required=True)
+
+    def add_activity_flags(parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--activity", default="futbol")
+        parser.add_argument("--track", default="")
+
+    roster_p = coach_sub.add_parser("roster", help="Get or create the group")
+    add_activity_flags(roster_p)
+    roster_p.set_defaults(func=cmd_coach_roster)
+
+    members_p = coach_sub.add_parser("members", help="List members")
+    add_activity_flags(members_p)
+    members_p.set_defaults(func=cmd_coach_members)
+
+    add_p = coach_sub.add_parser("add", help="Add one member or paste a list")
+    add_activity_flags(add_p)
+    add_p.add_argument("--name", default="")
+    add_p.add_argument("--jersey", default="")
+    add_p.add_argument("--note", default="")
+    add_p.add_argument("--role", default="oyuncu")
+    add_p.add_argument("--paste", default="")
+    add_p.set_defaults(func=cmd_coach_member_add)
+
+    homework_p = coach_sub.add_parser("homework", help="Give homework to the group")
+    add_activity_flags(homework_p)
+    homework_p.add_argument("--title", required=True)
+    homework_p.add_argument("--due", default="")
+    homework_p.add_argument("--note", default="")
+    homework_p.add_argument("--member", action="append", default=[])
+    homework_p.set_defaults(func=cmd_coach_homework)
+
+    status_p = coach_sub.add_parser("status", help="Update homework status")
+    status_p.add_argument("id")
+    status_p.add_argument("status")
+    status_p.add_argument("--feedback", default="")
+    status_p.set_defaults(func=cmd_coach_status)
+
+    progress_p = coach_sub.add_parser("progress", help="Read group progress")
+    add_activity_flags(progress_p)
+    progress_p.set_defaults(func=cmd_coach_progress)
+
+    submissions = sub.add_parser("submissions", help="Activity drill submissions")
+    sub_sub = submissions.add_subparsers(dest="submissions_command", required=True)
+
+    sub_list = sub_sub.add_parser("list", help="List pending submissions")
+    sub_list.add_argument("--activity", default="")
+    sub_list.add_argument("--status", default="open")
+    sub_list.set_defaults(func=cmd_submissions_list)
+
+    sub_review = sub_sub.add_parser("review", help="Approve or retry a submission")
+    sub_review.add_argument("id")
+    sub_review.add_argument("--decision", required=True, choices=["approved", "retry_needed"])
+    sub_review.add_argument("--stars", type=int, default=2)
+    sub_review.add_argument("--feedback", default="")
+    sub_review.add_argument(
+        "--role",
+        default="ai",
+        choices=["antrenor", "veli", "ogretmen", "kaptan", "arkadas", "ai"],
+    )
+    sub_review.add_argument("--name", default="")
+    sub_review.set_defaults(func=cmd_submissions_review)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

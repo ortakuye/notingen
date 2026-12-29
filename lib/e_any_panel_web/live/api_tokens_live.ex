@@ -63,6 +63,8 @@ defmodule EAnyPanelWeb.ApiTokensLive do
         · AI kasa için kapsamda <code>vault</code>
         olmalı ( <code>vault_request</code>
         ). Boş kapsam = tüm araçlar (önerilmez).
+        Bot, MCP ve CLI kurulumu:
+        <.link class="link" navigate={~p"/admin/notingen/botlar"}>Botlar</.link>
       </p>
       <div
         :if={@fresh_token}

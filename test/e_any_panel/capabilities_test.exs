@@ -11,14 +11,18 @@ defmodule EAnyPanel.CapabilitiesTest do
     })
   end
 
-  test "catalog lists five opt-in modules default off" do
+  test "catalog lists opt-in modules default off" do
     user = user!()
     items = Capabilities.list_for(user.id)
     ids = Enum.map(items, & &1.id)
 
-    assert ids == ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs)
+    assert ids ==
+             ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs skill_path akis)
+
     assert Enum.all?(items, &(&1.status == "off"))
     refute Capabilities.enabled?(user.id, "guest_approvals")
+    refute Capabilities.enabled?(user.id, "skill_path")
+    refute Capabilities.enabled?(user.id, "akis")
   end
 
   test "enable and disable a module" do
@@ -32,5 +36,32 @@ defmodule EAnyPanel.CapabilitiesTest do
   test "unknown module is rejected" do
     user = user!()
     assert {:error, :unknown_capability} = Capabilities.enable(user.id, "nope")
+  end
+
+  test "enabled modules expose dynamic main-nav items" do
+    user = user!()
+    assert Capabilities.enabled_nav_items(user.id) == []
+
+    {:ok, _} = Capabilities.enable(user.id, "skill_path")
+    ids = Enum.map(Capabilities.enabled_nav_items(user.id), & &1.id)
+    assert "football" in ids
+    assert "fitness" in ids
+    refute "chess" in ids
+    refute "akis" in ids
+
+    {:ok, _} = Capabilities.enable(user.id, "akis")
+    {:ok, _} = Capabilities.enable(user.id, "erp_webhooks")
+    items = Capabilities.enabled_nav_items(user.id)
+    ids = Enum.map(items, & &1.id)
+    assert "akis" in ids
+    assert "erp_webhooks" in ids
+    assert Enum.find(items, &(&1.id == "football")).href =~ "pack=football"
+    assert Enum.find(items, &(&1.id == "erp_webhooks")).href == "/admin/notingen/moduller"
+
+    {:ok, _} = Capabilities.disable(user.id, "skill_path")
+    ids = Enum.map(Capabilities.enabled_nav_items(user.id), & &1.id)
+    refute "football" in ids
+    refute "fitness" in ids
+    assert "akis" in ids
   end
 end

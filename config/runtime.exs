@@ -52,11 +52,18 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
   port = String.to_integer(System.get_env("PORT") || "4000")
+  scheme = System.get_env("PHX_SCHEME") || "https"
+
+  url_port =
+    case System.get_env("PHX_URL_PORT") do
+      nil -> if scheme == "http", do: port, else: 443
+      value -> String.to_integer(value)
+    end
 
   config :e_any_panel, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :e_any_panel, EAnyPanelWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    url: [host: host, port: url_port, scheme: scheme],
     # Platform hosts + tenant custom domains / *.notingen.com (see OriginCheck)
     check_origin: {EAnyPanelWeb.OriginCheck, :allowed?, []},
     http: [
@@ -136,6 +143,13 @@ notingen_files_root =
 
 config :e_any_panel, EAnyPanel.Documents, root: notingen_files_root
 
+skill_path_upload_dir = System.get_env("SKILL_PATH_UPLOAD_DIR") || notingen_files_root
+
+config :e_any_panel, EAnyPanel.SkillPath.Media,
+  upload_dir: skill_path_upload_dir,
+  max_video_bytes: String.to_integer(System.get_env("SKILL_PATH_MAX_VIDEO_BYTES") || "50000000"),
+  max_photo_bytes: String.to_integer(System.get_env("SKILL_PATH_MAX_PHOTO_BYTES") || "10000000")
+
 config :e_any_panel, EAnyPanel.Reminders.Scheduler,
   enabled: config_env() != :test and System.get_env("REMINDER_SCHEDULER", "true") != "false",
   interval_ms: String.to_integer(System.get_env("REMINDER_CHECK_INTERVAL_MS") || "60000")
@@ -154,6 +168,72 @@ config :e_any_panel,
        :vaultwarden_url,
        System.get_env("VAULTWARDEN_URL") || "https://vault.notingen.com"
 
+# Deploy approval gate. Secrets stay in the environment; never commit them.
+# Dev/test fall back to local placeholders and warn. Production refuses to
+# sign tickets when NOTINGEN_DEPLOY_GATE_SECRET is missing.
+deploy_gate_secret =
+  case {System.get_env("NOTINGEN_DEPLOY_GATE_SECRET"), config_env()} do
+    {secret, _} when is_binary(secret) and secret != "" ->
+      secret
+
+    {_, :test} ->
+      "test-deploy-gate-secret"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOY_GATE_SECRET missing; using a local dev placeholder. Do not use this in production."
+      )
+
+      "dev-only-notingen-deploy-gate-secret"
+
+    _ ->
+      nil
+  end
+
+deploy_api_token =
+  case {System.get_env("NOTINGEN_DEPLOY_API_TOKEN"), config_env()} do
+    {token, _} when is_binary(token) and token != "" ->
+      token
+
+    {_, :test} ->
+      "test-deploy-api-token"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOY_API_TOKEN missing; using a local dev placeholder. Admin API tokens still work."
+      )
+
+      "dev-only-notingen-deploy-api-token"
+
+    _ ->
+      nil
+  end
+
+deployer_token =
+  case {System.get_env("NOTINGEN_DEPLOYER_TOKEN"), config_env()} do
+    {token, _} when is_binary(token) and token != "" ->
+      token
+
+    {_, :test} ->
+      "test-deployer-token"
+
+    {_, :dev} ->
+      IO.warn(
+        "NOTINGEN_DEPLOYER_TOKEN missing; using a local dev placeholder. Do not use this in production."
+      )
+
+      "dev-only-notingen-deployer-token"
+
+    _ ->
+      nil
+  end
+
+config :e_any_panel, EAnyPanel.DeployGate,
+  secret: deploy_gate_secret,
+  api_token: deploy_api_token,
+  deployer_token: deployer_token,
+  github_repo: System.get_env("NOTINGEN_GITHUB_REPO") || "ortakuye/notingen"
+
 config :e_any_panel, :http_guard_resolve_dns, config_env() != :test
 
 # Microsoft Graph OneNote — optional, on-demand reads only. Never commit tokens.
@@ -161,3 +241,32 @@ config :e_any_panel, EAnyPanel.Integrations.OneNote,
   client_id: System.get_env("MICROSOFT_GRAPH_CLIENT_ID"),
   access_token: System.get_env("MICROSOFT_GRAPH_ACCESS_TOKEN"),
   tenant: System.get_env("MICROSOFT_GRAPH_TENANT", "consumers")
+
+# Self-host node identity. Defaults keep the current full install unchanged.
+# Isolated / modular nodes set NOTINGEN_ENABLED_MODULES (for example "onay").
+deployment_mode =
+  case String.downcase(String.trim(System.get_env("NOTINGEN_DEPLOYMENT_MODE") || "full")) do
+    mode when mode in ["full", "isolated", "modular"] -> mode
+    _ -> "full"
+  end
+
+enabled_modules =
+  (System.get_env("NOTINGEN_ENABLED_MODULES") || "all")
+  |> String.split([",", " ", ";"], trim: true)
+  |> Enum.map(&String.downcase/1)
+  |> case do
+    [] -> ["all"]
+    list -> list
+  end
+
+config :e_any_panel, EAnyPanel.Node,
+  name: System.get_env("NOTINGEN_NODE_NAME") || "NOTINGEN",
+  deployment_mode: deployment_mode,
+  enabled_modules: enabled_modules
+
+extra_hosts =
+  (System.get_env("NOTINGEN_ALLOWED_HOSTS") || "")
+  |> String.split([",", " "], trim: true)
+  |> Enum.map(&String.downcase/1)
+
+config :e_any_panel, :self_host_hosts, extra_hosts

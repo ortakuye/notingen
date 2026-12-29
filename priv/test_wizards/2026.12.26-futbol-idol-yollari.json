@@ -1,0 +1,80 @@
+{
+  "version": "2026.12.26-futbol-idol-yollari",
+  "title": "Futbol idol yolları ve hatırlatıcı",
+  "released_at": "2026-12-26T08:00:00Z",
+  "summary": "Gelişim Yolu açıkken Arda veya Ronaldo yolu seçilir. Bugünün 5 dakikalık görevi, Yaptım yıldızları, Zorlandım kolay adımı ve #Futbol notu telefonda denenir. Notlar ana sayfası sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-idol",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Gelişim kapalıyken veya hatırlatıcı yokken futbol şeridi durmasın. Alt menü Notlar · Gelen · Ben olsun.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; hatırlatıcı yoksa #futbol-reminder-strip yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "idol-yolu-sec",
+      "title": "2 · Arda veya Ronaldo yolu",
+      "what": "Gelişim Yolu'nu açın. Üstte Genel Futbol Yolu, Ben Arda Güler olacağım ve Ben Ronaldo olacağım seçenekleri görünsün. Arda'yı seçin. İlk görev Sol ayak tabanla top çekme olsun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#idol-path-picker",
+      "expect": "#idol-path-arda_guler, #idol-path-cristiano_ronaldo, #idol-path-genel ve seçimden sonra #today-task-title görünür",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "hero-gorev",
+      "title": "3 · Bugünün 5 dakikalık görevi",
+      "what": "Üstteki büyük kartta hareket adı, görsel, 3 dk · 10 tekrar, kısa ipucu, Yaptım ve Zorlandım düğmeleri görünsün. Kırık görsel olmasın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task",
+      "expect": "#today-task, #today-task-visual, #today-task-done ve #today-task-struggle görünür",
+      "safe_note": "Kısa bakış yeter. Gerçek antrenman videosu yüklemeyin."
+    },
+    {
+      "id": "zorlandim-hatirlat",
+      "title": "4 · Zorlandım ve kolay adım",
+      "what": "Zorlandım, tekrar hatırlat'a dokunun. Kırmızı hata değil, kolay adım çıksın. Bugün Tekrar Dene bölümünde Yarın / 2 gün sonra / 3 gün sonra seçilsin.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task-struggle",
+      "expect": "#today-task-easier ve #reminder-queue görünür; #reminder-arda-l1-taban-1 Yarın olur",
+      "safe_note": "Test için bir kez Zorlandım demeniz yeter."
+    },
+    {
+      "id": "yaptim-yildiz",
+      "title": "5 · Yaptım ve yıldız",
+      "what": "Yaptım! ⭐ düğmesine dokunun. Yıldız 0'dan 1'e çıksın. İsterseniz 1 satır not yazıp #Futbol kutusunu işaretleyin.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task-done",
+      "expect": "#today-task-stars bir yıldız gösterir; #today-task-note ve #today-task-save-note görünür",
+      "safe_note": "Kısa test cümlesi yazın. Örnek: Sol ayakla 7 tane üst üste yaptım."
+    },
+    {
+      "id": "futbol-notu",
+      "title": "6 · #Futbol notu",
+      "what": "Notlar'a dönün. Kaydettiyseniz #Futbol etiketli kısa not listede görünsün. Gelişim gizli notları ana listede durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; kaydedilen Futbol notu listede durur",
+      "safe_note": "Test notunu sonra silebilirsiniz."
+    },
+    {
+      "id": "zayif-ayak",
+      "title": "7 · Zayıf ayak kıvılcımı",
+      "what": "Gelişim'de Zayıf ayakla 10 dokunuş yaptım'a dokunun. Kaldığın yerden devam! yazısı görünsün. Ceza veya kırmızı uyarı olmasın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#weak-foot-checkin",
+      "expect": "#weak-foot-checkin ve #weak-foot-copy görünür",
+      "safe_note": "Tek dokunuş yeter."
+    },
+    {
+      "id": "genel-yol-durur",
+      "title": "8 · Genel yol bozulmasın",
+      "what": "Genel Futbol Yolu'nu seçin. Beş ünite ve İlk dokunuş düğümü yine görünsün.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#idol-path-genel",
+      "expect": "#skill-unit-u1, #skill-node-ilk-dokunus ve #skill-unit-u5 görünür",
+      "safe_note": "Yol değişince eski üniteler silinmez."
+    }
+  ]
+}

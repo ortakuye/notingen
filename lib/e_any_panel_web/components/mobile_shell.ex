@@ -34,6 +34,7 @@ defmodule EAnyPanelWeb.MobileShell do
       |> assign(:locale, locale)
       |> assign(:unread, resolve_unread(assigns))
       |> assign(:inbox_badge, resolve_inbox_badge(assigns))
+      |> assign(:active_nav, active_nav_items(scope_user(assigns[:scope])))
 
     ~H"""
     <Layouts.app flash={@flash} current_scope={@scope} hub={true}>
@@ -41,14 +42,21 @@ defmodule EAnyPanelWeb.MobileShell do
         id="notingen-shell"
         class={[
           "notingen-app min-h-screen w-full max-w-[100vw]",
-          @force_dark && "notingen-dark"
+          @force_dark && "notingen-dark",
+          @active_nav != [] && "has-active-modules"
         ]}
         data-theme={if(@force_dark, do: "dark", else: nil)}
       >
         <div class="min-h-screen w-full md:flex md:items-start">
-          <.desktop_nav current={@current} unread={@unread} locale={@locale} scope={@scope} />
+          <.desktop_nav
+            current={@current}
+            unread={@unread}
+            locale={@locale}
+            scope={@scope}
+            active_nav={@active_nav}
+          />
           <div class={[
-            "mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
+            "notingen-main mx-auto min-w-0 w-full max-w-5xl flex-1 overflow-x-hidden px-3 pt-3 sm:px-4 sm:pt-4",
             "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8"
           ]}>
             <header
@@ -98,6 +106,8 @@ defmodule EAnyPanelWeb.MobileShell do
           </div>
         </div>
 
+        <.active_modules_bar items={@active_nav} current={@current} />
+
         <.bottom_tabs
           current={@current}
           unread={@unread}
@@ -146,13 +156,47 @@ defmodule EAnyPanelWeb.MobileShell do
     """
   end
 
+  attr :items, :list, default: []
+  attr :current, :string, default: nil
+
+  def active_modules_bar(assigns) do
+    ~H"""
+    <nav
+      :if={@items != []}
+      id="active-modules-nav"
+      class="active-modules-nav"
+      aria-label="Aktif modüller"
+    >
+      <.link
+        :for={item <- @items}
+        id={"active-nav-" <> item.id}
+        navigate={item.href}
+        class={["active-modules-chip", nav_current?(@current, item) && "is-active"]}
+      >
+        <.icon name={item.icon} class="size-4 shrink-0" />
+        <span>{item.label}</span>
+      </.link>
+    </nav>
+    """
+  end
+
   attr :current, :string, default: nil
   attr :unread, :integer, default: 0
   attr :locale, :string, default: "en"
   attr :scope, :map, default: nil
+  attr :active_nav, :list, default: []
 
   def desktop_nav(assigns) do
-    assigns = assign(assigns, :desktop_groups, desktop_groups(scope_user(assigns[:scope])))
+    active_nav =
+      case assigns[:active_nav] do
+        items when is_list(items) and items != [] -> items
+        _ -> active_nav_items(scope_user(assigns[:scope]))
+      end
+
+    assigns =
+      assigns
+      |> assign(:active_nav, active_nav)
+      |> assign(:desktop_groups, desktop_groups(scope_user(assigns[:scope]), active_nav))
 
     ~H"""
     <aside
@@ -179,8 +223,8 @@ defmodule EAnyPanelWeb.MobileShell do
               navigate={href}
               class={[
                 "rounded-lg px-3 py-2 text-sm flex items-center justify-between gap-2",
-                @current == id && "bg-primary text-primary-content",
-                @current != id && "hover:bg-base-200"
+                desktop_current?(@current, id) && "bg-primary text-primary-content",
+                !desktop_current?(@current, id) && "hover:bg-base-200"
               ]}
             >
               <span>{label}</span>
@@ -332,6 +376,7 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Links"), ~p"/admin/notingen?view=links", "yer imi bookmark links"),
       entry(gettext("Passwords"), ~p"/admin/passwords", "parola sifre kasa passwords"),
       entry(gettext("Servers"), ~p"/admin/notingen/sunucular", "sunucu kimsufi docker ssh infra"),
+      entry("Canlıya alma", ~p"/admin/notingen/deploy", "deploy onay kapisi canli"),
       entry(gettext("Domains"), ~p"/admin/notingen?view=domains", "domain hosting dns ssl"),
       entry(gettext("Today"), ~p"/admin/notingen/isler", "isler today"),
       entry(gettext("Files"), ~p"/admin/notingen/dosyalar", "dosya files"),
@@ -339,11 +384,16 @@ defmodule EAnyPanelWeb.MobileShell do
       entry(gettext("Messages"), ~p"/admin/messages", "mesaj sohbet messages"),
       entry(gettext("Connect · Apps"), ~p"/admin/notingen/baglantilar", "bagla connector"),
       entry("Modules", ~p"/admin/notingen/moduller", "modul capability nodeingen"),
+      entry("Sunucu ayrımı", ~p"/admin/notingen/sunucu-ayrimi", "self host node izolasyon onay"),
       entry(gettext("Download app"), ~p"/admin/notingen/indir", "apk android"),
       entry(gettext("Profile"), ~p"/admin/profile", "hesap domain profile"),
       entry(gettext("API keys"), ~p"/admin/api-tokens", "api token"),
+      entry("Botlar", ~p"/admin/notingen/botlar", "bot mcp cli skill ajan"),
       entry(gettext("Admin"), ~p"/admin/dashboard", "ops dashboard yonetim admin")
     ]
+    |> maybe_skill_path_entry(user)
+    |> maybe_akis_entry(user)
+    |> maybe_active_nav_entries(user)
     |> reject_admin_unless_allowed(user)
   end
 
@@ -371,15 +421,24 @@ defmodule EAnyPanelWeb.MobileShell do
        ]},
       {"diger", gettext("More"),
        reject_admin_nav(
-         [
-           {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
-           {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
-           {"modules", ~p"/admin/notingen/moduller", "Modules"},
-           {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
-           {"profile", ~p"/admin/profile", gettext("Profile")},
-           {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
-           {"admin", ~p"/admin/dashboard", gettext("Admin")}
-         ],
+         maybe_akis_nav(
+           maybe_skill_path_nav(
+             [
+               {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+               {"connectors", ~p"/admin/notingen/baglantilar", gettext("Connect")},
+               {"modules", ~p"/admin/notingen/moduller", "Modules"},
+               {"akis", ~p"/admin/notingen/akis", "Akış"},
+               {"gelisim", ~p"/admin/notingen/gelisim", "Gelişim"},
+               {"apk", ~p"/admin/notingen/indir", gettext("Download app")},
+               {"profile", ~p"/admin/profile", gettext("Profile")},
+               {"api-tokens", ~p"/admin/api-tokens", gettext("API keys")},
+               {"bots", ~p"/admin/notingen/botlar", "Botlar"},
+               {"admin", ~p"/admin/dashboard", gettext("Admin")}
+             ],
+             user
+           ),
+           user
+         ),
          user
        )}
     ]
@@ -388,15 +447,32 @@ defmodule EAnyPanelWeb.MobileShell do
   defp more_ids do
     more_sections(nil)
     |> Enum.flat_map(fn {_sid, _group, items} -> Enum.map(items, &elem(&1, 0)) end)
+    |> Kernel.++(["gelisim", "akis"])
+    |> Enum.uniq()
   end
 
-  defp desktop_groups(user) do
-    [
+  defp desktop_groups(user, active_nav) do
+    core = [
       {"NOTINGEN",
        [
          {"notingen", ~p"/admin/notingen", gettext("Notes")},
          {"inbox", ~p"/admin/notingen/gelen", gettext("Inbox")}
-       ]},
+       ]}
+    ]
+
+    active =
+      if active_nav == [] do
+        []
+      else
+        [
+          {"Aktif",
+           Enum.map(active_nav, fn item ->
+             {item.id, item.href, item.label}
+           end)}
+        ]
+      end
+
+    me = [
       {gettext("Me"),
        reject_admin_nav(
          [
@@ -406,12 +482,82 @@ defmodule EAnyPanelWeb.MobileShell do
            {"work", ~p"/admin/notingen/isler", gettext("Today")},
            {"messages", ~p"/admin/messages", gettext("Messages")},
            {"files", ~p"/admin/notingen/dosyalar", gettext("Files")},
+           {"bots", ~p"/admin/notingen/botlar", "Botlar"},
            {"profile", ~p"/admin/profile", gettext("Profile")},
            {"admin", ~p"/admin/dashboard", gettext("Admin")}
          ],
          user
        )}
     ]
+
+    core ++ active ++ me
+  end
+
+  defp maybe_skill_path_nav(items, user) do
+    if skill_path_on?(user) do
+      items
+    else
+      Enum.reject(items, fn {id, _href, _label} -> id == "gelisim" end)
+    end
+  end
+
+  defp maybe_skill_path_entry(entries, user) do
+    if skill_path_on?(user) do
+      entries ++ [entry("Gelişim Yolu", ~p"/admin/notingen/gelisim", "gelisim futbol skill path")]
+    else
+      entries
+    end
+  end
+
+  defp skill_path_on?(%{id: id}) when is_integer(id), do: EAnyPanel.SkillPath.enabled?(id)
+  defp skill_path_on?(_), do: false
+
+  defp maybe_akis_nav(items, user) do
+    if akis_on?(user) do
+      items
+    else
+      Enum.reject(items, fn {id, _href, _label} -> id == "akis" end)
+    end
+  end
+
+  defp maybe_akis_entry(entries, user) do
+    if akis_on?(user) do
+      entries ++ [entry("Akış", ~p"/admin/notingen/akis", "akis feed rss pin")]
+    else
+      entries
+    end
+  end
+
+  defp akis_on?(%{id: id}) when is_integer(id), do: EAnyPanel.Akis.enabled?(id)
+  defp akis_on?(_), do: false
+
+  defp active_nav_items(%{id: id}) when is_integer(id),
+    do: EAnyPanel.Capabilities.enabled_nav_items(id)
+
+  defp active_nav_items(_), do: []
+
+  defp maybe_active_nav_entries(entries, %{id: id}) when is_integer(id) do
+    extra =
+      id
+      |> EAnyPanel.Capabilities.enabled_nav_items()
+      |> Enum.map(fn item -> entry(item.label, item.href, item.keywords) end)
+
+    entries ++ extra
+  end
+
+  defp maybe_active_nav_entries(entries, _), do: entries
+
+  defp nav_current?(current, item) do
+    current == item.id or (item.capability == "skill_path" and current == "gelisim") or
+      (item.id == "akis" and current == "akis")
+  end
+
+  defp desktop_current?(current, id) do
+    current == id or (id == "gelisim" and current in skill_path_nav_ids())
+  end
+
+  defp skill_path_nav_ids do
+    EAnyPanel.SkillPath.Packs.playable() |> Enum.map(& &1.id) |> Kernel.++(["gelisim"])
   end
 
   defp reject_admin_nav(items, user) do

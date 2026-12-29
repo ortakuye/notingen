@@ -128,6 +128,11 @@ defmodule EAnyPanelWeb.ConnectorsLive do
               "Password tools only ask for approval; they never return a plaintext password to the model. The live panel must be open."
             )}
           </p>
+          <p class="text-sm">
+            <.link id="bots-guide-link" class="link" navigate={~p"/admin/notingen/botlar"}>
+              Botlar · MCP · CLI · Skill
+            </.link>
+          </p>
         </section>
 
         <div id="connectors-core" class="grid gap-2">

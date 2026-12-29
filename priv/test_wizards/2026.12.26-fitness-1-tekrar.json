@@ -1,0 +1,80 @@
+{
+  "version": "2026.12.26-fitness-1-tekrar",
+  "title": "Fitness · 1 tekrarla başla",
+  "released_at": "2026-12-26T20:00:00Z",
+  "summary": "Gelişim Yolu açıkken Futbol ve Fitness arasında geçilir. Fitness içinde Evde, Parkta ve Spor Salonunda 1 tekrarla başlar. Yaptım hedefi artırır, Zorlandım kolay adım ve hatırlatıcı açar. #Fitness notu kaydedilir. Notlar sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-fitness",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Alt menü Notlar · Gelen · Ben olsun. Fitness paneli ana sayfada durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #skill-home yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "fitness-sec",
+      "title": "2 · Fitness yolunu seç",
+      "what": "Gelişim Yolu'nu açın. Üstte Futbol ve Fitness görünsün. Fitness'e dokunun. Evde Fitness, Sokakta / Parkta ve Spor Salonunda seçenekleri çıksın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-track-picker",
+      "expect": "#skill-track-football, #skill-track-fitness ve seçimden sonra #fitness-path-picker görünür",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "evde-1-tekrar",
+      "title": "3 · Evde 1 tekrar",
+      "what": "Evde Fitness'i seçin. Bugünkü hedef 1 şınav olsun. Görsel kırıksız dursun. Yaptım ve Zorlandım düğmeleri görünsün.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task",
+      "expect": "#idol-path-fitness_evde, #today-task-target ve #today-task-visual görünür",
+      "safe_note": "1 tekrar yeter. Ağır antrenman yapmayın."
+    },
+    {
+      "id": "yaptim-hedef-artar",
+      "title": "4 · Yaptım, hedef artsın",
+      "what": "Yaptım! ⭐ düğmesine dokunun. Hedef 1 şınavdan 2 şınava çıksın. Yıldız artsın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task-done",
+      "expect": "#today-task-target 2 şınav gösterir; #today-task-stars bir yıldız gösterir",
+      "safe_note": "Kısa test yeter."
+    },
+    {
+      "id": "zorlandim-fitness",
+      "title": "5 · Zorlandım ve hatırlatıcı",
+      "what": "Zorlandım, tekrar hatırlat'a dokunun. Diz üstü şınav gibi kolay adım çıksın. Bugün Tekrar Dene'de Yarın / 2 gün sonra seçilsin.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task-struggle",
+      "expect": "#today-task-easier ve #reminder-queue görünür",
+      "safe_note": "Test için bir kez Zorlandım demeniz yeter."
+    },
+    {
+      "id": "park-salon",
+      "title": "6 · Parkta ve salonda",
+      "what": "Sokakta / Parkta'yı seçin. İlk hedef 1 bank şınavı olsun. Sonra Spor Salonunda'yı seçin. İlk hedef 1 set · 1 tekrar hafif itiş olsun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#fitness-path-picker",
+      "expect": "#idol-path-fitness_park ve #idol-path-fitness_salon seçilince #today-task-target güncellenir",
+      "safe_note": "Salonda en hafif ayarı kullanın."
+    },
+    {
+      "id": "fitness-notu",
+      "title": "7 · #Fitness notu",
+      "what": "1 satır not yazıp #Fitness kutusunu işaretleyerek Yaptım deyin. Notlar'a dönün. #Fitness etiketli kısa not listede görünsün.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; kaydedilen Fitness notu listede durur",
+      "safe_note": "Kısa test cümlesi yazın. Örnek: 1 şınav yaptım."
+    },
+    {
+      "id": "futbol-durur",
+      "title": "8 · Futbol bozulmasın",
+      "what": "Gelişim'de Futbol'a dönün. Genel Futbol Yolu, Arda ve Ronaldo seçenekleri yine görünsün. İlk dokunuş düğümü dursun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-track-football",
+      "expect": "#idol-path-genel, #idol-path-arda_guler ve #skill-node-ilk-dokunus görünür",
+      "safe_note": "Yol değişince eski Futbol ilerlemesi silinmez."
+    }
+  ]
+}
