@@ -25,6 +25,8 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Note send sheet (`#share-sheet`): Mesaja gönder (peer + `hub_entry` card), Şifre gönder (`VaultRequests.create`), Yayınla + Onayla. Password blocks never publish / never go in message body
 - Capture: FAB new note; `#quick-capture` / `#quick-note-input` for 1-tap save; paste URL on `#notes-home` (`PasteCapture`); PWA `share_target` → `/admin/notingen?url=`. When `akis` is on, the same shared URL is also pinned. Dedicated handler: `/admin/notingen/akis/paylas`
 - Note editor: TipTap host and `#note-meta-form-*` stay client-owned (`phx-update="ignore"` + `NoteEditor` / `NoteMeta` hooks) so typing never loses caret. Autosave is debounced on the client. Checklist toggle and pin update local assigns first
+- Note open: `/admin/notingen/n/:id` and list card click must not 500. Missing notes redirect to Notlar. Link preview failure must not block the editor. `#editor-status` shows saving / saved / pending / failed / conflict. Failed or pending drafts stay on device. Body saves use `rev`; stale writes show `#note-save-conflict`. Title/status/url saves do not rewrite body
+- SAP access / support: template chip `#tpl-sap-erisim` creates a normal note tagged `sap-erisim`. `#case-track` shows status, source link, pending step, fee/decision, history. No passwords, tokens, or activation links
 - In-Notlar chips (`Content.views`): Notlar · Anımsatıcılar · Bağlantılar · Şifreler · Domainler + Takvim link. Labels follow Gettext. Template chips (`#notes-templates`) only on `view=all`. Legacy `?view=todos|due` → reminders; `?view=domainler` → domains
 - Desktop sidebar: Notlar + Gelen, then Ben group (includes Botlar)
 - Header search (`#header-search`) opens the quick switcher. Mobile header has labeled `#header-logout`; Ben sheet and desktop sidebar also expose logout
@@ -39,7 +41,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - Every user-visible change: wizard step in `priv/test_wizards/` when applicable
 
 ## Verification
-- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/coach_live_test.exs test/e_any_panel_web/activity_submission_api_test.exs test/e_any_panel_web/akis_live_test.exs test/e_any_panel_web/active_modules_nav_test.exs`
+- `mix test test/e_any_panel_web/nav_usability_test.exs test/e_any_panel_web/home_live_test.exs test/e_any_panel_web/note_open_save_test.exs test/e_any_panel_web/skill_path_live_test.exs test/e_any_panel_web/coach_live_test.exs test/e_any_panel_web/activity_submission_api_test.exs test/e_any_panel_web/akis_live_test.exs test/e_any_panel_web/active_modules_nav_test.exs`
 - Live smoke: `/admin/notingen`, `/admin/notingen/gelen`, `/admin/notingen?view=reminders`, `/admin/passwords`, `/admin/notingen/botlar`
 - Botlar: `mix test test/e_any_panel_web/bots_live_test.exs test/e_any_panel_web/hub_notes_api_test.exs test/e_any_panel_web/mcp_controller_test.exs test/e_any_panel_web/skill_path_nutrition_api_test.exs`
 

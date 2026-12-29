@@ -1,7 +1,9 @@
 defmodule EAnyPanel.Hub do
   @moduledoc "Owner-scoped notes, links and daily work records. Bodies are encrypted at rest."
   import Ecto.Query
-  alias EAnyPanel.{Repo, HubEntry}
+  alias EAnyPanel.{Repo, HubEntry, HubEntryRevision}
+
+  @revision_keep 30
 
   def list(user_id, kind, query, month) do
     entries =
@@ -37,15 +39,125 @@ defmodule EAnyPanel.Hub do
   def get!(user_id, id),
     do: Repo.one!(from e in HubEntry, where: e.id == ^id and e.user_id == ^user_id)
 
+  def get(user_id, id) do
+    case parse_id(id) do
+      {:ok, int} -> Repo.one(from e in HubEntry, where: e.id == ^int and e.user_id == ^user_id)
+      :error -> nil
+    end
+  end
+
   def save(user_id, nil, attrs) do
-    attrs = ensure_private_default(attrs)
-    %HubEntry{user_id: user_id} |> HubEntry.changeset(attrs) |> Repo.insert()
+    attrs = ensure_private_default(attrs) |> Map.drop(["expected_rev", "rev"])
+
+    Repo.transaction(fn ->
+      case %HubEntry{user_id: user_id, rev: 1} |> HubEntry.changeset(attrs) |> Repo.insert() do
+        {:ok, entry} ->
+          _ = store_revision(entry, "create")
+          entry
+
+        {:error, changeset} ->
+          Repo.rollback(changeset)
+      end
+    end)
   end
 
   def save(user_id, id, attrs) do
     # Visibility can only leave private through Sharing.share!/3, never via save/3.
-    attrs = Map.drop(stringify(attrs), ["visibility", "public_slug", "shared_at"])
-    get!(user_id, id) |> HubEntry.changeset(attrs) |> Repo.update()
+    attrs = stringify(attrs)
+    expected_rev = parse_rev(Map.get(attrs, "expected_rev"))
+    attrs = Map.drop(attrs, ["visibility", "public_slug", "shared_at", "expected_rev", "rev"])
+
+    case get(user_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      entry ->
+        body_write? = Map.has_key?(attrs, "body")
+        current_rev = entry.rev || 1
+
+        cond do
+          body_write? and is_integer(expected_rev) and expected_rev != current_rev ->
+            {:error, {:conflict, entry}}
+
+          true ->
+            changeset = HubEntry.changeset(entry, attrs)
+
+            changeset =
+              if body_write? and body_changed?(entry, changeset) do
+                Ecto.Changeset.put_change(changeset, :rev, current_rev + 1)
+              else
+                changeset
+              end
+
+            Repo.transaction(fn ->
+              case Repo.update(changeset) do
+                {:ok, updated} ->
+                  if body_write? and (updated.rev || 1) != current_rev do
+                    _ = store_revision(updated, "autosave")
+                    _ = prune_revisions(updated.id)
+                  end
+
+                  updated
+
+                {:error, changeset} ->
+                  Repo.rollback(changeset)
+              end
+            end)
+        end
+    end
+  end
+
+  def list_revisions(user_id, entry_id, limit \\ 8) do
+    case get(user_id, entry_id) do
+      nil ->
+        []
+
+      entry ->
+        Repo.all(
+          from r in HubEntryRevision,
+            where: r.hub_entry_id == ^entry.id and r.user_id == ^user_id,
+            order_by: [desc: r.rev, desc: r.id],
+            limit: ^limit,
+            select: %{
+              id: r.id,
+              rev: r.rev,
+              title: r.title,
+              inserted_at: r.inserted_at,
+              source: r.source
+            }
+        )
+    end
+  end
+
+  def get_revision(user_id, entry_id, rev) do
+    with {:ok, entry_id} <- parse_id(entry_id),
+         {:ok, rev} <- parse_rev_ok(rev),
+         %HubEntry{} = entry <- get(user_id, entry_id) do
+      Repo.one(
+        from r in HubEntryRevision,
+          where: r.hub_entry_id == ^entry.id and r.user_id == ^user_id and r.rev == ^rev
+      )
+    else
+      _ -> nil
+    end
+  end
+
+  def restore_revision(user_id, entry_id, rev, expected_rev) do
+    case {get(user_id, entry_id), get_revision(user_id, entry_id, rev)} do
+      {%HubEntry{} = entry, %HubEntryRevision{} = revision} ->
+        save(user_id, entry.id, %{
+          "kind" => entry.kind,
+          "title" => revision.title || entry.title,
+          "body" => revision.body || "",
+          "status" => entry.status || "open",
+          "pinned" => entry.pinned,
+          "tags" => entry.tags || "",
+          "expected_rev" => expected_rev || entry.rev
+        })
+
+      _ ->
+        {:error, :not_found}
+    end
   end
 
   def delete(user_id, id) do
@@ -274,6 +386,74 @@ defmodule EAnyPanel.Hub do
     |> case do
       {n, _} -> round(n * @workday_minutes)
       :error -> 0
+    end
+  end
+
+  defp parse_id(id) when is_integer(id) and id > 0, do: {:ok, id}
+
+  defp parse_id(id) when is_binary(id) do
+    case Integer.parse(id) do
+      {int, ""} when int > 0 -> {:ok, int}
+      _ -> :error
+    end
+  end
+
+  defp parse_id(_), do: :error
+
+  defp parse_rev(nil), do: nil
+  defp parse_rev(rev) when is_integer(rev), do: rev
+
+  defp parse_rev(rev) when is_binary(rev) do
+    case Integer.parse(rev) do
+      {int, ""} -> int
+      _ -> nil
+    end
+  end
+
+  defp parse_rev(_), do: nil
+
+  defp parse_rev_ok(rev) do
+    case parse_rev(rev) do
+      int when is_integer(int) and int > 0 -> {:ok, int}
+      _ -> :error
+    end
+  end
+
+  defp body_changed?(entry, changeset) do
+    Ecto.Changeset.get_change(changeset, :body) != nil and
+      Ecto.Changeset.get_field(changeset, :body) != entry.body
+  end
+
+  defp store_revision(%HubEntry{} = entry, source) do
+    %HubEntryRevision{hub_entry_id: entry.id, user_id: entry.user_id}
+    |> HubEntryRevision.changeset(%{
+      rev: entry.rev || 1,
+      title: entry.title || "Untitled",
+      body: entry.body,
+      source: source
+    })
+    |> Repo.insert(on_conflict: :nothing, conflict_target: [:hub_entry_id, :rev])
+  end
+
+  defp prune_revisions(entry_id) do
+    keep_ids =
+      Repo.all(
+        from r in HubEntryRevision,
+          where: r.hub_entry_id == ^entry_id,
+          order_by: [desc: r.rev, desc: r.id],
+          limit: @revision_keep,
+          select: r.id
+      )
+
+    if keep_ids == [] do
+      :ok
+    else
+      Repo.delete_all(
+        from r in HubEntryRevision,
+          where: r.hub_entry_id == ^entry_id and r.id not in ^keep_ids
+      )
+
+      :ok
     end
   end
 end
