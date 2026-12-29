@@ -35,5 +35,5 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `akis/` — optional note-themed Akış, RSS, universal pin; default off
 - `notes/` — MdNotes çoklu depolama, GitHub, DOX, takvim tarihleri (ADR 004/005)
 - `node/` — self-host düğüm kimliği, modül allowlist, ayrık düğüm yönlendirme
-- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields
+- Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields. Optional hub MD copy lives in `notes/md_mirror.ex`
 - Hub notes for bots: `Cards.list/2`, `Cards.hashtags/1`, `Cards.create/3` extracts `#hashtag` into tags. MCP `hub_note_*`. REST `/api/hub/notes`. Guide copy: `AgentGuide`
