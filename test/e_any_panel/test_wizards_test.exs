@@ -23,6 +23,10 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-ac-ana-menu"))
     assert Enum.any?(previous_aktif.steps, &(&1.id == "futbol-tek-dokunus"))
     assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-kapat-menu-temiz"))
+    sap_save = TestWizards.get_wizard("2026.12.22-sap-access-save")
+    assert Enum.any?(sap_save.steps, &(&1.id == "sap-sablon-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "not-listeden-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "yeni-not-govde"))
     previous_beslenme = TestWizards.get_wizard("2026.12.26-futbol-beslenme")
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-ac"))
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-kartlar"))
@@ -96,6 +100,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.22-guest-names-admin-lock")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.22-sap-access-save")
            )
 
     assert Enum.any?(

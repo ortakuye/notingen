@@ -122,7 +122,7 @@ defmodule EAnyPanel.Content do
 
       Enum.with_index(blocks)
       |> Enum.each(fn {spec, idx} ->
-        {:ok, _} = insert_block(user_id, page.id, Map.put(spec, "position", idx))
+        {:ok, _} = insert_block(user_id, page.id, Map.put(spec, "position", idx), sync: false)
       end)
 
       sync_page_markdown!(user_id, page.id)
@@ -130,7 +130,7 @@ defmodule EAnyPanel.Content do
     end)
   end
 
-  def insert_block(user_id, page_id, attrs) do
+  def insert_block(user_id, page_id, attrs, opts \\ []) do
     _page = get_page!(user_id, page_id)
     type = to_string(Map.get(attrs, "type") || Map.get(attrs, :type) || "paragraph")
     mod = Registry.get!(type)
@@ -158,8 +158,11 @@ defmodule EAnyPanel.Content do
       })
       |> Repo.insert()
       |> tap(fn
-        {:ok, _} -> sync_page_markdown!(user_id, page_id)
-        _ -> :ok
+        {:ok, _} ->
+          if Keyword.get(opts, :sync, true), do: sync_page_markdown!(user_id, page_id)
+
+        _ ->
+          :ok
       end)
     end
   end
@@ -278,7 +281,19 @@ defmodule EAnyPanel.Content do
 
   def create_from_template(user_id, slug, title \\ nil) do
     tpl = Templates.get!(user_id, slug)
-    create_page(user_id, %{"title" => title || tpl.title, "template" => slug})
+
+    case create_page(user_id, %{"title" => title || tpl.title, "template" => slug}) do
+      {:ok, page} when slug == "sap-erisim" ->
+        Hub.save(user_id, page.id, %{
+          "kind" => "note",
+          "title" => page.title,
+          "tags" => EAnyPanel.Content.CaseTrack.ensure_tag(page.tags),
+          "status" => page.status || "open"
+        })
+
+      other ->
+        other
+    end
   end
 
   def save_page_as_template(user_id, page_id, title) do
