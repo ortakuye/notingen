@@ -11,6 +11,7 @@ defmodule EAnyPanel.Blog.Html do
 
   def render(body, media_tokens) when is_binary(body) do
     body
+    |> strip_gallery_markdown(media_tokens)
     |> Markdown.to_html()
     |> rewrite_media(media_tokens)
     |> rewrite_embeds()
@@ -21,24 +22,60 @@ defmodule EAnyPanel.Blog.Html do
   def excerpt(text, media) do
     plain =
       text
-      |> to_string()
+      |> strip_media_markup()
       |> String.replace(~r/[#>*`\[\]]/, " ")
       |> String.replace(~r/\s+/, " ")
       |> String.trim()
 
     cond do
-      plain != "" -> String.slice(plain, 0, 180)
+      plain != "" -> clip_words(plain, 180)
       media != [] -> media_excerpt(media)
       true -> ""
+    end
+  end
+
+  defp clip_words(text, max) do
+    if String.length(text) <= max do
+      text
+    else
+      cut = String.slice(text, 0, max)
+      trimmed = String.replace(cut, ~r/\s+\S*$/, "")
+      if trimmed == "", do: cut, else: trimmed
     end
   end
 
   def plain(text) do
     text
     |> to_string()
+    |> strip_media_markup()
     |> String.replace(~r/<[^>]+>/, " ")
     |> String.replace(~r/\s+/, " ")
     |> String.trim()
+  end
+
+  def strip_media_markup(text) do
+    text
+    |> to_string()
+    |> String.replace(~r/!\[[^\]]*\]\(notingen-media:[^)]+\)/, " ")
+    |> String.replace(~r/!\[[^\]]*\]\(\/media-placeholder\/[^)]+\)/, " ")
+    |> String.replace(~r/notingen-media:[A-Za-z0-9_-]+/, " ")
+  end
+
+  def scrub_public_html(html, gallery_tokens) do
+    html = html || ""
+
+    html =
+      Enum.reduce(gallery_tokens, html, fn token, acc ->
+        escaped = Regex.escape(token)
+
+        acc
+        |> String.replace(~r/!\[[^\]]*\]\(notingen-media:#{escaped}\)/, "")
+        |> String.replace(~r/!\[[^\]]*\]\(\/media-placeholder\/#{escaped}\)/, "")
+      end)
+
+    Regex.replace(~r/!\[([^\]]*)\]\(notingen-media:([A-Za-z0-9_-]+)\)/, html, fn _, alt, token ->
+      ~s(<img src="/media-placeholder/#{token}" alt="#{alt}" loading="lazy">)
+    end)
   end
 
   defp media_excerpt(media) do
@@ -51,6 +88,12 @@ defmodule EAnyPanel.Blog.Html do
       "audio" in kinds -> "Ses"
       true -> "Dosya"
     end
+  end
+
+  defp strip_gallery_markdown(body, tokens) do
+    Enum.reduce(tokens, body || "", fn token, acc ->
+      String.replace(acc, ~r/!\[[^\]]*\]\(notingen-media:#{Regex.escape(token)}\)/, "")
+    end)
   end
 
   defp rewrite_media(html, tokens) do

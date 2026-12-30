@@ -37,12 +37,26 @@ defmodule EAnyPanelWeb.BlogHTML do
 
   def format_date(_), do: ""
 
+  def first_url(text) when is_binary(text) do
+    case Regex.run(~r/https:\/\/[^\s]+/, text) do
+      [url] -> String.trim_trailing(url, ".")
+      _ -> nil
+    end
+  end
+
+  def first_url(_), do: nil
+
   def public_html(site, post, mode) do
-    html = post.body_html || ""
+    tokens = Enum.map(media_items(post), & &1["token"])
+    html = EAnyPanel.Blog.Html.scrub_public_html(post.body_html || "", tokens)
 
     Enum.reduce(media_items(post), html, fn item, acc ->
       token = item["token"]
       String.replace(acc, "/media-placeholder/#{token}", media_src(site, token, mode))
     end)
+  end
+
+  def public_excerpt(post) do
+    EAnyPanel.Blog.Html.excerpt(post.excerpt || post.body_text || "", media_items(post))
   end
 end

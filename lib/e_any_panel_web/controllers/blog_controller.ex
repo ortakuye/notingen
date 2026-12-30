@@ -53,7 +53,7 @@ defmodule EAnyPanelWeb.BlogController do
         conn
         |> put_public_headers(site)
         |> assign(:page_title, post.title)
-        |> assign(:page_description, post.excerpt)
+        |> assign(:page_description, EAnyPanel.Blog.Html.excerpt(post.excerpt || "", []))
         |> render(:show,
           site: site,
           post: post,
@@ -163,7 +163,7 @@ defmodule EAnyPanelWeb.BlogController do
 
     conn =
       conn
-      |> put_resp_header("cache-control", "private, no-store")
+      |> put_resp_header("cache-control", "no-cache, must-revalidate")
       |> put_resp_header("x-content-type-options", "nosniff")
       |> put_resp_header("accept-ranges", "bytes")
       |> put_resp_header("content-disposition", disposition)
@@ -217,7 +217,7 @@ defmodule EAnyPanelWeb.BlogController do
     robots = if Blog.indexable?(site), do: "index,follow", else: "noindex,nofollow"
 
     conn
-    |> put_resp_header("cache-control", "public, max-age=30, must-revalidate")
+    |> put_resp_header("cache-control", "no-cache, must-revalidate")
     |> put_resp_header("x-robots-tag", robots)
     |> put_root_layout(false)
     |> put_layout(false)
@@ -234,7 +234,7 @@ defmodule EAnyPanelWeb.BlogController do
           <link>#{xml(link)}</link>
           <guid>#{xml(link)}</guid>
           <pubDate>#{rfc822(post.published_at)}</pubDate>
-          <description>#{xml(post.excerpt)}</description>
+          <description>#{xml(EAnyPanel.Blog.Html.excerpt(post.excerpt || "", []))}</description>
         </item>
         """
       end)

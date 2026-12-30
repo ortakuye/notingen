@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{@post.title} · {@site.display_name}</title>
-    <meta name="description" content={@post.excerpt} />
+    <meta name="description" content={public_excerpt(@post)} />
     <meta name="robots" content="index,follow" />
     <link rel="canonical" href={@canonical} />
     <meta property="og:type" content="article" />
     <meta property="og:title" content={@post.title} />
-    <meta property="og:description" content={@post.excerpt} />
+    <meta property="og:description" content={public_excerpt(@post)} />
     <meta property="og:url" content={@canonical} />
     <meta
       :if={@post.cover_token}
@@ -77,6 +77,23 @@
       <div id="blog-post-body" class="blog-prose">
         {raw(public_html(@site, @post, @mode))}
       </div>
+
+      <%= if embed = EAnyPanel.Sources.Embed.detect(first_url(@post.body_text)) do %>
+        <figure id="blog-social-embed" class="blog-embed" data-embed={embed.provider}>
+          <p class="blog-embed-note">{embed.notice}</p>
+          <button
+            :if={embed.src}
+            type="button"
+            class="blog-embed-play"
+            data-embed-src={embed.src}
+          >
+            Gönderiyi göster
+          </button>
+          <p :if={is_nil(embed.src)}>
+            <a href={first_url(@post.body_text)} rel="noopener noreferrer">Kaynağı aç</a>
+          </p>
+        </figure>
+      <% end %>
 
       <nav id="blog-neighbors" class="blog-pager" aria-label="Yazılar">
         <a :if={@neighbors.newer} href={post_href(@site, @neighbors.newer, @mode)}>Daha yeni</a>

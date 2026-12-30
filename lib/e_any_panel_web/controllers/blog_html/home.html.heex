@@ -107,7 +107,7 @@
               <time datetime={DateTime.to_iso8601(post.published_at)}>
                 {format_date(post.published_at)}
               </time>
-              <p :if={post.excerpt != ""}>{post.excerpt}</p>
+              <p :if={public_excerpt(post) != ""}>{public_excerpt(post)}</p>
             </div>
           </a>
         </li>

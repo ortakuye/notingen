@@ -169,13 +169,13 @@ defmodule EAnyPanel.Blog do
     )
   end
 
-  def publish(actor, note_id) do
+  def publish(actor, note_id, opts \\ %{}) do
     with %HubEntry{} = note <- Hub.get(actor.id, note_id) || {:error, :not_found},
          :ok <- owner_only(actor, note),
          :ok <- rate_publish(actor.id),
          %Site{status: "active"} = site <- get_site_for_user(actor.id) || {:error, :no_blog},
          :ok <- publishable(actor.id, note) do
-      snapshot = snapshot(site, note)
+      snapshot = snapshot(site, note, opts)
       existing = Repo.get_by(Post, hub_entry_id: note.id)
 
       result =
@@ -219,6 +219,50 @@ defmodule EAnyPanel.Blog do
     end
   end
 
+  def restore_unpublished(actor, note_id) do
+    with %HubEntry{} = note <- Hub.get(actor.id, note_id) || {:error, :not_found},
+         :ok <- owner_only(actor, note),
+         %Post{status: "unpublished"} = post <-
+           Repo.get_by(Post, hub_entry_id: note.id, user_id: actor.id) do
+      post
+      |> Post.changeset(%{status: "published"})
+      |> Repo.update()
+      |> tap_ok(fn _ ->
+        site = get_site_for_user(actor.id)
+        if site, do: bump(site)
+      end)
+    else
+      %Post{} -> {:error, :not_found}
+      nil -> {:error, :not_found}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  def post_for_note(user_id, note_id) do
+    Repo.get_by(Post, user_id: user_id, hub_entry_id: note_id)
+  end
+
+  def marks_for_user(user_id) do
+    Repo.all(
+      from p in Post,
+        where: p.user_id == ^user_id and p.status == "published" and not is_nil(p.hub_entry_id),
+        select: {p.hub_entry_id, p.source_rev}
+    )
+    |> Map.new()
+  end
+
+  def preview(user, note) do
+    media = Media.list_for_note(user.id, note.id)
+    media_maps = Enum.map(media, &media_map/1)
+
+    %{
+      title: public_title(note, media_maps),
+      excerpt: Html.excerpt(note.body || "", media_maps),
+      cover_token: cover_token(media_maps),
+      empty?: String.trim(note.body || "") == "" and media_maps == []
+    }
+  end
+
   def unpublish_deleted_note(user_id, note_id) do
     from(p in Post, where: p.user_id == ^user_id and p.hub_entry_id == ^note_id)
     |> Repo.update_all(set: [status: "unpublished", hub_entry_id: nil, updated_at: now()])
@@ -257,7 +301,7 @@ defmodule EAnyPanel.Blog do
     )
     |> Enum.flat_map(&String.split(&1, ",", trim: true))
     |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
+    |> Enum.reject(&(&1 == "" or String.downcase(&1) in ~w(link rss youtube video audio file)))
     |> Enum.uniq_by(&String.downcase/1)
     |> Enum.take(24)
   end
@@ -601,13 +645,22 @@ defmodule EAnyPanel.Blog do
     is_struct(note) and (note.rev || 1) != (post.source_rev || 1)
   end
 
-  defp snapshot(site, note) do
+  defp snapshot(site, note, opts) do
     media = Media.list_for_note(note.user_id, note.id)
     media_maps = Enum.map(media, &media_map/1)
-    title = public_title(note, media_maps)
+    chosen = opts["title"] || opts[:title]
+
+    title =
+      if is_binary(chosen) and String.trim(chosen) != "" do
+        String.trim(chosen)
+      else
+        public_title(note, media_maps)
+      end
+
     body = note.body || ""
     html = Html.render(body, Enum.map(media_maps, & &1["token"]))
     slug = unique_slug(site, note, title)
+    cover = opts["cover_token"] || opts[:cover_token] || cover_token(media_maps)
 
     %{
       user_id: note.user_id,
@@ -620,7 +673,7 @@ defmodule EAnyPanel.Blog do
       body_text: body,
       tags: note.tags || "",
       media: %{"items" => media_maps},
-      cover_token: cover_token(media_maps),
+      cover_token: cover,
       layout: layout_for(media_maps, body, note),
       status: "published",
       published_at: now(),
@@ -723,6 +776,9 @@ defmodule EAnyPanel.Blog do
 
       Enum.any?(blocks, &(&1.type in ["password", "domain"] or &1.shareable == false)) ->
         {:error, :forbidden_password}
+
+      String.trim(note.body || "") == "" and Media.list_for_note(user_id, note.id) == [] ->
+        {:error, :empty}
 
       true ->
         :ok
