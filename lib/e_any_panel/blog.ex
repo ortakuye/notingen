@@ -301,7 +301,7 @@ defmodule EAnyPanel.Blog do
     )
     |> Enum.flat_map(&String.split(&1, ",", trim: true))
     |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
+    |> Enum.reject(&(&1 == "" or String.downcase(&1) in ~w(link rss youtube video audio file)))
     |> Enum.uniq_by(&String.downcase/1)
     |> Enum.take(24)
   end

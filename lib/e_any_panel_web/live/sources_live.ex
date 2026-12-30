@@ -88,6 +88,13 @@ defmodule EAnyPanelWeb.SourcesLive do
 
   defp user_socket(socket, _user), do: socket
 
+  defp source_label("rss"), do: "Akış"
+  defp source_label("youtube"), do: "YouTube"
+  defp source_label("link"), do: "Bağlantı"
+  defp source_label("mastodon"), do: "Mastodon"
+  defp source_label("bluesky"), do: "Bluesky"
+  defp source_label(other), do: other
+
   defp load(socket, user) do
     assign(socket,
       current_scope: %{user: user},
@@ -124,7 +131,7 @@ defmodule EAnyPanelWeb.SourcesLive do
           >
             <p class="font-medium">{item.hub_entry && item.hub_entry.title}</p>
             <p class="text-sm opacity-70 line-clamp-3">{item.hub_entry && item.hub_entry.body}</p>
-            <p class="text-xs opacity-60">{item.source_kind}</p>
+            <p class="text-xs opacity-60">{source_label(item.source_kind)}</p>
             <a
               :if={item.source_url != ""}
               class="link text-xs break-all"

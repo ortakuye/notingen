@@ -67,15 +67,15 @@ defmodule EAnyPanelWeb.SloganChip do
       icon: "hero-pencil-square"
     },
     "empty-search" => %{
-      slogan: "404: Notingen found",
+      slogan: "Sonuç yok",
       icon: "hero-magnifying-glass"
     },
     "empty-note" => %{
-      slogan: "Notingen to see here",
+      slogan: "Henüz not yok",
       icon: "hero-document"
     },
     "empty-todos" => %{
-      slogan: "Notingen 2 do",
+      slogan: "Yapılacak yok",
       icon: "hero-check-circle"
     }
   }
