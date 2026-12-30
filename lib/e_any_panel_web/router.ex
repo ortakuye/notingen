@@ -190,6 +190,9 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
       live "/admin/notingen/blog", BlogSettingsLive, :index
+      live "/admin/notingen/kaynaklar", SourcesLive, :index
+      get "/admin/notingen/kaynaklar/instagram", InstagramConnectController, :start
+      get "/admin/notingen/kaynaklar/instagram/donus", InstagramConnectController, :callback
       live "/admin/notingen/blog/bildirimler", BlogAdminLive, :index
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index

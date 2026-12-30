@@ -27,6 +27,7 @@ defmodule EAnyPanel.Application do
       EAnyPanel.Reminders.Scheduler,
       EAnyPanel.Prices.Scheduler,
       EAnyPanel.Capabilities.Scheduler,
+      EAnyPanel.Sources.Scheduler,
       EAnyPanelWeb.Endpoint
     ]
 

@@ -17,7 +17,7 @@ defmodule EAnyPanel.CapabilitiesTest do
     ids = Enum.map(items, & &1.id)
 
     assert ids ==
-             ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs skill_path akis blog)
+             ~w(live_triggers guest_approvals erp_webhooks emergency_vault nodeingen_proofs skill_path akis blog sources)
 
     assert Enum.all?(items, &(&1.status == "off"))
     refute Capabilities.enabled?(user.id, "guest_approvals")

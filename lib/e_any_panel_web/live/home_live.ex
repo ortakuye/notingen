@@ -1276,6 +1276,7 @@ defmodule EAnyPanelWeb.HomeLive do
              }) do
           {:ok, _} ->
             _ = maybe_pin_akis(socket.assigns.current_user.id, url, title)
+            _ = maybe_import_source(socket.assigns.current_user, url, title)
 
             socket
             |> assign(share_captured?: true, draft_url: "", draft_title: "")
@@ -1285,6 +1286,14 @@ defmodule EAnyPanelWeb.HomeLive do
           {:error, _} ->
             assign(socket, draft_url: url, draft_title: title)
         end
+    end
+  end
+
+  defp maybe_import_source(user, url, title) do
+    if EAnyPanel.Capabilities.enabled?(user.id, "sources") do
+      EAnyPanel.Sources.import_link(user, url, title)
+    else
+      :ok
     end
   end
 

@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.30-kaynaklar",
+  "title": "Kaynaklar: gizli gelenler",
+  "released_at": "2026-12-30T21:00:00Z",
+  "summary": "Kaynaklar modülünü aç. Bir bağlantıyı gizli al. Bekleyen sayısını gör. Göster ve gizle. Şifre yazma.",
+  "steps": [
+    {
+      "id": "kaynak-ac",
+      "title": "1 · Kaynakları aç",
+      "what": "Ben → Modüller → Kaynaklar'ı aç. Ana menüde Kaynaklar görünsün.",
+      "path": "/admin/notingen/moduller",
+      "anchor": "#module-toggle-sources",
+      "expect": "Kaynaklar açılır ve menüde durur",
+      "safe_note": "Sosyal hesap şifresi yazma."
+    },
+    {
+      "id": "kaynak-link",
+      "title": "2 · Bağlantıyı gizli al",
+      "what": "Kaynaklar'da bir deneme bağlantısı yapıştır. Gizli olarak al. Bekleyen sayısı artsın.",
+      "path": "/admin/notingen/kaynaklar",
+      "anchor": "#sources-link-form",
+      "expect": "sources-waiting-count artar ve öğe bekleyenlerde durur",
+      "safe_note": "Özel müşteri bağlantısı kullanma."
+    },
+    {
+      "id": "kaynak-goster",
+      "title": "3 · Göster ve gizle",
+      "what": "Blog açık olsun. Bekleyen öğede Göster'e bas. Sonra notu veya kaynağı gizle. Yeniden almak onu kendiliğinden açmasın.",
+      "path": "/admin/notingen/kaynaklar",
+      "anchor": "#sources-waiting",
+      "expect": "Göster blogda yayınlar; gizleyince bekleyenlere döner",
+      "safe_note": "Gerçek kişisel gönderi yayınlama."
+    }
+  ]
+}
