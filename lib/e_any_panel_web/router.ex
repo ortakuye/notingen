@@ -174,6 +174,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelisim/antrenor", CoachLive, :index
       live "/admin/notingen/gelisim/grup/:activity_slug", CoachLive, :index
       live "/admin/notingen/davet/:code", CoachLive, :invite
+      live "/admin/notingen/kotalar", MembershipQuotasLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
