@@ -127,7 +127,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
     assert row2.minutes == 480
   end
 
-  test "viewer cannot open Bugün", %{conn: conn} do
+  test "viewer can open their own Bugün", %{conn: conn} do
     viewer =
       Accounts.create_user!(%{
         email: "viewer#{System.unique_integer([:positive])}@test.local",
@@ -136,8 +136,7 @@ defmodule EAnyPanelWeb.ActivitiesLiveTest do
       })
 
     conn = Plug.Test.init_test_session(conn, %{user_id: viewer.id})
-
-    assert {:error, {:redirect, %{to: "/admin/dashboard"}}} =
-             live(conn, ~p"/admin/notingen/isler")
+    assert {:ok, view, _html} = live(conn, ~p"/admin/notingen/isler")
+    assert has_element?(view, "#today-summary")
   end
 end

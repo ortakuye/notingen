@@ -14,6 +14,20 @@ defmodule EAnyPanelWeb.SessionControllerTest do
   end
 
   describe "GET /session/create" do
+    test "login token is filtered from request logs", %{user: user} do
+      token = Phoenix.Token.sign(Endpoint, "login", user.id)
+      previous = Logger.level()
+      Logger.configure(level: :info)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          get(build_conn(), ~p"/session/create?token=#{token}")
+        end)
+
+      Logger.configure(level: previous)
+      refute log =~ token
+    end
+
     test "valid token (no TOTP) writes session and redirects to /admin", %{user: user} do
       token = Phoenix.Token.sign(Endpoint, "login", user.id)
       conn = get(build_conn(), ~p"/session/create?token=#{token}")

@@ -14,7 +14,8 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - Connectors: core kinds always on; optional kinds default off
 - HTTP out: use `Req` via existing clients (`HttpClient` / panel clients)
 - Guests get a persisted warm `display_name` (`Accounts.GuestNames`); robotic `guest-*` labels stay off UI
-- Guests (`guest: true`) never receive `admin`. `Accounts.admin?/1` requires a registered member. Claim/OAuth membership may grant admin for the personal workspace
+- Guests (`guest: true`) never receive `admin`. Claiming a guest, including OAuth claim, creates a viewer. `Accounts.admin?/1` requires a registered admin. The explicit bootstrap is `mix e_any_panel.create_admin`. Self-serve registration always creates a viewer
+- Personal notes are available to guests and registered members, scoped to their own data. Dashboard, servers, deploy, and node isolation stay admin-only
 
 ## Work Guidance
 - Prefer extending existing contexts over new top-level apps

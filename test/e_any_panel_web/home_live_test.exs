@@ -355,10 +355,12 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#note-md-mirror-status")
   end
 
-  test "viewer cannot open notes", %{conn: conn} do
+  test "viewer can open their own notes", %{conn: conn} do
     viewer = user("viewer")
 
-    assert {:error, {:redirect, %{to: "/admin/dashboard"}}} =
+    assert {:ok, view, _html} =
              live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
+
+    assert has_element?(view, "#notes-home")
   end
 end

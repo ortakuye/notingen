@@ -14,35 +14,20 @@ defmodule EAnyPanelWeb.DashboardLiveRoleTest do
     })
   end
 
-  test "viewer with no tabs sees only dashboard menu", %{conn: conn} do
+  test "viewer cannot open the dashboard", %{conn: conn} do
     user = create_user("viewer", "[]")
     conn = log_in_user(conn, user)
-    {:ok, view, _html} = live(conn, "/admin/dashboard")
-    assert has_element?(view, "#ops-tab-dashboard")
-    refute has_element?(view, "#ops-tab-proxy_hosts")
-    refute has_element?(view, "#ops-tab-users")
-    refute has_element?(view, "#ops-tab-activity")
-    refute has_element?(view, "#ops-stat-proxy")
+
+    assert {:error, {:redirect, %{to: "/admin/notingen"}}} =
+             live(conn, "/admin/dashboard")
   end
 
-  test "viewer with activity tab sees activity menu", %{conn: conn} do
-    user = create_user("viewer", ~s(["activity"]))
-    conn = log_in_user(conn, user)
-    {:ok, view, _html} = live(conn, "/admin/dashboard")
-    assert has_element?(view, "#ops-tab-activity")
-    refute has_element?(view, "#ops-tab-proxy_hosts")
-    refute has_element?(view, "#ops-tab-users")
-  end
-
-  test "manager sees allowed tabs", %{conn: conn} do
+  test "manager cannot open the dashboard", %{conn: conn} do
     user = create_user("manager", ~s(["activity","proxy_hosts"]))
     conn = log_in_user(conn, user)
-    {:ok, view, _html} = live(conn, "/admin/dashboard")
-    assert has_element?(view, "#ops-tab-activity")
-    assert has_element?(view, "#ops-tab-proxy_hosts")
-    assert has_element?(view, "#ops-tab-dashboard")
-    refute has_element?(view, "#ops-tab-users")
-    refute has_element?(view, "#ops-stat-users")
+
+    assert {:error, {:redirect, %{to: "/admin/notingen"}}} =
+             live(conn, "/admin/dashboard")
   end
 
   test "admin sees ops tabs only", %{conn: conn} do

@@ -34,13 +34,13 @@ defmodule EAnyPanelWeb.DashboardLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if Accounts.guest?(user) do
+    if Accounts.admin?(user) do
+      mount_admin(socket, user)
+    else
       {:ok,
        socket
-       |> put_flash(:error, "Yönetim için üye girişi gerekir.")
+       |> put_flash(:error, "Yönetim için yönetici girişi gerekir.")
        |> redirect(to: "/admin/notingen")}
-    else
-      mount_admin(socket, user)
     end
   end
 
