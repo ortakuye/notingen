@@ -94,6 +94,9 @@ defmodule EAnyPanelWeb.Router do
   scope "/", EAnyPanelWeb do
     pipe_through :browser
 
+    post "/login", SessionController, :login
+    post "/login/totp", SessionController, :totp
+    post "/register", SessionController, :register
     get "/session/create", SessionController, :create
     get "/session/guest", SessionController, :start_guest
     delete "/logout", SessionController, :delete
@@ -126,6 +129,7 @@ defmodule EAnyPanelWeb.Router do
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_required]
 
+    post "/admin/notingen/hesap", SessionController, :claim
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/notingen/n/:id/md", NoteMdController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
