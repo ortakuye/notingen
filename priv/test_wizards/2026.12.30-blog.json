@@ -50,8 +50,17 @@
       "safe_note": "Özel bir yüz fotoğrafı kullanma. Deneme görseli seç."
     },
     {
+      "id": "blog-ekran",
+      "title": "7 · Ekran ve düz metin",
+      "what": "Yayındaki blogu aç. Açık, Koyu ve E-ink seç. Düz metin bağlantısına bas. Yazı okunur kalsın.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-public-url",
+      "expect": "Genel sayfada görünüm seçimi ve düz metin bağlantısı vardır",
+      "safe_note": "Gerçek müşteri notu açma."
+    },
+    {
       "id": "blog-alan",
-      "title": "6 · Kendi alan adı",
+      "title": "8 · Kendi alan adı",
       "what": "Blog ayarında alan adı kaydet. TXT ve CNAME satırını gör. DNS kontrol et. Kayıt yoksa henüz görünmüyor desin.",
       "path": "/admin/notingen/blog",
       "anchor": "#blog-domain",

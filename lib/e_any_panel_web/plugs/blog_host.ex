@@ -61,6 +61,9 @@ defmodule EAnyPanelWeb.Plugs.BlogHost do
       path in ["/", ""] ->
         rewrite(conn, "/#{site.handle}")
 
+      path in ["/index.txt", "/index.md"] ->
+        rewrite(conn, "/#{site.handle}#{Path.extname(path)}")
+
       path == "/rss.xml" ->
         rewrite(conn, "/#{site.handle}/rss.xml")
 
@@ -133,7 +136,8 @@ defmodule EAnyPanelWeb.Plugs.BlogHost do
   defp slug_path?(path) do
     case String.split(path, "/", trim: true) do
       [slug] ->
-        Handle.valid?(Handle.normalize(slug)) or String.match?(slug, ~r/^[a-z0-9-]{1,80}$/)
+        bare = String.replace(slug, ~r/\.(txt|md)$/, "")
+        Handle.valid?(Handle.normalize(bare)) or String.match?(bare, ~r/^[a-z0-9-]{1,80}$/)
 
       _ ->
         false

@@ -22,6 +22,12 @@ defmodule EAnyPanelWeb.BlogHTML do
   def rss_href(_site, :subdomain), do: "/rss.xml"
   def rss_href(site, _), do: "/#{site.handle}/rss.xml"
 
+  def text_href(_site, :subdomain), do: "/index.txt"
+  def text_href(site, _), do: "/#{site.handle}.txt"
+
+  def post_text_href(_site, post, :subdomain), do: "/#{post.slug}.txt"
+  def post_text_href(site, post, _), do: "/#{site.handle}/#{post.slug}.txt"
+
   def report_href(_site, _post, :subdomain), do: "/report"
   def report_href(site, _post, _), do: "/#{site.handle}/report"
 

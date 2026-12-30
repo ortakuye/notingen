@@ -11,44 +11,58 @@ defmodule EAnyPanelWeb.BlogController do
       page = parse_page(params["page"])
       tag = params["tag"]
       cached = Blog.cached_home(site, page, tag)
-      mode = host_mode(conn)
 
-      conn
-      |> put_public_headers(site)
-      |> assign(:page_title, site.display_name)
-      |> assign(:page_description, site.bio)
-      |> render(:home,
-        site: site,
-        listing: cached.listing,
-        tags: cached.tags,
-        tag: tag,
-        mode: mode,
-        canonical: Blog.canonical_home(site),
-        indexable: Blog.indexable?(site)
-      )
+      if text_request?(conn) do
+        send_plain(conn, site, Blog.Plain.home(site, cached.listing, plain_opts(conn)))
+      else
+        mode = host_mode(conn)
+
+        conn
+        |> put_public_headers(site)
+        |> assign(:page_title, site.display_name)
+        |> assign(:page_description, site.bio)
+        |> render(:home,
+          site: site,
+          listing: cached.listing,
+          tags: cached.tags,
+          tag: tag,
+          mode: mode,
+          canonical: Blog.canonical_home(site),
+          indexable: Blog.indexable?(site)
+        )
+      end
     else
       _ -> not_found(conn)
     end
   end
 
   def show(conn, %{"post_slug" => slug} = params) do
+    {slug, format} = split_file(slug)
+    conn = if format, do: assign(conn, :plain_format, format), else: conn
+    params = Map.put(params, "post_slug", slug)
+
     conn = prefer_turkish(conn)
 
     with {:ok, site} <- fetch_site(conn, params),
          %{} = post <- Blog.get_public_post(site, slug) do
-      mode = host_mode(conn)
+      if text_request?(conn) do
+        send_plain(conn, site, Blog.Plain.post(site, post, plain_opts(conn)))
+      else
+        mode = host_mode(conn)
 
-      conn
-      |> put_public_headers(site)
-      |> assign(:page_title, post.title)
-      |> assign(:page_description, post.excerpt)
-      |> render(:show,
-        site: site,
-        post: post,
-        mode: mode,
-        canonical: Blog.canonical_post(site, post),
-        indexable: true
-      )
+        conn
+        |> put_public_headers(site)
+        |> assign(:page_title, post.title)
+        |> assign(:page_description, post.excerpt)
+        |> render(:show,
+          site: site,
+          post: post,
+          mode: mode,
+          canonical: Blog.canonical_post(site, post),
+          neighbors: Blog.neighbors(site, post),
+          indexable: true
+        )
+      end
     else
       _ -> not_found(conn)
     end
@@ -273,6 +287,53 @@ defmodule EAnyPanelWeb.BlogController do
 
   defp report_back(conn, handle) do
     if conn.assigns[:blog_host_mode] == :subdomain, do: "/", else: "/#{handle}"
+  end
+
+  defp text_request?(conn) do
+    conn.assigns[:plain_format] in [:text, :markdown] or accept_plain?(conn)
+  end
+
+  defp accept_plain?(conn) do
+    accept =
+      conn
+      |> get_req_header("accept")
+      |> List.first()
+      |> to_string()
+      |> String.downcase()
+
+    html? = String.contains?(accept, "text/html")
+    plain? = String.contains?(accept, "text/plain") or String.contains?(accept, "text/markdown")
+    accept != "" and plain? and not html?
+  end
+
+  defp plain_opts(conn) do
+    format = conn.assigns[:plain_format] || accept_format(conn)
+    [format: format, origin: Blog.canonical_origin()]
+  end
+
+  defp accept_format(conn) do
+    accept = conn |> get_req_header("accept") |> List.first() |> to_string() |> String.downcase()
+    if String.contains?(accept, "text/markdown"), do: :markdown, else: :text
+  end
+
+  defp split_file(name) do
+    cond do
+      String.ends_with?(name, ".md") -> {String.replace_suffix(name, ".md", ""), :markdown}
+      String.ends_with?(name, ".txt") -> {String.replace_suffix(name, ".txt", ""), :text}
+      true -> {name, nil}
+    end
+  end
+
+  defp send_plain(conn, site, body) do
+    type =
+      if (conn.assigns[:plain_format] || accept_format(conn)) == :markdown,
+        do: "text/markdown",
+        else: "text/plain"
+
+    conn
+    |> put_public_headers(site)
+    |> put_resp_content_type(type)
+    |> send_resp(200, body)
   end
 
   defp not_found(conn) do

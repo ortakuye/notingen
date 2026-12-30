@@ -46,6 +46,14 @@ Blog alt alanı paneli, girişi ve API'yi sunmaz. Oturum çerezi ana bilgisayara
 
 Yayın hızı kullanıcı başına sınırlıdır. Genel sayfada bildirim bağlantısı vardır. Yönetici yazıyı kaldırabilir veya blogu askıya alabilir. İçerik boş blog `noindex` kalır. Kullanıcı blogunu dışa aktarabilir veya silebilir; notlar durur.
 
+## Okuma
+
+Aynı sayfa telefon, tablet, dizüstü ve geniş ekranda tek düzendir. Satır genişliği uzamaz. Dokunma hedefleri büyüktür. Görünüm Açık, Koyu veya E-ink seçilir ve cihazda kalır. JavaScript yoksa sayfa yine okunur. E-ink tarayıcı hareketi azaltmayı veya yavaş güncellemeyi bildirirse sayfa yüksek kontrast kullanır.
+
+Düz metin: `/<adres>.txt` ve `/<adres>/<yazi>.txt`. Markdown için `.md`. `Accept: text/plain` veya `text/markdown` aynı yayın kurallarını kullanır. Yayından kalkan yazı metinde de yoktur. Not metnindeki terminal kaçış karakterleri silinir.
+
+Kindle ve Kobo tarayıcıları en iyi çaba ile okunur. Yazma bu tarayıcılarda garanti edilmez.
+
 ## Dağıtım
 
 Bu belge canlı sistemi değiştirmez. Dağıtımdan önce yedek alın.

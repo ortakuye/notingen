@@ -17,10 +17,22 @@
     <meta property="og:title" content={@site.display_name} />
     <meta property="og:description" content={@site.bio} />
     <meta property="og:url" content={@canonical} />
+    <link
+      rel="alternate"
+      type="text/plain"
+      title="Düz metin"
+      href={text_href(@site, @mode)}
+    />
     <link rel="stylesheet" href="/assets/css/app.css" />
   </head>
   <body class="blog-body">
+    <a class="blog-skip" href="#blog-feed">İçeriğe geç</a>
     <main id="blog-home" class="blog-shell">
+      <nav id="blog-appearance" class="blog-appearance" aria-label="Görünüm">
+        <button type="button" data-appearance="light">Açık</button>
+        <button type="button" data-appearance="dark">Koyu</button>
+        <button type="button" data-appearance="eink">E-ink</button>
+      </nav>
       <header class="blog-profile">
         <img
           :if={@site.avatar_token}
@@ -116,6 +128,7 @@
 
       <footer class="blog-foot">
         <a id="blog-rss" href={rss_href(@site, @mode)}>RSS</a>
+        <a id="blog-text" href={text_href(@site, @mode)}>Düz metin</a>
         <a
           id="blog-report"
           href={if(@mode == :subdomain, do: "/report", else: "/#{@site.handle}/report")}
@@ -124,5 +137,7 @@
         </a>
       </footer>
     </main>
+    <script defer src="/blog.js">
+    </script>
   </body>
 </html>

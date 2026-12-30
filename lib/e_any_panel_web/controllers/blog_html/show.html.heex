@@ -16,10 +16,22 @@
       property="og:image"
       content={"#{EAnyPanel.Blog.canonical_origin()}#{media_src(@site, @post.cover_token, :path)}"}
     />
+    <link
+      rel="alternate"
+      type="text/plain"
+      title="Düz metin"
+      href={post_text_href(@site, @post, @mode)}
+    />
     <link rel="stylesheet" href="/assets/css/app.css" />
   </head>
   <body class="blog-body">
+    <a class="blog-skip" href="#blog-post-body">İçeriğe geç</a>
     <article id="blog-post" class={"blog-shell blog-post blog-post-#{@post.layout}"}>
+      <nav id="blog-appearance" class="blog-appearance" aria-label="Görünüm">
+        <button type="button" data-appearance="light">Açık</button>
+        <button type="button" data-appearance="dark">Koyu</button>
+        <button type="button" data-appearance="eink">E-ink</button>
+      </nav>
       <p class="blog-back"><a href={home_href(@site, @mode)}>{@site.display_name}</a></p>
       <h1 id="blog-post-title">{@post.title}</h1>
       <time id="blog-post-date" datetime={DateTime.to_iso8601(@post.published_at)}>
@@ -66,7 +78,17 @@
         {raw(public_html(@site, @post, @mode))}
       </div>
 
+      <nav id="blog-neighbors" class="blog-pager" aria-label="Yazılar">
+        <a :if={@neighbors.newer} href={post_href(@site, @neighbors.newer, @mode)}>Daha yeni</a>
+        <a :if={@neighbors.older} href={post_href(@site, @neighbors.older, @mode)}>Daha eski</a>
+      </nav>
+      <p class="blog-page-turn">
+        <button type="button" id="blog-page-prev" hidden>Önceki sayfa</button>
+        <button type="button" id="blog-page-next" hidden>Sonraki sayfa</button>
+      </p>
+
       <footer class="blog-foot">
+        <a id="blog-text" href={post_text_href(@site, @post, @mode)}>Düz metin</a>
         <a id="blog-copy-link" href={@canonical}>{gettext("Copy link")}</a>
         <a id="blog-report-post" href={report_href(@site, @post, @mode)}>
           {gettext("Report")}

@@ -132,6 +132,57 @@ defmodule EAnyPanelWeb.BlogControllerTest do
     assert conn.resp_body =~ "<rss"
   end
 
+  test "plain text follows the same publish rules and strips escapes", %{conn: conn} do
+    %{user: user, site: site, note: note} =
+      setup_blog("metin#{System.unique_integer([:positive])}")
+
+    {:ok, _} =
+      Hub.save(user.id, note.id, %{
+        "kind" => "note",
+        "title" => "Acik yazi",
+        "body" => "Merhaba \e[31mblog",
+        "status" => "open"
+      })
+
+    {:ok, post} = Blog.publish(user, note.id)
+
+    conn = get(conn, "/#{site.handle}.txt")
+    body = response(conn, 200)
+    assert body =~ "Acik yazi"
+    refute body =~ "\e"
+
+    conn = get(build_conn(), "/#{site.handle}/#{post.slug}.md")
+    assert response(conn, 200) =~ "# Acik yazi"
+
+    conn =
+      build_conn()
+      |> put_req_header("accept", "text/plain")
+      |> get("/#{site.handle}/#{post.slug}")
+
+    assert response(conn, 200) =~ "Merhaba"
+
+    conn =
+      build_conn()
+      |> put_req_header("accept", "text/markdown")
+      |> get("/#{site.handle}/#{post.slug}")
+
+    assert response(conn, 200) =~ "# Acik yazi"
+    refute response(conn, 200) =~ "<html"
+
+    {:ok, _} = Blog.unpublish(user, note.id)
+    conn = get(build_conn(), "/#{site.handle}/#{post.slug}.txt")
+    assert response(conn, 404)
+  end
+
+  test "public html offers appearance choices and a text address", %{conn: conn} do
+    %{site: site} = setup_blog("gorunum#{System.unique_integer([:positive])}")
+    conn = get(conn, "/#{site.handle}")
+    body = html_response(conn, 200)
+    assert body =~ "E-ink"
+    assert body =~ "/#{site.handle}.txt"
+    assert body =~ "blog-appearance"
+  end
+
   test "reserved path is not captured as a blog", %{conn: conn} do
     conn = get(conn, "/login")
     assert html_response(conn, 200)

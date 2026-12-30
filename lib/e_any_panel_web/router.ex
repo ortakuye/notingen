@@ -54,7 +54,8 @@ defmodule EAnyPanelWeb.Router do
   end
 
   pipeline :blog do
-    plug :accepts, ["html"]
+    plug EAnyPanelWeb.Plugs.BlogMarkdown
+    plug :accepts, ["html", "text"]
     plug :fetch_session
     plug :fetch_live_flash
     plug :protect_from_forgery
@@ -324,16 +325,29 @@ defmodule EAnyPanelWeb.Router do
     get "/:handle/:post_slug", BlogController, :show,
       constraints: %{
         handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/,
-        post_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/
+        post_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?(\.(txt|md))?$/
       }
   end
 
   # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
   # An active blog handle is served here as the public blog.
+  pipeline :public_path do
+    plug EAnyPanelWeb.Plugs.BlogMarkdown
+    plug :accepts, ["html", "text"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {EAnyPanelWeb.Layouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
+    plug EAnyPanelWeb.Plugs.ModuleGate
+  end
+
   scope "/", EAnyPanelWeb do
-    pipe_through :browser
+    pipe_through :public_path
 
     get "/:tenant_slug", TenantPathController, :show,
-      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?(\.(txt|md))?$/}
   end
 end

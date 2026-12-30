@@ -262,6 +262,32 @@ defmodule EAnyPanel.Blog do
     |> Enum.take(24)
   end
 
+  def neighbors(site, post) do
+    newer =
+      Repo.one(
+        from p in Post,
+          where:
+            p.blog_site_id == ^site.id and p.status == "published" and
+              (p.published_at > ^post.published_at or
+                 (p.published_at == ^post.published_at and p.id > ^post.id)),
+          order_by: [asc: p.published_at, asc: p.id],
+          limit: 1
+      )
+
+    older =
+      Repo.one(
+        from p in Post,
+          where:
+            p.blog_site_id == ^site.id and p.status == "published" and
+              (p.published_at < ^post.published_at or
+                 (p.published_at == ^post.published_at and p.id < ^post.id)),
+          order_by: [desc: p.published_at, desc: p.id],
+          limit: 1
+      )
+
+    %{newer: newer, older: older}
+  end
+
   def get_public_post(site, slug) when is_binary(slug) do
     Repo.one(
       from p in Post,
