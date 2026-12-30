@@ -135,6 +135,8 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/notingen/botlar/skill.md", SkillController, :download
     get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
     get "/admin/notingen/blog/export", BlogExportController, :show
+    get "/admin/notingen/medya/:token", NoteMediaController, :show
+    post "/admin/notingen/n/:id/medya", NoteMediaController, :create
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home

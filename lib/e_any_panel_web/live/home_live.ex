@@ -1678,10 +1678,59 @@ defmodule EAnyPanelWeb.HomeLive do
                 {gettext("Source")}
               </button>
             </div>
+            <div class="note-editor-chrome">
+              <button
+                id="note-editor-plus"
+                type="button"
+                class="toolbar-btn"
+                data-editor-plus
+                aria-label="Ekle"
+              >
+                +
+              </button>
+              <button
+                id="note-editor-preview"
+                type="button"
+                class="toolbar-btn"
+                data-mode="preview"
+                aria-label="Önizleme"
+              >
+                Önizle
+              </button>
+              <button
+                id="note-editor-up"
+                type="button"
+                class="toolbar-btn"
+                data-move="up"
+                hidden
+                aria-label="Yukarı taşı"
+              >
+                Yukarı
+              </button>
+              <button
+                id="note-editor-down"
+                type="button"
+                class="toolbar-btn"
+                data-move="down"
+                hidden
+                aria-label="Aşağı taşı"
+              >
+                Aşağı
+              </button>
+              <input
+                id="note-editor-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+              />
+              <span id="note-editor-upload" class="text-xs opacity-70" hidden></span>
+            </div>
             <div
               id="note-editor-toolbar"
               data-editor-toolbar
-              class="note-editor-toolbar"
+              class="note-editor-toolbar is-quiet"
+              hidden
               role="toolbar"
               aria-label={gettext("Formatting")}
             >
@@ -1739,6 +1788,7 @@ defmodule EAnyPanelWeb.HomeLive do
               id={"note-editor-#{@note.id}"}
               phx-hook="NoteEditor"
               phx-update="ignore"
+              data-note-id={@note.id}
               data-markdown={@note.body || ""}
               data-rev={@note.rev || 1}
               data-title={@note.title}
@@ -1759,6 +1809,13 @@ defmodule EAnyPanelWeb.HomeLive do
               placeholder={gettext("# Title\n\nWrite Markdown…")}
             ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
+            <div
+              id="note-editor-preview-pane"
+              data-editor-preview
+              class="note-editor-preview blog-prose"
+              hidden
+            >
+            </div>
           </div>
 
           <section
@@ -1769,6 +1826,16 @@ defmodule EAnyPanelWeb.HomeLive do
             <p :if={@blog_post} id="note-blog-public" class="text-sm font-medium">
               Bu not blogda yayında.
             </p>
+            <div :if={@blog_post} id="note-blog-share" class="flex flex-wrap gap-2">
+              <button
+                id="note-blog-copy"
+                type="button"
+                class="btn btn-outline btn-sm min-h-11"
+                data-copy={Blog.canonical_post(@blog_site, @blog_post)}
+              >
+                Bağlantıyı kopyala
+              </button>
+            </div>
             <p :if={@blog_post} id="note-blog-link" class="break-all text-xs">
               <a
                 class="link"

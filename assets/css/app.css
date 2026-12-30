@@ -626,6 +626,16 @@ body {
   border-bottom-color: var(--color-base-300);
 }
 
+.note-editor-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.35rem 0.55rem;
+}
+.note-editor-toolbar[hidden],
+.note-editor-toolbar.is-quiet[hidden] { display: none !important; }
+.note-editor-preview { padding: 1rem; min-height: 40vh; }
 .note-editor-toolbar {
   position: sticky;
   top: 0;
@@ -1052,7 +1062,7 @@ body {
 }
 
 #notingen-header { flex-wrap: nowrap; }
-#notingen-header > div:first-child { overflow: hidden; min-width: 6.5rem; }
+  #notingen-header > div:first-child { overflow: hidden; min-width: 7.5rem; }
 @media (max-width: 480px) {
   .ntg-brand { letter-spacing: 0.04em; }
 }

@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.30-yazma",
+  "title": "Yazma: nottan yayına",
+  "released_at": "2026-12-30T22:00:00Z",
+  "summary": "Telefonda bir not aç, yaz, fotoğraf ekle, önizle ve yayınla. Gerçek müşteri notu kullanma.",
+  "steps": [
+    {
+      "id": "yazma-ac",
+      "title": "1 · Aç ve yaz",
+      "what": "Yeni bir deneme notu aç. Doğrudan yaz. Türkçe harf kullan. Biçim çubuğu ancak metin seçilince görünsün.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-shell",
+      "expect": "Yazı alanı açık; seçim yokken biçim çubuğu gizli",
+      "safe_note": "Gerçek müşteri metni yazma."
+    },
+    {
+      "id": "yazma-foto",
+      "title": "2 · Fotoğraf",
+      "what": "Artıya bas veya fotoğraf seç. Bir veya birkaç deneme fotoğrafı ekle. Yazmaya devam et.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-plus",
+      "expect": "Fotoğraf notun içinde görünür",
+      "safe_note": "Konum içeren özel fotoğraf kullanma."
+    },
+    {
+      "id": "yazma-yayin",
+      "title": "3 · Önizle ve yayınla",
+      "what": "Önizle. Sonra Yayınla. Bağlantıyı kopyala. Gerçek iPhone ve Android klavyesini ayrıca dene.",
+      "path": "/admin/notingen",
+      "anchor": "#note-blog-publish",
+      "expect": "Önizleme ve yayın bağlantısı görünür",
+      "safe_note": "Özel not yayınlama. Emülasyon gerçek telefon klavyesini kanıtlamaz."
+    }
+  ]
+}
