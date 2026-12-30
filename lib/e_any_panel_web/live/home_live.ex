@@ -102,6 +102,10 @@ defmodule EAnyPanelWeb.HomeLive do
 
   defp personal_toolkit_allowed?(user), do: EAnyPanel.Accounts.personal_workspace?(user)
 
+  defp visibility_label("public"), do: "Açık"
+  defp visibility_label("followers"), do: "Takipçiler"
+  defp visibility_label(_), do: "Gizli"
+
   defp wizard_banner(user_id) do
     case TestWizards.current_wizard() do
       nil ->
@@ -1640,84 +1644,10 @@ defmodule EAnyPanelWeb.HomeLive do
           />
 
           <section id="note-share-box" class="sr-only" aria-hidden="true">
-            <span id="note-visibility">{@note.visibility || "private"}</span>
+            <span id="note-visibility">{visibility_label(@note.visibility)}</span>
           </section>
 
           <EAnyPanelWeb.DomainNote.summary :if={@domain} domain={@domain} />
-
-          <section
-            :if={@blog_site}
-            id="note-blog-bar"
-            class="mt-3 rounded-2xl border border-base-300 p-3 grid gap-2"
-          >
-            <p :if={@blog_post} id="note-blog-public" class="text-sm font-medium">
-              Bu not blogda yayında.
-            </p>
-            <p :if={@blog_post} id="note-blog-link" class="break-all text-xs">
-              <a
-                class="link"
-                href={Blog.canonical_post(@blog_site, @blog_post)}
-                target="_blank"
-                rel="noopener"
-              >
-                {Blog.canonical_post(@blog_site, @blog_post)}
-              </a>
-            </p>
-            <p
-              :if={@blog_post && Blog.stale?(@blog_post, @note)}
-              id="note-blog-stale"
-              class="text-xs opacity-70"
-            >
-              Son düzenleme henüz yayında değil. Güncelle ile yayınlanır.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                :if={is_nil(@blog_post)}
-                id="note-blog-publish"
-                type="button"
-                class="btn btn-primary btn-sm min-h-11"
-                phx-click="publish_blog"
-              >
-                Yayınla
-              </button>
-              <button
-                :if={@blog_post}
-                id="note-blog-update"
-                type="button"
-                class="btn btn-outline btn-sm min-h-11"
-                phx-click="publish_blog"
-              >
-                Yayındaki kopyayı güncelle
-              </button>
-              <button
-                :if={@blog_post}
-                id="note-blog-unpublish"
-                type="button"
-                class="btn btn-ghost btn-sm min-h-11"
-                phx-click="unpublish_blog"
-              >
-                Yayından kaldır
-              </button>
-            </div>
-            <form
-              id="note-blog-media-form"
-              phx-change="validate_blog_media"
-              phx-submit="save_blog_media"
-              class="grid gap-2"
-            >
-              <label class="text-xs opacity-70" for={@uploads.blog_media.ref}>
-                Fotoğraf, video, ses veya dosya
-              </label>
-              <.live_file_input upload={@uploads.blog_media} />
-              <p id="note-blog-limits" class="text-xs opacity-60">{Blog.Media.limits_text()}</p>
-              <button id="note-blog-media-save" type="submit" class="btn btn-outline btn-sm min-h-11">
-                Ekle
-              </button>
-            </form>
-            <ul :if={@blog_media != []} id="note-blog-media-list" class="text-xs grid gap-1">
-              <li :for={item <- @blog_media}>{item.kind}: {item.original_filename}</li>
-            </ul>
-          </section>
 
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div
@@ -1830,6 +1760,80 @@ defmodule EAnyPanelWeb.HomeLive do
             ></textarea>
             <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
           </div>
+
+          <section
+            :if={@blog_site}
+            id="note-blog-bar"
+            class="mt-3 rounded-2xl border border-base-300 p-3 grid gap-2"
+          >
+            <p :if={@blog_post} id="note-blog-public" class="text-sm font-medium">
+              Bu not blogda yayında.
+            </p>
+            <p :if={@blog_post} id="note-blog-link" class="break-all text-xs">
+              <a
+                class="link"
+                href={Blog.canonical_post(@blog_site, @blog_post)}
+                target="_blank"
+                rel="noopener"
+              >
+                {Blog.canonical_post(@blog_site, @blog_post)}
+              </a>
+            </p>
+            <p
+              :if={@blog_post && Blog.stale?(@blog_post, @note)}
+              id="note-blog-stale"
+              class="text-xs opacity-70"
+            >
+              Son düzenleme henüz yayında değil. Güncelle ile yayınlanır.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                :if={is_nil(@blog_post)}
+                id="note-blog-publish"
+                type="button"
+                class="btn btn-primary btn-sm min-h-11"
+                phx-click="publish_blog"
+              >
+                Yayınla
+              </button>
+              <button
+                :if={@blog_post}
+                id="note-blog-update"
+                type="button"
+                class="btn btn-outline btn-sm min-h-11"
+                phx-click="publish_blog"
+              >
+                Yayındaki kopyayı güncelle
+              </button>
+              <button
+                :if={@blog_post}
+                id="note-blog-unpublish"
+                type="button"
+                class="btn btn-ghost btn-sm min-h-11"
+                phx-click="unpublish_blog"
+              >
+                Yayından kaldır
+              </button>
+            </div>
+            <form
+              id="note-blog-media-form"
+              phx-change="validate_blog_media"
+              phx-submit="save_blog_media"
+              class="grid gap-2"
+            >
+              <label class="text-xs opacity-70" for={@uploads.blog_media.ref}>
+                Fotoğraf, video, ses veya dosya
+              </label>
+              <.live_file_input upload={@uploads.blog_media} />
+              <p id="note-blog-limits" class="text-xs opacity-60">{Blog.Media.limits_text()}</p>
+              <button id="note-blog-media-save" type="submit" class="btn btn-outline btn-sm min-h-11">
+                Ekle
+              </button>
+            </form>
+            <ul :if={@blog_media != []} id="note-blog-media-list" class="text-xs grid gap-1">
+              <li :for={item <- @blog_media}>{item.kind}: {item.original_filename}</li>
+            </ul>
+          </section>
 
           <EAnyPanelWeb.DomainNote.card
             :if={@domain}

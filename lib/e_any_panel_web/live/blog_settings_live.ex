@@ -166,7 +166,9 @@ defmodule EAnyPanelWeb.BlogSettingsLive do
               {Blog.canonical_home(@site)}
             </a>
           </p>
-          <p class="text-xs opacity-60">Aynı blog: {@site.handle}.{Blog.main_host()}</p>
+          <p :if={Blog.subdomains_ready?()} id="blog-subdomain-url" class="text-xs opacity-60">
+            Aynı blog: {@site.handle}.{Blog.main_host()}
+          </p>
 
           <form
             id="blog-avatar-form"

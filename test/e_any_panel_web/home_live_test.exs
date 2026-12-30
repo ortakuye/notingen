@@ -58,7 +58,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#slash-menu")
     assert has_element?(view, "[data-editor-source]")
     assert has_element?(view, "#note-share-box")
-    assert has_element?(view, "#note-visibility", "private")
+    assert has_element?(view, "#note-visibility", "Gizli")
     assert has_element?(view, "#open-share-sheet")
     refute has_element?(view, "#delete-note-#{note.id}")
     assert has_element?(view, "#note-editor-source-#{note.id}")
@@ -81,10 +81,10 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     view |> element("#share-public") |> render_click()
     assert has_element?(view, "#share-confirm")
     view |> element("#confirm-share") |> render_click()
-    assert has_element?(view, "#note-visibility", "public")
+    assert has_element?(view, "#note-visibility", "Açık")
     view |> element("#open-share-sheet") |> render_click()
     view |> element("#unshare-note") |> render_click()
-    assert has_element?(view, "#note-visibility", "private")
+    assert has_element?(view, "#note-visibility", "Gizli")
   end
 
   test "share url query captures into links view", %{conn: conn} do

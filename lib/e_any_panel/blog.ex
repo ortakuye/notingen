@@ -562,6 +562,10 @@ defmodule EAnyPanel.Blog do
     end
   end
 
+  def subdomains_ready? do
+    System.get_env("NOTINGEN_BLOG_SUBDOMAINS") in ["1", "true", "yes"]
+  end
+
   def main_host do
     :e_any_panel
     |> Application.get_env(EAnyPanelWeb.Endpoint, [])

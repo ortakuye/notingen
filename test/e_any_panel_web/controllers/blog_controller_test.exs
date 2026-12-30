@@ -1,5 +1,6 @@
 defmodule EAnyPanelWeb.BlogControllerTest do
   use EAnyPanelWeb.ConnCase, async: false
+  import Phoenix.LiveViewTest
 
   alias EAnyPanel.{Accounts, Blog, Hub}
 
@@ -172,6 +173,14 @@ defmodule EAnyPanelWeb.BlogControllerTest do
     {:ok, _} = Blog.unpublish(user, note.id)
     conn = get(build_conn(), "/#{site.handle}/#{post.slug}.txt")
     assert response(conn, 404)
+  end
+
+  test "blog settings hide the subdomain until it is configured", %{conn: conn} do
+    %{user: user} = setup_blog("ayar#{System.unique_integer([:positive])}")
+    conn = Plug.Test.init_test_session(conn, %{user_id: user.id})
+    {:ok, view, html} = live(conn, "/admin/notingen/blog")
+    refute html =~ "Aynı blog:"
+    refute has_element?(view, "#blog-subdomain-url")
   end
 
   test "public html offers appearance choices and a text address", %{conn: conn} do

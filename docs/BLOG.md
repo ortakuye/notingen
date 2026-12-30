@@ -63,7 +63,7 @@ Bu belge canlı sistemi değiştirmez. Dağıtımdan önce yedek alın.
 3. Joker alt alan için DNS: `*.notingen.com` kaydı ana sunucunun adresine `A` veya `AAAA`. İsteğe bağlı `CNAME` de olur, kök kayıt `A` kalır.
 4. TLS ters vekilde biter. Joker sertifika `*.notingen.com` ve `notingen.com` için DNS-01 ile alınır. Her kullanıcı için ayrı sertifika adımı yoktur.
 5. Özel alan adı için kullanıcı CNAME ekler. Sertifika, alan bu sunucuya geldikten sonra HTTP-01 veya vekilde otomatik verilir. Öneri: Caddy veya nginx'te isteğe bağlı sertifika, yalnızca doğrulanmış alan adları için. Phoenix TLS sonlandırmaz.
-6. İsteğe bağlı ortam: `NOTINGEN_BLOG_HOLD_HANDLES`.
+6. İsteğe bağlı ortam: `NOTINGEN_BLOG_HOLD_HANDLES`. Alt alan hazırsa `NOTINGEN_BLOG_SUBDOMAINS=1`. Aksi halde ayar yalnızca yol adresini gösterir.
 7. Yol adresi joker DNS olmadan çalışır. Alt alan, DNS ve sertifika gelince açılır.
 
 ## Sonra

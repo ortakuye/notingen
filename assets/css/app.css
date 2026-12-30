@@ -1026,6 +1026,7 @@ body {
   text-transform: uppercase;
   line-height: 1.2;
   color: var(--ntg-signal);
+  white-space: nowrap;
 }
 
 .ntg-brand-word {
@@ -1050,6 +1051,11 @@ body {
   color: inherit;
 }
 
+#notingen-header { flex-wrap: nowrap; }
+#notingen-header > div:first-child { overflow: hidden; min-width: 6.5rem; }
+@media (max-width: 480px) {
+  .ntg-brand { letter-spacing: 0.04em; }
+}
 .ntg-page-title {
   font-family: var(--ntg-font-display);
   font-weight: 600;
@@ -2975,7 +2981,7 @@ input.ntg-search {
 .blog-links { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; padding: 0; margin: 0.7rem 0 0; }
 .blog-links a, .blog-tags a, .blog-foot a, .blog-back a, .blog-pager a { color: #1d6b45; text-decoration: none; }
 .blog-links a { border: 1px solid #1d6b45; border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.95rem; }
-.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1.25rem 0 0.4rem; }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1.5rem 0 0.8rem; padding-top: 0.35rem; clear: both; }
 .blog-tags a { border-radius: 999px; padding: 0.28rem 0.75rem; border: 1px solid #c5d2cb; }
 .blog-tags a.is-on { background: #1d6b45; color: #f4f7f5; border-color: #1d6b45; }
 .blog-feed { list-style: none; padding: 0; margin: 1.1rem 0 0; display: grid; gap: 1.15rem; }
