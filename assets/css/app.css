@@ -626,6 +626,7 @@ body {
   border-bottom-color: var(--color-base-300);
 }
 
+.note-editor-modes.hidden { display: none !important; }
 .note-editor-chrome {
   display: flex;
   flex-wrap: wrap;
@@ -1073,6 +1074,9 @@ body {
   line-height: 1.15;
 }
 
+@media (max-width: 767px) {
+  .ntg-page-title.is-compact { display: none; }
+}
 .ntg-page-title.is-compact {
   font-size: 1.15rem;
 }

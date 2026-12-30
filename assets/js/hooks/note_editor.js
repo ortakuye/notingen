@@ -500,6 +500,11 @@ const NoteEditor = {
 
   bindWritingChrome() {
     this._chrome = (e) => {
+      const attach = e.target.closest("[data-editor-attach]")
+      if (attach) {
+        e.preventDefault()
+        document.getElementById("note-editor-file")?.click()
+      }
       const plus = e.target.closest("[data-editor-plus]")
       const preview = e.target.closest('[data-mode="preview"]')
       if (plus) {
@@ -525,11 +530,14 @@ const NoteEditor = {
         this.moveSelected(btn.dataset.move)
       })
     })
-    document.getElementById("note-blog-copy")?.addEventListener("click", async (e) => {
-      const url = e.currentTarget.dataset.copy
+    document.addEventListener("click", async (e) => {
+      const share = e.target.closest("#publish-share")
+      const copy = e.target.closest("#publish-copy")
+      const url = share?.dataset.share || copy?.dataset.copy
       if (!url) return
+      e.preventDefault()
       try {
-        if (navigator.share) await navigator.share({url})
+        if (share && navigator.share) await navigator.share({url})
         else await navigator.clipboard.writeText(url)
       } catch (_err) {
         /* cancelled */

@@ -78,6 +78,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#peer-search-input")
     assert has_element?(view, "#send-password-approval")
     assert has_element?(view, "#share-segments")
+    assert has_element?(view, "#share-public", "Bağlantıyla paylaş")
     view |> element("#share-public") |> render_click()
     assert has_element?(view, "#share-confirm")
     view |> element("#confirm-share") |> render_click()

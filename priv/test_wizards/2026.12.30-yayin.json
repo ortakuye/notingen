@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.30-yayin",
+  "title": "Yayın: taslak, güncelle, kaldır",
+  "released_at": "2026-12-30T23:30:00Z",
+  "summary": "Telefonda bir notu yayınla, paylaş, güncelle ve geri al. Gerçek müşteri notu kullanma.",
+  "steps": [
+    {
+      "id": "yayin-taslak",
+      "title": "1 · Taslak ve Yayınla",
+      "what": "Deneme notunu aç. Üstte Taslak ve Yayınla görünsün. Yayınla’ya bas. Önizleme, Herkes görebilir ve kısa adres çıksın. Adres yoksa aynı sayfada seç.",
+      "path": "/admin/notingen",
+      "anchor": "#note-publish-main",
+      "expect": "Yayın sayfası açılır; ham uzun adres görünmez",
+      "safe_note": "Özel not yayınlama."
+    },
+    {
+      "id": "yayin-paylas",
+      "title": "2 · Paylaş ve güncelle",
+      "what": "Yayından sonra Paylaş ve Yazıyı gör. Metni değiştir. Güncelle bir kez bassın. Yayından kaldır, sonra Geri al.",
+      "path": "/admin/notingen",
+      "anchor": "#note-publish-status",
+      "expect": "Yayında durumu ve geri alma görünür",
+      "safe_note": "Gerçek iPhone ve Android paylaş menüsünü ayrıca dene."
+    },
+    {
+      "id": "yayin-liste",
+      "title": "3 · Liste",
+      "what": "Not listesinde Yayında işaretine bak. Taslaklar ve Yayında süzgecini dene. Sıradan notlarda Taslak yazısı olmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#publish-filters",
+      "expect": "Süzgeç yalnız blog açıkken görünür",
+      "safe_note": "Müşteri notu açma."
+    }
+  ]
+}

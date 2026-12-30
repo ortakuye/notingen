@@ -84,7 +84,16 @@ defmodule EAnyPanelWeb.HomeLive do
          case_track?: false,
          blog_site: nil,
          blog_post: nil,
-         blog_media: []
+         blog_media: [],
+         blog_marks: %{},
+         publish_sheet: nil,
+         publish_busy?: false,
+         publish_notice: nil,
+         publish_undo: nil,
+         revert_undo: nil,
+         publish_filter: "all",
+         publish_preview: nil,
+         delete_confirm?: false
        )
        |> allow_upload(:blog_media,
          accept: :any,
@@ -167,7 +176,8 @@ defmodule EAnyPanelWeb.HomeLive do
        domain: nil,
        domain_filter: params["filtre"] || "all",
        domain_import?: params["ice"] in ["1", "true"],
-       domain_preview: socket.assigns[:domain_preview]
+       domain_preview: socket.assigns[:domain_preview],
+       blog_site: Blog.get_site_for_user(socket.assigns.current_user.id)
      )
      |> load_notes()
      |> load_view()
@@ -246,6 +256,14 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("back", _, socket) do
+    if socket.assigns[:publish_sheet] do
+      {:noreply, assign(socket, publish_sheet: nil, publish_notice: nil)}
+    else
+      back_to_list(socket)
+    end
+  end
+
+  defp back_to_list(socket) do
     to =
       if socket.assigns[:domain] do
         ~p"/admin/notingen?view=domains"
@@ -558,11 +576,15 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   def handle_event("delete_note", %{"id" => id}, socket) do
+    published? = Blog.published_post_for_note(socket.assigns.current_user.id, id)
     Hub.delete(socket.assigns.current_user.id, id)
+
+    message =
+      if published?, do: "Not silindi. Yayındaki yazı da kalktı.", else: "Not silindi."
 
     {:noreply,
      socket
-     |> put_flash(:info, "Not silindi.")
+     |> put_flash(:info, message)
      |> push_navigate(to: ~p"/admin/notingen")}
   end
 
@@ -830,33 +852,159 @@ defmodule EAnyPanelWeb.HomeLive do
     {:noreply, socket}
   end
 
-  def handle_event("publish_blog", _params, socket) do
-    case Blog.publish(socket.assigns.current_user, socket.assigns.note.id) do
-      {:ok, post} ->
-        {:noreply,
-         socket
-         |> assign(blog_post: post)
-         |> put_flash(:info, "Not blogda yayınlandı.")}
+  def handle_event("open_publish_sheet", _params, socket) do
+    {:noreply, open_publish_sheet(socket)}
+  end
 
-      {:error, :no_blog} ->
-        {:noreply, put_flash(socket, :error, "Önce Blog sayfasından adres seç.")}
+  def handle_event("close_publish_sheet", _params, socket) do
+    {:noreply, assign(socket, publish_sheet: nil)}
+  end
 
-      {:error, :rate_limited} ->
-        {:noreply, put_flash(socket, :error, "Çok sık yayın. Biraz bekle.")}
+  def handle_event("publish_blog", params, socket) do
+    publish_now(socket, params, :publish)
+  end
+
+  def handle_event("update_blog", _params, socket) do
+    publish_now(socket, %{}, :update)
+  end
+
+  def handle_event("claim_blog_handle", %{"handle" => handle}, socket) do
+    case Blog.activate(socket.assigns.current_user, handle) do
+      {:ok, site} ->
+        {:noreply, socket |> assign(blog_site: site) |> open_publish_sheet()}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Yayınlanamadı.")}
+        {:noreply, assign(socket, publish_notice: "Bu adres alınamadı. Başka bir adres dene.")}
     end
   end
 
   def handle_event("unpublish_blog", _params, socket) do
-    case Blog.unpublish(socket.assigns.current_user, socket.assigns.note.id) do
-      {:ok, _} ->
-        {:noreply, socket |> assign(blog_post: nil) |> put_flash(:info, "Yayından kaldırıldı.")}
+    if socket.assigns.publish_busy? do
+      {:noreply, socket}
+    else
+      case Blog.unpublish(socket.assigns.current_user, socket.assigns.note.id) do
+        {:ok, post} ->
+          {:noreply,
+           socket
+           |> assign(
+             blog_post: nil,
+             publish_sheet: "draft",
+             publish_notice: "Yayından kaldırıldı. Notun duruyor.",
+             publish_undo: post,
+             publish_busy?: false
+           )
+           |> load_notes()}
+
+        {:error, _} ->
+          {:noreply, assign(socket, publish_notice: "Kaldırılamadı. Bağlantıyı kontrol et.")}
+      end
+    end
+  end
+
+  def handle_event("undo_unpublish", _params, socket) do
+    case Blog.restore_unpublished(socket.assigns.current_user, socket.assigns.note.id) do
+      {:ok, post} ->
+        {:noreply,
+         socket
+         |> assign(
+           blog_post: post,
+           publish_sheet: "live",
+           publish_notice: "Yayın geri geldi.",
+           publish_undo: nil
+         )
+         |> load_notes()}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Kaldırılamadı.")}
+        {:noreply, assign(socket, publish_notice: "Geri alınamadı.")}
     end
+  end
+
+  def handle_event("revert_published", _params, socket) do
+    post = socket.assigns.blog_post
+    note = socket.assigns.note
+
+    if post do
+      undo = %{body: note.body, title: note.title}
+
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => post.title,
+             "body" => post.body_text || "",
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => note.tags || "",
+             "expected_rev" => note.rev
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(
+             note: updated,
+             revert_undo: undo,
+             publish_notice: "Yayındaki metin geri geldi."
+           )
+           |> push_event("note-editor:set", %{
+             markdown: updated.body || "",
+             rev: updated.rev || 1,
+             force: true
+           })}
+
+        {:error, _} ->
+          {:noreply, assign(socket, publish_notice: "Geri alınamadı. Notun duruyor.")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("undo_revert", _params, socket) do
+    case socket.assigns.revert_undo do
+      %{body: body, title: title} ->
+        note = socket.assigns.note
+
+        case Hub.save(socket.assigns.current_user.id, note.id, %{
+               "kind" => "note",
+               "title" => title,
+               "body" => body || "",
+               "status" => note.status || "open",
+               "pinned" => note.pinned,
+               "tags" => note.tags || "",
+               "expected_rev" => note.rev
+             }) do
+          {:ok, updated} ->
+            {:noreply,
+             socket
+             |> assign(
+               note: updated,
+               revert_undo: nil,
+               publish_notice: "Senin metnin geri geldi."
+             )
+             |> push_event("note-editor:set", %{
+               markdown: updated.body || "",
+               rev: updated.rev || 1,
+               force: true
+             })}
+
+          {:error, _} ->
+            {:noreply, assign(socket, publish_notice: "Geri alınamadı.")}
+        end
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_publish_filter", %{"filter" => filter}, socket)
+      when filter in ~w(all draft live) do
+    {:noreply, socket |> assign(publish_filter: filter) |> load_notes()}
+  end
+
+  def handle_event("ask_delete_note", _params, socket) do
+    {:noreply, assign(socket, delete_confirm?: true, note_menu_open?: false)}
+  end
+
+  def handle_event("cancel_delete_note", _params, socket) do
+    {:noreply, assign(socket, delete_confirm?: false)}
   end
 
   def handle_event("ask_share", %{"visibility" => visibility}, socket)
@@ -1051,6 +1199,12 @@ defmodule EAnyPanelWeb.HomeLive do
         note_has_password?: has_password?,
         blog_site: Blog.get_site_for_user(user_id),
         blog_post: Blog.published_post_for_note(user_id, note.id),
+        blog_marks: Blog.marks_for_user(user_id),
+        publish_sheet: nil,
+        publish_notice: nil,
+        publish_undo: nil,
+        revert_undo: nil,
+        delete_confirm?: false,
         blog_media: Blog.Media.list_for_note(user_id, note.id),
         page_title: note.title,
         editor_status: "",
@@ -1178,13 +1332,99 @@ defmodule EAnyPanelWeb.HomeLive do
     end
   end
 
+  defp open_publish_sheet(socket) do
+    note = socket.assigns.note
+    user = socket.assigns.current_user
+    preview = Blog.preview(user, note)
+    site = Blog.get_site_for_user(user.id)
+    post = Blog.published_post_for_note(user.id, note.id)
+
+    sheet =
+      cond do
+        socket.assigns.note_has_password? -> "blocked"
+        preview.empty? -> "empty"
+        is_nil(site) -> "address"
+        post && Blog.stale?(post, note) -> "stale"
+        post -> "live"
+        true -> "draft"
+      end
+
+    assign(socket,
+      blog_site: site,
+      blog_post: post,
+      publish_preview: preview,
+      publish_sheet: sheet,
+      publish_notice: nil,
+      publish_busy?: false
+    )
+  end
+
+  defp publish_now(socket, params, kind) do
+    if socket.assigns.publish_busy? do
+      {:noreply, socket}
+    else
+      socket = assign(socket, publish_busy?: true)
+
+      case Blog.publish(socket.assigns.current_user, socket.assigns.note.id, params) do
+        {:ok, post} ->
+          notice = if kind == :update, do: "Güncellendi", else: nil
+
+          {:noreply,
+           socket
+           |> assign(
+             blog_post: post,
+             publish_sheet: if(kind == :update, do: "updated", else: "success"),
+             publish_notice: notice,
+             publish_busy?: false,
+             publish_undo: nil
+           )
+           |> load_notes()}
+
+        {:error, :no_blog} ->
+          {:noreply, assign(socket, publish_sheet: "address", publish_busy?: false)}
+
+        {:error, :empty} ->
+          {:noreply, assign(socket, publish_sheet: "empty", publish_busy?: false)}
+
+        {:error, :forbidden_password} ->
+          {:noreply, assign(socket, publish_sheet: "blocked", publish_busy?: false)}
+
+        {:error, :rate_limited} ->
+          {:noreply,
+           assign(socket,
+             publish_notice: "Çok sık yayın. Biraz bekle.",
+             publish_busy?: false
+           )}
+
+        {:error, _} ->
+          {:noreply,
+           assign(socket,
+             publish_notice: "Yayınlanamadı. Bağlantıyı kontrol et.",
+             publish_busy?: false
+           )}
+      end
+    end
+  end
+
   defp load_notes(socket) do
     assign(
       socket,
       :notes,
       Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
       |> Enum.reject(&EAnyPanel.SkillPath.home_hidden_note?/1)
+      |> filter_publish(socket)
     )
+    |> assign(:blog_marks, Blog.marks_for_user(socket.assigns.current_user.id))
+  end
+
+  defp filter_publish(notes, socket) do
+    marks = Blog.marks_for_user(socket.assigns.current_user.id)
+
+    case socket.assigns[:publish_filter] do
+      "live" -> Enum.filter(notes, &Map.has_key?(marks, &1.id))
+      "draft" -> Enum.reject(notes, &Map.has_key?(marks, &1.id))
+      _ -> notes
+    end
   end
 
   defp load_view(socket) do
@@ -1380,6 +1620,7 @@ defmodule EAnyPanelWeb.HomeLive do
   defp note_snippet(note) do
     note.body
     |> to_string()
+    |> String.replace(~r/!\[[^\]]*\]\([^)]+\)/, "")
     |> String.replace(~r/https?:\/\/\S+/i, "")
     |> String.replace(~r/[#>*`\[\]]/, "")
     |> String.replace(~r/\s+/, " ")
@@ -1443,13 +1684,59 @@ defmodule EAnyPanelWeb.HomeLive do
             <.icon name="hero-chevron-left" class="size-5" />
           </button>
           <button
+            :if={@blog_post && Blog.stale?(@blog_post, @note)}
+            id="note-publish-status"
+            type="button"
+            class="ntg-chip-btn"
+            phx-click="open_publish_sheet"
+          >
+            Yayında · değişiklik var
+          </button>
+          <button
+            :if={@blog_post && !Blog.stale?(@blog_post, @note)}
+            id="note-publish-status"
+            type="button"
+            class="ntg-chip-btn"
+            phx-click="open_publish_sheet"
+          >
+            Yayında
+          </button>
+          <button
+            :if={is_nil(@blog_post)}
+            id="note-publish-status"
+            type="button"
+            class="ntg-chip-btn"
+            phx-click="open_publish_sheet"
+          >
+            Taslak
+          </button>
+          <button
+            :if={is_nil(@blog_post)}
+            id="note-publish-main"
+            type="button"
+            class="btn btn-primary btn-sm min-h-11"
+            phx-click="open_publish_sheet"
+          >
+            Yayınla
+          </button>
+          <button
+            :if={@blog_post && Blog.stale?(@blog_post, @note)}
+            id="note-publish-main"
+            type="button"
+            class="btn btn-primary btn-sm min-h-11"
+            phx-click="update_blog"
+            phx-disable-with="Güncelleniyor"
+          >
+            Güncelle
+          </button>
+          <button
             id="open-share-sheet"
             type="button"
             class="ntg-chip-btn"
             phx-click="open_share_sheet"
           >
             <.icon name="hero-paper-airplane" class="size-4" />
-            <span>{gettext("Send")}</span>
+            <span class="hidden sm:inline">{gettext("Send")}</span>
           </button>
           <div class="relative">
             <button
@@ -1489,9 +1776,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 id={"delete-note-#{@note.id}"}
                 type="button"
                 class="ntg-menu-item text-error"
-                phx-click="delete_note"
-                phx-value-id={@note.id}
-                data-confirm="Bu not silinsin mi?"
+                phx-click="ask_delete_note"
               >
                 Sil
               </button>
@@ -1540,7 +1825,7 @@ defmodule EAnyPanelWeb.HomeLive do
               placeholder={gettext("Untitled")}
               autocomplete="off"
             />
-            <div class="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+            <div class="mt-2 hidden min-w-0 flex-wrap items-center gap-2" id="note-tags-row">
               <span
                 :for={tag <- tag_list(@note.tags)}
                 class="ntg-tag-chip"
@@ -1564,12 +1849,12 @@ defmodule EAnyPanelWeb.HomeLive do
               id="editor-status"
               data-editor-status
               data-state={@editor_status}
-              data-saving-label={gettext("Saving…")}
-              data-saved-label={gettext("Saved")}
-              data-failed-label={gettext("Save failed")}
-              data-pending-label={gettext("Save pending")}
-              data-conflict-label={gettext("Save conflict")}
-              data-draft-label={gettext("Unsaved draft")}
+              data-saving-label="Kaydediliyor"
+              data-saved-label="Kaydedildi"
+              data-failed-label="Kaydedilemedi, bu cihazda duruyor"
+              data-pending-label="Kaydedilemedi, bu cihazda duruyor"
+              data-conflict-label="Bu not başka yerde değişti"
+              data-draft-label="Kaydedilemedi, bu cihazda duruyor"
               class="ntg-status-bar"
               aria-live="polite"
             >
@@ -1577,17 +1862,17 @@ defmodule EAnyPanelWeb.HomeLive do
               <span class="ntg-status-text">
                 <%= case @editor_status do %>
                   <% "saving" -> %>
-                    {gettext("Saving…")}
+                    Kaydediliyor
                   <% "saved" -> %>
-                    {gettext("Saved")}
+                    Kaydedildi
                   <% "error" -> %>
-                    {gettext("Save failed")}
+                    Kaydedilemedi, bu cihazda duruyor
                   <% "pending" -> %>
-                    {gettext("Save pending")}
+                    Kaydedilemedi, bu cihazda duruyor
                   <% "conflict" -> %>
-                    {gettext("Save conflict")}
+                    Bu not başka yerde değişti
                   <% "draft" -> %>
-                    {gettext("Unsaved draft")}
+                    Kaydedilemedi, bu cihazda duruyor
                   <% _ -> %>
                 <% end %>
               </span>
@@ -1662,7 +1947,7 @@ defmodule EAnyPanelWeb.HomeLive do
             <div
               id="note-editor-modes"
               data-editor-modes
-              class="note-editor-modes"
+              class="note-editor-modes hidden"
               role="tablist"
               aria-label={gettext("Editor view")}
             >
@@ -1698,6 +1983,15 @@ defmodule EAnyPanelWeb.HomeLive do
                 +
               </button>
               <button
+                id="note-editor-attach"
+                type="button"
+                class="toolbar-btn"
+                data-editor-attach
+                aria-label="Fotoğraf veya dosya ekle"
+              >
+                Fotoğraf
+              </button>
+              <button
                 id="note-editor-preview"
                 type="button"
                 class="toolbar-btn"
@@ -1729,7 +2023,7 @@ defmodule EAnyPanelWeb.HomeLive do
               <input
                 id="note-editor-file"
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
                 multiple
                 hidden
               />
@@ -1827,89 +2121,199 @@ defmodule EAnyPanelWeb.HomeLive do
             </div>
           </div>
 
-          <section
-            :if={@blog_site}
-            id="note-blog-bar"
-            class="mt-3 rounded-2xl border border-base-300 p-3 grid gap-2"
+          <div
+            :if={@delete_confirm?}
+            id="note-delete-confirm"
+            class="ntg-sheet-backdrop"
+            phx-click="cancel_delete_note"
           >
-            <p :if={@blog_post} id="note-blog-public" class="text-sm font-medium">
-              Bu not blogda yayında.
-            </p>
-            <div :if={@blog_post} id="note-blog-share" class="flex flex-wrap gap-2">
-              <button
-                id="note-blog-copy"
-                type="button"
-                class="btn btn-outline btn-sm min-h-11"
-                data-copy={Blog.canonical_post(@blog_site, @blog_post)}
-              >
-                Bağlantıyı kopyala
-              </button>
+            <div class="ntg-sheet" role="dialog" aria-label="Notu sil">
+              <p class="text-sm font-semibold">Bu not silinsin mi?</p>
+              <p :if={@blog_post} class="mt-2 text-sm">Yayındaki yazı da kalkar.</p>
+              <div class="mt-3 flex gap-2">
+                <button
+                  id="note-delete-yes"
+                  type="button"
+                  class="btn btn-error min-h-11"
+                  phx-click="delete_note"
+                  phx-value-id={@note.id}
+                >
+                  Sil
+                </button>
+                <button type="button" class="btn btn-ghost min-h-11" phx-click="cancel_delete_note">
+                  Vazgeç
+                </button>
+              </div>
             </div>
-            <p :if={@blog_post} id="note-blog-link" class="break-all text-xs">
-              <a
-                class="link"
-                href={Blog.canonical_post(@blog_site, @blog_post)}
-                target="_blank"
-                rel="noopener"
-              >
-                {Blog.canonical_post(@blog_site, @blog_post)}
-              </a>
-            </p>
-            <p
-              :if={@blog_post && Blog.stale?(@blog_post, @note)}
-              id="note-blog-stale"
-              class="text-xs opacity-70"
+          </div>
+
+          <div
+            :if={@publish_sheet}
+            id="publish-sheet"
+            class="ntg-sheet-backdrop"
+            phx-click="close_publish_sheet"
+            phx-window-keydown="close_publish_sheet"
+            phx-key="Escape"
+          >
+            <div
+              id="publish-sheet-panel"
+              class="ntg-sheet"
+              role="dialog"
+              aria-label="Yayın"
+              phx-click-away="close_publish_sheet"
             >
-              Son düzenleme henüz yayında değil. Güncelle ile yayınlanır.
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                :if={is_nil(@blog_post)}
-                id="note-blog-publish"
-                type="button"
-                class="btn btn-primary btn-sm min-h-11"
-                phx-click="publish_blog"
-              >
-                Yayınla
-              </button>
-              <button
-                :if={@blog_post}
-                id="note-blog-update"
-                type="button"
-                class="btn btn-outline btn-sm min-h-11"
-                phx-click="publish_blog"
-              >
-                Yayındaki kopyayı güncelle
-              </button>
-              <button
-                :if={@blog_post}
-                id="note-blog-unpublish"
-                type="button"
-                class="btn btn-ghost btn-sm min-h-11"
-                phx-click="unpublish_blog"
-              >
-                Yayından kaldır
-              </button>
+              <div class="mb-2 flex items-center justify-between">
+                <div class="mx-auto h-1 w-10 rounded-full bg-base-300"></div>
+                <button
+                  id="publish-close"
+                  type="button"
+                  class="ntg-icon-btn min-h-11 min-w-11"
+                  phx-click="close_publish_sheet"
+                  aria-label="Kapat"
+                >
+                  Kapat
+                </button>
+              </div>
+              <p :if={@publish_notice} id="publish-notice" class="mb-2 text-sm">{@publish_notice}</p>
+
+              <%= cond do %>
+                <% @publish_sheet == "empty" -> %>
+                  <p id="publish-empty" class="text-sm">
+                    Boş not yayınlanamaz. Önce bir şey yaz veya fotoğraf ekle.
+                  </p>
+                <% @publish_sheet == "blocked" -> %>
+                  <p id="publish-blocked" class="text-sm">Şifre bloğu olan not yayınlanamaz.</p>
+                <% @publish_sheet == "address" -> %>
+                  <p class="text-sm font-semibold">Blog adresi seç</p>
+                  <form
+                    id="publish-handle-form"
+                    phx-submit="claim_blog_handle"
+                    class="mt-3 grid gap-2"
+                  >
+                    <input
+                      id="publish-handle"
+                      name="handle"
+                      class="input input-bordered min-h-11"
+                      placeholder="ornek"
+                      autocomplete="off"
+                    />
+                    <button id="publish-handle-save" type="submit" class="btn btn-primary min-h-11">
+                      Adresi kaydet
+                    </button>
+                  </form>
+                <% @publish_sheet in ["success", "live", "stale", "updated"] -> %>
+                  <p id="publish-live-title" class="text-sm font-semibold">
+                    {if @publish_sheet == "updated", do: "Güncellendi", else: "Yayında"}
+                  </p>
+                  <div class="mt-3 grid gap-2">
+                    <button
+                      id="publish-share"
+                      type="button"
+                      class="btn btn-primary min-h-11"
+                      data-share={
+                        @blog_site && @blog_post && Blog.canonical_post(@blog_site, @blog_post)
+                      }
+                    >
+                      Paylaş
+                    </button>
+                    <button
+                      id="publish-copy"
+                      type="button"
+                      class="btn btn-outline min-h-11"
+                      data-copy={
+                        @blog_site && @blog_post && Blog.canonical_post(@blog_site, @blog_post)
+                      }
+                    >
+                      Bağlantıyı kopyala
+                    </button>
+                    <a
+                      :if={@blog_site && @blog_post}
+                      id="publish-view"
+                      class="btn btn-outline min-h-11"
+                      href={Blog.canonical_post(@blog_site, @blog_post)}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Yazıyı gör
+                    </a>
+                    <a
+                      :if={@publish_sheet == "stale" && @blog_site && @blog_post}
+                      id="publish-view-live"
+                      class="btn btn-ghost min-h-11"
+                      href={Blog.canonical_post(@blog_site, @blog_post)}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Yayındaki hali gör
+                    </a>
+                    <button
+                      :if={@publish_sheet == "stale"}
+                      id="publish-revert"
+                      type="button"
+                      class="btn btn-ghost min-h-11"
+                      phx-click="revert_published"
+                    >
+                      Değişiklikleri geri al
+                    </button>
+                    <button
+                      :if={@revert_undo}
+                      id="publish-undo-revert"
+                      type="button"
+                      class="btn btn-ghost min-h-11"
+                      phx-click="undo_revert"
+                    >
+                      Geri al
+                    </button>
+                    <button
+                      id="publish-unpublish"
+                      type="button"
+                      class="btn btn-ghost min-h-11"
+                      phx-click="unpublish_blog"
+                    >
+                      Yayından kaldır
+                    </button>
+                  </div>
+                <% true -> %>
+                  <p class="text-sm font-semibold">Yayınla</p>
+                  <div id="publish-preview" class="mt-3 rounded-2xl border border-base-300 p-3">
+                    <p class="text-sm font-semibold">{@publish_preview && @publish_preview.title}</p>
+                    <p class="mt-1 text-xs opacity-70">
+                      {@publish_preview && @publish_preview.excerpt}
+                    </p>
+                  </div>
+                  <p class="mt-2 text-sm">Herkes görebilir</p>
+                  <p :if={@blog_site} id="publish-address" class="text-xs opacity-70">
+                    /{@blog_site.handle}
+                  </p>
+                  <form id="publish-confirm-form" phx-submit="publish_blog" class="mt-3 grid gap-2">
+                    <input
+                      id="publish-title"
+                      name="title"
+                      value={@publish_preview && @publish_preview.title}
+                      class="input input-bordered min-h-11"
+                      aria-label="Başlık"
+                    />
+                    <button
+                      id="publish-confirm"
+                      type="submit"
+                      class="btn btn-primary min-h-11"
+                      phx-disable-with="Yayınlanıyor"
+                    >
+                      Yayınla
+                    </button>
+                  </form>
+                  <button
+                    :if={@publish_undo}
+                    id="publish-undo"
+                    type="button"
+                    class="btn btn-ghost mt-2 min-h-11"
+                    phx-click="undo_unpublish"
+                  >
+                    Geri al
+                  </button>
+              <% end %>
             </div>
-            <form
-              id="note-blog-media-form"
-              phx-change="validate_blog_media"
-              phx-submit="save_blog_media"
-              class="grid gap-2"
-            >
-              <label class="text-xs opacity-70" for={@uploads.blog_media.ref}>
-                Fotoğraf, video, ses veya dosya
-              </label>
-              <.live_file_input upload={@uploads.blog_media} />
-              <p id="note-blog-limits" class="text-xs opacity-60">{Blog.Media.limits_text()}</p>
-              <button id="note-blog-media-save" type="submit" class="btn btn-outline btn-sm min-h-11">
-                Ekle
-              </button>
-            </form>
-            <ul :if={@blog_media != []} id="note-blog-media-list" class="text-xs grid gap-1">
-              <li :for={item <- @blog_media}>{item.kind}: {item.original_filename}</li>
-            </ul>
-          </section>
+          </div>
 
           <EAnyPanelWeb.DomainNote.card
             :if={@domain}
@@ -2030,7 +2434,7 @@ defmodule EAnyPanelWeb.HomeLive do
             <div :if={@note_has_password?} id="password-unshareable" class="mt-3 text-sm opacity-80">
               Şifre bloğu var — yayın kapalı; şifre yalnızca onayla gider.
             </div>
-            <p class="mt-4 text-xs font-semibold uppercase tracking-wide opacity-50">Yayınla</p>
+            <p class="mt-4 text-xs font-semibold uppercase tracking-wide opacity-50">Bağlantı</p>
             <div :if={!@note_has_password?} id="share-segments" class="ntg-segments mt-2">
               <button
                 type="button"
@@ -2047,7 +2451,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-click="ask_share"
                 phx-value-visibility="followers"
               >
-                Takipçiler
+                Takipçilere aç
               </button>
               <button
                 type="button"
@@ -2056,7 +2460,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 phx-click="ask_share"
                 phx-value-visibility="public"
               >
-                Yayınla
+                Bağlantıyla paylaş
               </button>
             </div>
             <p
@@ -2483,6 +2887,35 @@ defmodule EAnyPanelWeb.HomeLive do
             </.form>
           </div>
 
+          <div :if={@view == "all" && @blog_site} id="publish-filters" class="mb-2 flex gap-2">
+            <button
+              id="filter-all"
+              type="button"
+              class="ntg-chip-btn"
+              phx-click="set_publish_filter"
+              phx-value-filter="all"
+            >
+              Tümü
+            </button>
+            <button
+              id="filter-draft"
+              type="button"
+              class="ntg-chip-btn"
+              phx-click="set_publish_filter"
+              phx-value-filter="draft"
+            >
+              Taslaklar
+            </button>
+            <button
+              id="filter-live"
+              type="button"
+              class="ntg-chip-btn"
+              phx-click="set_publish_filter"
+              phx-value-filter="live"
+            >
+              Yayında
+            </button>
+          </div>
           <div
             :if={@view == "all"}
             id="simple-notes"
@@ -2517,6 +2950,14 @@ defmodule EAnyPanelWeb.HomeLive do
                 </div>
                 <div class="ntg-pin-body">
                   <p class="line-clamp-2 text-sm font-semibold leading-snug">{note.title}</p>
+                  <p
+                    :if={@blog_site && Map.has_key?(@blog_marks, note.id)}
+                    class="mt-1 text-xs opacity-70"
+                  >
+                    {if Map.get(@blog_marks, note.id) != (note.rev || 1),
+                      do: "Değişiklik var",
+                      else: "Yayında"}
+                  </p>
                   <p class="mt-1 line-clamp-3 text-xs opacity-70">{note_snippet(note)}</p>
                   <div :if={tag_list(note.tags) != []} class="mt-2 flex flex-wrap gap-1">
                     <span :for={tag <- tag_list(note.tags)} class="ntg-tag-chip">{tag}</span>

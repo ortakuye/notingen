@@ -85,6 +85,7 @@ defmodule EAnyPanelWeb.MobileShell do
                   class="hidden md:inline-flex [&_select]:min-w-[3.4rem] [&_select]:px-1.5"
                 />
                 <button
+                  :if={!@compact_header}
                   id="header-search"
                   type="button"
                   class="ntg-icon-btn"
@@ -94,7 +95,7 @@ defmodule EAnyPanelWeb.MobileShell do
                   <.icon name="hero-magnifying-glass" class="size-5" />
                 </button>
                 {render_slot(@actions)}
-                <div class="md:hidden">
+                <div :if={!@compact_header} class="md:hidden">
                   <.logout_button
                     id="header-logout"
                     class="ntg-icon-btn min-h-11 px-2 text-sm font-medium"
