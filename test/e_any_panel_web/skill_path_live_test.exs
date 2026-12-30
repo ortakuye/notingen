@@ -215,7 +215,11 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
     assert has_element?(view, "#today-task-title", "1 şınav")
     assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 şınav")
     assert has_element?(view, "#today-task-visual")
-    assert render(view) =~ "/images/gelisim/fitness/moves/evde-sinav.svg"
+    assert render(view) =~ "/images/gelisim/fitness/moves/evde-sinav.jpg"
+    refute render(view) =~ "/images/gelisim/fitness/moves/evde-sinav.svg"
+    assert has_element?(view, "#skill-unit-cover-fitness_evde")
+    assert render(view) =~ "/images/gelisim/fitness/units/fitness_evde.jpg"
+    refute render(view) =~ "/images/gelisim/fitness/units/fitness_evde.svg"
     refute has_element?(view, "#weak-foot-checkin")
     refute has_element?(view, "#skill-node-ilk-dokunus")
 
@@ -242,16 +246,32 @@ defmodule EAnyPanelWeb.SkillPathLiveTest do
 
     view |> element("#idol-path-fitness_park") |> render_click()
     assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 bank şınavı")
-    assert render(view) =~ "/images/gelisim/fitness/moves/park-bank-sinav.svg"
+    assert has_element?(view, "#skill-unit-cover-fitness_park")
+    assert render(view) =~ "/images/gelisim/fitness/moves/park-bank-sinav.jpg"
+    assert render(view) =~ "/images/gelisim/fitness/units/fitness_park.jpg"
 
     view |> element("#idol-path-fitness_salon") |> render_click()
     assert has_element?(view, "#today-task-target", "Bugünkü hedef: 1 set · 1 tekrar hafif itiş")
-    assert render(view) =~ "/images/gelisim/fitness/moves/salon-itis.svg"
+    assert has_element?(view, "#skill-unit-cover-fitness_salon")
+    assert render(view) =~ "/images/gelisim/fitness/moves/salon-itis.jpg"
+    assert render(view) =~ "/images/gelisim/fitness/units/fitness_salon.jpg"
 
     {:ok, move, html} = live(conn, ~p"/admin/notingen/gelisim/hareket/salon-itis")
     assert has_element?(move, "#move-card-salon-itis")
     assert has_element?(move, "#move-diagram-salon-itis")
-    assert html =~ "/images/gelisim/fitness/moves/salon-itis.svg"
+    assert html =~ "/images/gelisim/fitness/moves/salon-itis.jpg"
+    refute html =~ "/images/gelisim/fitness/moves/salon-itis.svg"
+    assert has_element?(move, "#move-youtube-preview")
+    assert has_element?(move, "#move-youtube-thumb")
+    assert has_element?(move, "#move-youtube-embed")
+    assert html =~ "https://img.youtube.com/vi/2wFMkurVmrQ/hqdefault.jpg"
+    assert html =~ "https://www.youtube-nocookie.com/embed/2wFMkurVmrQ"
+
+    {:ok, sinav, sinav_html} = live(conn, ~p"/admin/notingen/gelisim/hareket/evde-sinav")
+    assert has_element?(sinav, "#move-diagram-evde-sinav")
+    assert sinav_html =~ "/images/gelisim/fitness/moves/evde-sinav.jpg"
+    assert has_element?(sinav, "#move-youtube-preview")
+    assert sinav_html =~ "https://img.youtube.com/vi/RyzxRrBHn7k/hqdefault.jpg"
 
     view2 = elem(live(conn, ~p"/admin/notingen/gelisim"), 1)
     view2 |> element("#skill-track-football") |> render_click()

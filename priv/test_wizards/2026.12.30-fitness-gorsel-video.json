@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.30-fitness-gorsel-video",
+  "title": "Fitness görselleri ve videolar",
+  "released_at": "2026-12-30T05:00:00Z",
+  "summary": "Gelişim Yolu Fitness'te ünite kapakları net fotoğraf olsun. Hareket kartında yerel fotoğraf, YouTube önizleme ve gömülü video görünsün. Telefonda 390 px genişlikte görseller gerilmesin. Notlar sade kalır.",
+  "steps": [
+    {
+      "id": "notlar-sade-fitness-gorsel",
+      "title": "1 · Notlar sade kalsın",
+      "what": "Notlar ana sayfasını açın. Fitness kapakları veya hareket videoları burada durmasın. Alt menü Notlar · Gelen · Ben olsun.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "#notes-home görünür; #skill-home ve #skill-unit-cover-fitness_evde yok",
+      "safe_note": "Gerçek müşteri notu kullanmayın."
+    },
+    {
+      "id": "fitness-unite-kapaklari",
+      "title": "2 · Fitness ünite kapakları",
+      "what": "Gelişim Yolu'nu açın. Fitness'e dokunun. Evde Fitness kapağı net fotoğraf olsun. Sonra Sokakta / Parkta ve Spor Salonunda'yı seçip her birinin kapak fotoğrafını kontrol edin. 390 px genişlikte yazılar okunaklı kalsın, görseller gerilmesin.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-track-fitness",
+      "expect": "Fitness seçilince #skill-unit-cover-fitness_evde görünür; park ve salon seçilince ilgili ünite kapağı görünür",
+      "safe_note": "Modül kapalıysa önce Ben → Modüller'den Gelişim Yolu'nu açın."
+    },
+    {
+      "id": "fitness-bugun-gorsel",
+      "title": "3 · Bugünün hareket fotoğrafı",
+      "what": "Evde Fitness seçiliyken bugünkü 1 şınav kartında net hareket fotoğrafı görünsün. Kırık görsel veya eski kaba çizim olmasın.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#today-task-visual",
+      "expect": "#today-task-visual görünür ve Evde Fitness kapağı durur",
+      "safe_note": "1 tekrar yeter. Ağır antrenman yapmayın."
+    },
+    {
+      "id": "fitness-sinav-video",
+      "title": "4 · Şınav videosunu aç",
+      "what": "Yoldan Şınav kartını açın. Yerel hareket fotoğrafı, YouTube önizleme kapağı ve gömülü video görünsün. Oynat'a basınca video açılsın.",
+      "path": "/admin/notingen/gelisim/hareket/evde-sinav",
+      "anchor": "#move-youtube-preview",
+      "expect": "#move-diagram-evde-sinav, #move-youtube-preview, #move-youtube-thumb ve #move-youtube-embed görünür",
+      "safe_note": "YouTube'u izlemek yeter. Yorum veya hesap girişi gerekmez."
+    },
+    {
+      "id": "fitness-salon-video",
+      "title": "5 · Salon hareket videosu",
+      "what": "Hafif itiş kartını açın. Salon fotoğrafı ve YouTube önizlemesi görünsün. Video kapağı yüklenmezse yerel hareket fotoğrafı yedek kalsın.",
+      "path": "/admin/notingen/gelisim/hareket/salon-itis",
+      "anchor": "#move-card-salon-itis",
+      "expect": "#move-diagram-salon-itis, #move-youtube-preview ve #move-youtube-embed görünür",
+      "safe_note": "Salonda en hafif ayarı kullanın. Test için bakmak yeter."
+    },
+    {
+      "id": "futbol-gorsel-durur",
+      "title": "6 · Futbol görselleri bozulmasın",
+      "what": "Gelişim'de Futbol'a dönün. Ünite kapakları ve İlk dokunuş kartı yine görünsün. Trivela kartında YouTube önizlemesi dursun.",
+      "path": "/admin/notingen/gelisim",
+      "anchor": "#skill-track-football",
+      "expect": "#skill-unit-cover-u1, #skill-node-ilk-dokunus görünür; Trivela'da #move-youtube-preview durur",
+      "safe_note": "Yol değişince eski Futbol ilerlemesi silinmez."
+    }
+  ]
+}
