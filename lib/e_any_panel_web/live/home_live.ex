@@ -2328,8 +2328,8 @@ defmodule EAnyPanelWeb.HomeLive do
           <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
           <p class="text-sm font-semibold">MD kopyası</p>
           <p class="mt-1 text-xs opacity-60">
-            İstersen bu not `.md` olarak sunucuda ve laptopta durur. Kaynak kayıt veritabanıdır.
-            Şifre bloğu dosyaya yazılmaz. Her klasörde DOX `AGENTS.md` sözleşmesi durur.
+            İstersen bu not MD olarak sunucuda ve laptopta durur. Kaynak kayıt veritabanıdır.
+            Şifre bloğu dosyaya yazılmaz. Her klasörde DOX AGENTS.md sözleşmesi durur.
           </p>
           <div class="mt-4 grid gap-2">
             <button

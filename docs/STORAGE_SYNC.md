@@ -12,3 +12,4 @@
 - Hub notes stay in encrypted DB. Optional MD copy is off until the owner turns it on.
 - When MD copy is on, the server writes `NOTINGEN_FILES_DIR/user-<id>/notlar/.../*.md` and DOX `AGENTS.md` contracts. Laptop copy uses a user-picked folder.
 - Password blocks and vault secrets never enter the MD copy.
+- MD copy runs only after a successful note save. A stale revision conflict leaves the file unchanged. A disk write error does not roll back the note.

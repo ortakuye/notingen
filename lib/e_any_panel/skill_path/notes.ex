@@ -33,10 +33,9 @@ defmodule EAnyPanel.SkillPath.Notes do
 
     case note_id do
       id when is_integer(id) ->
-        try do
-          Hub.save(user_id, id, attrs)
-        rescue
-          Ecto.NoResultsError -> Hub.save(user_id, nil, attrs)
+        case Hub.save(user_id, id, attrs) do
+          {:error, :not_found} -> Hub.save(user_id, nil, attrs)
+          other -> other
         end
 
       _ ->

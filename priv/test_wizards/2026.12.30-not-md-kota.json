@@ -1,0 +1,44 @@
+{
+  "version": "2026.12.30-not-md-kota",
+  "title": "Not, MD kopyası, kota ve Fitness",
+  "released_at": "2026-12-30T12:00:00Z",
+  "summary": "Telefonda not açıp düzenle. MD kopyasını dene. Kota sayfasını aç. Fitness Gelişim Yolu'nda dursun. Gerçek şifre yazma.",
+  "steps": [
+    {
+      "id": "not-ac-duzenle",
+      "title": "1 · Notu aç ve düzenle",
+      "what": "Notlar'da bir deneme notu aç. Bir satır yaz. Durum Kaydedildi olsun. Listeye dönüp notu yeniden aç.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Not açılır, kayıt durumu görünür, Internal Server Error olmaz",
+      "safe_note": "Gerçek müşteri notu veya şifre yazma. Deneme metni kullan."
+    },
+    {
+      "id": "md-kopyasi-ac",
+      "title": "2 · MD kopyası",
+      "what": "Açık notta üç nokta menüsünden MD kopyası'nı aç. İstersen Ajan klasörünü seç. Şifre bloğu dosyaya yazılmaz.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Not menüsünde MD kopyası durur; açılınca md-mirror-sheet görünür",
+      "safe_note": "Laptop klasörüne gerçek sır koyma."
+    },
+    {
+      "id": "kotalar-ac",
+      "title": "3 · Üyelik kotaları",
+      "what": "Ben → Diğer → Üyelik kotaları. Üç kart dursun. Boş kotada uydurma sayı olmasın.",
+      "path": "/admin/notingen/kotalar",
+      "anchor": "#quota-home",
+      "expect": "quota-home ve üç sağlayıcı kartı görünür",
+      "safe_note": "Üyelik şifresi, çerez veya token yazma."
+    },
+    {
+      "id": "fitness-durur",
+      "title": "4 · Fitness duruyor",
+      "what": "Gelişim Yolu'nu aç. Fitness kartı ve kapakları dursun. Notlar ana ekranı sade kalsın.",
+      "path": "/admin/notingen/gelisim?pack=fitness",
+      "anchor": "#skill-track-fitness",
+      "expect": "Fitness seçilebilir; Notlar'da Fitness kapağı yok",
+      "safe_note": "Gerçek sağlık verisi yazma."
+    }
+  ]
+}

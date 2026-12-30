@@ -38,6 +38,8 @@ Veritabanı satırı kaynak kayıttır; gövde Cloak ile şifrelenir. Her kayıt
 ### Hub notu MD kopyası
 Not kaydı varsayılan olarak yalnızca veritabanındadır. Not menüsündeki **MD kopyası** açılırsa aynı not `notlar/`, `notlar/sunucular/` veya `notlar/ajanlar/` altında `.md` olur. Klasörlerde DOX `AGENTS.md` durur. Laptop kopyası kullanıcının seçtiği klasöre yazılır. Şifre bloğu dosyaya girmez.
 
+MD kopyası yalnızca başarılı not kaydından sonra yazılır. Eski revizyonla gelen çakışan kayıt dosyayı değiştirmez. Disk yazılamazsa not yine kaydolur. Şifreli kasa değeri ve şifre bloğu düz `.md` dosyasına girmez. Dosyalar `NOTINGEN_FILES_DIR` altındadır; üretimde varsayılan `/data/notingen`. Bu dizin kalıcı volume olmalıdır.
+
 ### Yer imleri
 Mevcut `bookmarks` tablosuna `folder` ve `tags` eklendi. Arama, klasör, hızlı ekleme, Netscape HTML içe/dışa aktarma (`/admin/bookmarks` ve `/admin/bookmarks/export`). Eski kategori alanı duruyor.
 
