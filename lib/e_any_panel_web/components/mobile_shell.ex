@@ -572,7 +572,7 @@ defmodule EAnyPanelWeb.MobileShell do
     if show_admin_nav?(user) do
       items
     else
-      Enum.reject(items, fn {id, _href, _label} -> id == "admin" end)
+      Enum.reject(items, fn {id, _href, _label} -> id in ["admin", "servers"] end)
     end
   end
 
@@ -580,12 +580,20 @@ defmodule EAnyPanelWeb.MobileShell do
     if show_admin_nav?(user) do
       entries
     else
-      Enum.reject(entries, &(&1.href == "/admin/dashboard"))
+      Enum.reject(entries, fn entry ->
+        entry.href in [
+          "/admin/dashboard",
+          "/admin/notingen/sunucular",
+          "/admin/notingen/deploy",
+          "/admin/notingen/sunucu-ayrimi",
+          "/admin/notingen/kotalar"
+        ]
+      end)
     end
   end
 
-  defp show_admin_nav?(nil), do: true
-  defp show_admin_nav?(user), do: not EAnyPanel.Accounts.guest?(user)
+  defp show_admin_nav?(nil), do: false
+  defp show_admin_nav?(user), do: EAnyPanel.Accounts.admin?(user)
 
   defp resolve_unread(%{unread: n}) when is_integer(n) and n >= 0, do: n
 
