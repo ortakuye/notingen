@@ -44,7 +44,7 @@
   document.querySelectorAll("[data-embed-src]").forEach((button) => {
     button.addEventListener("click", () => {
       const src = button.getAttribute("data-embed-src");
-      if (!src || !/^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com)\//.test(src)) return;
+      if (!src || !/^https:\/\/(www\.youtube-nocookie\.com|player\.vimeo\.com|www\.instagram\.com|www\.facebook\.com|www\.tiktok\.com|platform\.twitter\.com|www\.linkedin\.com|www\.threads\.com)\//.test(src)) return;
       const iframe = document.createElement("iframe");
       iframe.src = src;
       iframe.loading = "lazy";

@@ -37,6 +37,15 @@ defmodule EAnyPanelWeb.BlogHTML do
 
   def format_date(_), do: ""
 
+  def first_url(text) when is_binary(text) do
+    case Regex.run(~r/https:\/\/[^\s]+/, text) do
+      [url] -> String.trim_trailing(url, ".")
+      _ -> nil
+    end
+  end
+
+  def first_url(_), do: nil
+
   def public_html(site, post, mode) do
     html = post.body_html || ""
 

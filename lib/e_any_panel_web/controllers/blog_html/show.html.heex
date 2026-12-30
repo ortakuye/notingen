@@ -78,6 +78,23 @@
         {raw(public_html(@site, @post, @mode))}
       </div>
 
+      <%= if embed = EAnyPanel.Sources.Embed.detect(first_url(@post.body_text)) do %>
+        <figure id="blog-social-embed" class="blog-embed" data-embed={embed.provider}>
+          <p class="blog-embed-note">{embed.notice}</p>
+          <button
+            :if={embed.src}
+            type="button"
+            class="blog-embed-play"
+            data-embed-src={embed.src}
+          >
+            Gönderiyi göster
+          </button>
+          <p>
+            <a href={first_url(@post.body_text)} rel="noopener noreferrer">Kaynağı aç</a>
+          </p>
+        </figure>
+      <% end %>
+
       <nav id="blog-neighbors" class="blog-pager" aria-label="Yazılar">
         <a :if={@neighbors.newer} href={post_href(@site, @neighbors.newer, @mode)}>Daha yeni</a>
         <a :if={@neighbors.older} href={post_href(@site, @neighbors.older, @mode)}>Daha eski</a>

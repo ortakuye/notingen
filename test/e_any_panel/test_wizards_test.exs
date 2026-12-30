@@ -16,6 +16,8 @@ defmodule EAnyPanel.TestWizardsTest do
     assert wizard
     assert wizard.version == "2026.12.30-yazma"
     assert Enum.any?(wizard.steps, &(&1.id == "yazma-ac"))
+    previous_sources = TestWizards.get_wizard("2026.12.30-kaynaklar")
+    assert Enum.any?(previous_sources.steps, &(&1.id == "kaynak-ac"))
     previous_blog = TestWizards.get_wizard("2026.12.30-blog")
     assert previous_blog.version == "2026.12.30-blog"
     assert length(wizard.steps) >= 3
@@ -205,6 +207,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.30-blog")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.30-kaynaklar")
            )
 
     assert Enum.any?(

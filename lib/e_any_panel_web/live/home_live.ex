@@ -1277,10 +1277,19 @@ defmodule EAnyPanelWeb.HomeLive do
           {:ok, _} ->
             _ = maybe_pin_akis(socket.assigns.current_user.id, url, title)
 
-            socket
-            |> assign(share_captured?: true, draft_url: "", draft_title: "")
-            |> put_flash(:info, "Bağlantı yakalandı")
-            |> push_patch(to: ~p"/admin/notingen?view=links")
+            if EAnyPanel.Capabilities.enabled?(socket.assigns.current_user.id, "sources") do
+              _ = EAnyPanel.Sources.import_link(socket.assigns.current_user, url, title)
+
+              socket
+              |> assign(share_captured?: true, draft_url: "", draft_title: "")
+              |> put_flash(:info, "Gizli olarak geldi.")
+              |> push_navigate(to: ~p"/admin/notingen/kaynaklar")
+            else
+              socket
+              |> assign(share_captured?: true, draft_url: "", draft_title: "")
+              |> put_flash(:info, "Bağlantı yakalandı")
+              |> push_patch(to: ~p"/admin/notingen?view=links")
+            end
 
           {:error, _} ->
             assign(socket, draft_url: url, draft_title: title)

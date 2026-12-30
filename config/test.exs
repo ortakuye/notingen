@@ -51,3 +51,5 @@ config :e_any_panel, EAnyPanel.DeployGate,
 # Membership quota CLI is absent in test unless a case injects a runner.
 config :e_any_panel, EAnyPanel.MembershipQuotas.AntigravityCli,
   runner: fn -> {:error, :cli_missing} end
+
+config :e_any_panel, EAnyPanel.Sources.Scheduler, enabled: false

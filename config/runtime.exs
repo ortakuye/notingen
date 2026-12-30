@@ -28,6 +28,10 @@ held_handles =
 
 config :e_any_panel, :blog_held_handles, held_handles
 
+config :e_any_panel, EAnyPanel.Sources.Instagram,
+  app_id: System.get_env("INSTAGRAM_APP_ID"),
+  app_secret: System.get_env("INSTAGRAM_APP_SECRET")
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
@@ -169,6 +173,9 @@ config :e_any_panel, EAnyPanel.Prices.Scheduler,
 config :e_any_panel, EAnyPanel.Capabilities.Scheduler,
   enabled: config_env() != :test and System.get_env("CAPABILITY_SCHEDULER", "true") != "false",
   interval_ms: String.to_integer(System.get_env("CAPABILITY_CHECK_INTERVAL_MS") || "60000")
+
+config :e_any_panel, EAnyPanel.Sources.Scheduler,
+  enabled: config_env() != :test and System.get_env("SOURCE_SCHEDULER", "true") != "false"
 
 config :e_any_panel, :reminder_webhook_url, System.get_env("REMINDER_WEBHOOK_URL")
 
