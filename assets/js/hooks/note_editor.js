@@ -20,6 +20,11 @@ turndown.addRule("taskItem", {
 })
 
 const SLASH_ITEMS = [
+  {
+    key: "photo",
+    label: "Fotoğraf",
+    run: () => document.getElementById("note-editor-file")?.click(),
+  },
   {key: "h1", label: "Başlık 1", run: (ed) => ed.chain().focus().toggleHeading({level: 1}).run()},
   {key: "h2", label: "Başlık 2", run: (ed) => ed.chain().focus().toggleHeading({level: 2}).run()},
   {key: "todo", label: "Yapılacak", run: (ed) => ed.chain().focus().toggleTaskList().run()},
@@ -35,11 +40,6 @@ const SLASH_ITEMS = [
       const url = window.prompt("Bağlantı (https://)")
       if (url) ed.chain().focus().extendMarkRange("link").setLink({href: url}).run()
     },
-  },
-  {
-    key: "photo",
-    label: "Fotoğraf",
-    run: () => document.getElementById("note-editor-file")?.click(),
   },
   {
     key: "image",
@@ -179,12 +179,19 @@ const NoteEditor = {
       const current = this.currentMarkdown()
       if (!force && this.pending && current.trim() !== next.trim()) return
       if (!force && current.trim() === next.trim()) return
+      if (!force && this.slashOpen) return
       if (this.mode === "source" && this.source) {
         this.source.value = next
         return
       }
       if (!this.editor) return
+      const {from, to} = this.editor.state.selection
       this.editor.commands.setContent(markdownToHtml(next), false)
+      const size = this.editor.state.doc.content.size
+      this.editor.commands.setTextSelection({
+        from: Math.min(from, size),
+        to: Math.min(to, size),
+      })
       if (this.source) this.source.value = next
     })
 
@@ -474,6 +481,10 @@ const NoteEditor = {
   },
 
   bindPasteImage() {
+    this.el.addEventListener("click", (e) => {
+      this.imageTapped = e.target?.tagName === "IMG"
+      this.syncQuietChrome()
+    })
     this.el.addEventListener("paste", (e) => {
       const items = e.clipboardData?.items
       if (!items || !this.editor) return
@@ -509,8 +520,7 @@ const NoteEditor = {
       const preview = e.target.closest('[data-mode="preview"]')
       if (plus) {
         e.preventDefault()
-        this.editor?.commands.insertContent("/")
-        this.maybeOpenSlash(this.editor)
+        this.openSlashMenu()
       }
       if (preview) {
         e.preventDefault()
@@ -565,7 +575,7 @@ const NoteEditor = {
     const selected = !this.editor.state.selection.empty && !this.editor.isActive("image")
     this.toolbar.hidden = !selected
     this.toolbar.classList.toggle("is-quiet", !selected)
-    const image = this.editor.isActive("image") && !this.editor.state.selection.empty
+    const image = this.imageTapped && this.editor.isActive("image")
     this.wrap?.querySelectorAll("[data-move]").forEach((btn) => {
       btn.hidden = !image
     })
@@ -659,7 +669,7 @@ const NoteEditor = {
     const {state} = editor
     const {from} = state.selection
     const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
-    const match = textBefore.match(/(?:^|\s)\/([^\s]*)$/)
+    const match = textBefore.match(/\/([^\s]*)$/)
     if (!match) {
       this.hideSlash()
       return
@@ -704,7 +714,15 @@ const NoteEditor = {
     if (active) active.scrollIntoView({block: "nearest"})
   },
 
+  openSlashMenu() {
+    this.slashFromButton = true
+    this.slashFilter = ""
+    this.slashIndex = 0
+    this.showSlash()
+  },
+
   hideSlash() {
+    this.slashFromButton = false
     this.slashOpen = false
     if (this.menu) this.menu.hidden = true
   },
@@ -715,11 +733,12 @@ const NoteEditor = {
     const {state} = this.editor
     const {from} = state.selection
     const textBefore = state.doc.textBetween(Math.max(0, from - 40), from, "\n", "\n")
-    const match = textBefore.match(/(?:^|\s)(\/[^\s]*)$/)
-    if (match) {
+    const match = textBefore.match(/(\/[^\s]*)$/)
+    if (match && !this.slashFromButton) {
       const deleteFrom = from - match[1].length
       this.editor.chain().focus().deleteRange({from: deleteFrom, to: from}).run()
     }
+    this.slashFromButton = false
     item.run(this.editor)
     this.hideSlash()
     this.syncToolbar()

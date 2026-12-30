@@ -35,6 +35,7 @@ defmodule EAnyPanelWeb.HomeLive do
       if connected?(socket) do
         Content.ensure_builtins!()
         Migrate.run_for_user(user.id)
+        Phoenix.PubSub.subscribe(EAnyPanel.PubSub, "notingen:notes:#{user.id}")
       end
 
       {:ok,
@@ -188,6 +189,33 @@ defmodule EAnyPanelWeb.HomeLive do
        EAnyPanel.SkillPath.due_futbol_reminder(socket.assigns.current_user.id)
      )
      |> maybe_capture_share(params)}
+  end
+
+  def handle_info({:note_changed, note_id, rev, from}, socket) do
+    note = socket.assigns[:note]
+
+    cond do
+      from == self() ->
+        {:noreply, socket}
+
+      note && note.id == note_id && (note.rev || 1) != rev ->
+        current = Hub.get(socket.assigns.current_user.id, note_id)
+
+        {:noreply,
+         socket
+         |> assign(
+           note: current || note,
+           blog_post:
+             current && Blog.published_post_for_note(socket.assigns.current_user.id, note_id),
+           editor_status: "conflict",
+           save_conflict:
+             current && %{server: current, local_body: note.body, local_title: note.title}
+         )
+         |> push_event("note-editor:conflict", %{rev: rev, body: (current && current.body) || ""})}
+
+      true ->
+        {:noreply, load_notes(socket)}
+    end
   end
 
   def handle_event("search", %{"q" => query}, socket) do
@@ -888,11 +916,12 @@ defmodule EAnyPanelWeb.HomeLive do
            socket
            |> assign(
              blog_post: nil,
-             publish_sheet: "draft",
+             publish_sheet: nil,
              publish_notice: "Yayından kaldırıldı. Notun duruyor.",
              publish_undo: post,
              publish_busy?: false
            )
+           |> broadcast_note()
            |> load_notes()}
 
         {:error, _} ->
@@ -912,7 +941,8 @@ defmodule EAnyPanelWeb.HomeLive do
            publish_notice: "Yayın geri geldi.",
            publish_undo: nil
          )
-         |> load_notes()}
+         |> load_notes()
+         |> broadcast_note()}
 
       {:error, _} ->
         {:noreply, assign(socket, publish_notice: "Geri alınamadı.")}
@@ -1281,7 +1311,8 @@ defmodule EAnyPanelWeb.HomeLive do
              case_track?: CaseTrack.tracked?(updated)
            )
            |> push_event("note-editor:saved", %{saved: true, rev: updated.rev || 1})
-           |> maybe_push_md_mirror(updated)}
+           |> maybe_push_md_mirror(updated)
+           |> broadcast_note()}
 
         {:error, {:conflict, current}} ->
           {:noreply, put_conflict(socket, current, body, title)}
@@ -1378,7 +1409,8 @@ defmodule EAnyPanelWeb.HomeLive do
              publish_busy?: false,
              publish_undo: nil
            )
-           |> load_notes()}
+           |> load_notes()
+           |> broadcast_note()}
 
         {:error, :no_blog} ->
           {:noreply, assign(socket, publish_sheet: "address", publish_busy?: false)}
@@ -1404,6 +1436,21 @@ defmodule EAnyPanelWeb.HomeLive do
            )}
       end
     end
+  end
+
+  defp broadcast_note(socket) do
+    note = socket.assigns[:note]
+
+    if note do
+      Phoenix.PubSub.broadcast_from(
+        EAnyPanel.PubSub,
+        self(),
+        "notingen:notes:#{socket.assigns.current_user.id}",
+        {:note_changed, note.id, note.rev || 1, self()}
+      )
+    end
+
+    socket
   end
 
   defp load_notes(socket) do
@@ -2111,7 +2158,7 @@ defmodule EAnyPanelWeb.HomeLive do
               aria-label={gettext("Markdown source")}
               placeholder={gettext("# Title\n\nWrite Markdown…")}
             ></textarea>
-            <div id="slash-menu" data-slash-menu hidden class="slash-menu"></div>
+            <div id="slash-menu" data-slash-menu hidden class="slash-menu" phx-update="ignore"></div>
             <div
               id="note-editor-preview-pane"
               data-editor-preview
@@ -2145,6 +2192,23 @@ defmodule EAnyPanelWeb.HomeLive do
                 </button>
               </div>
             </div>
+          </div>
+
+          <div
+            :if={@publish_undo}
+            id="publish-undo-bar"
+            class="publish-undo-bar"
+            role="status"
+          >
+            <p>Yayından kaldırıldı. Notun duruyor.</p>
+            <button
+              id="publish-undo"
+              type="button"
+              class="btn btn-primary min-h-11"
+              phx-click="undo_unpublish"
+            >
+              Geri al
+            </button>
           </div>
 
           <div
@@ -2302,15 +2366,6 @@ defmodule EAnyPanelWeb.HomeLive do
                       Yayınla
                     </button>
                   </form>
-                  <button
-                    :if={@publish_undo}
-                    id="publish-undo"
-                    type="button"
-                    class="btn btn-ghost mt-2 min-h-11"
-                    phx-click="undo_unpublish"
-                  >
-                    Geri al
-                  </button>
               <% end %>
             </div>
           </div>
@@ -2552,342 +2607,49 @@ defmodule EAnyPanelWeb.HomeLive do
             <.icon name="hero-chevron-right" class="size-4 opacity-70" />
           </.link>
 
-          <form id="quick-capture" phx-submit="quick_capture" class="ntg-quick-capture">
-            <input
-              id="quick-note-input"
-              type="text"
-              name="body"
-              class="ntg-quick-capture-input"
-              placeholder={gettext("Quick note")}
-              aria-label={gettext("Quick note")}
-              autocomplete="off"
-              enterkeyhint="done"
-            />
-            <button id="quick-note-save" type="submit" class="ntg-chip-btn shrink-0">
-              {gettext("Save")}
-            </button>
-            <div class="hidden md:block">
-              <button
-                id="desktop-new-note"
-                type="button"
-                class="ntg-chip-btn shrink-0"
-                phx-click="new"
-              >
-                {gettext("New note")}
+          <div id="notes-capture-row" class="grid gap-2">
+            <form id="quick-capture" phx-submit="quick_capture" class="ntg-quick-capture">
+              <input
+                id="quick-note-input"
+                type="text"
+                name="body"
+                class="ntg-quick-capture-input"
+                placeholder={gettext("Quick note")}
+                aria-label={gettext("Quick note")}
+                autocomplete="off"
+                enterkeyhint="done"
+              />
+              <button id="quick-note-save" type="submit" class="ntg-chip-btn shrink-0">
+                {gettext("Save")}
               </button>
-            </div>
-          </form>
-
-          <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
-            <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
-              <input
-                type="search"
-                name="q"
-                value={@query}
-                phx-debounce="250"
-                class="ntg-search-input"
-                placeholder={gettext("Search notes · paste a URL")}
-                aria-label={gettext("Search notes")}
-              />
-            </form>
-          </div>
-
-          <div
-            id="notes-views"
-            class="ntg-view-tabs"
-            role="tablist"
-            aria-label={gettext("Note views")}
-          >
-            <button
-              :for={{key, _meta} <- Content.views()}
-              id={"view-" <> key}
-              type="button"
-              role="tab"
-              aria-selected={@view == key}
-              class={["ntg-view-tab", @view == key && "is-active"]}
-              phx-click="set_view"
-              phx-value-view={key}
-            >
-              {view_title(key)}
-            </button>
-            <.link
-              id="view-calendar"
-              navigate={~p"/admin/notingen/takvim"}
-              class="ntg-view-tab"
-            >
-              {gettext("Calendar")}
-            </.link>
-          </div>
-
-          <div
-            :if={@view == "all"}
-            id="notes-templates"
-            class="flex min-w-0 gap-2 overflow-x-auto pb-1"
-          >
-            <button
-              :for={tpl <- @templates}
-              id={"tpl-" <> tpl.slug}
-              type="button"
-              class="ntg-chip-btn shrink-0"
-              phx-click="new_from_template"
-              phx-value-slug={tpl.slug}
-            >
-              {template_title(tpl)}
-            </button>
-          </div>
-
-          <EAnyPanelWeb.DomainNote.index
-            :if={@view == "domains"}
-            domains={@domains}
-            filter={@domain_filter}
-            query={@query}
-            import_open?={@domain_import?}
-            preview={@domain_preview}
-            accounts={@domain_accounts}
-            passwords={@domain_passwords}
-          />
-
-          <section :if={@view not in ["all", "domains"]} id="view-blocks" class="min-w-0">
-            <form
-              :if={@view == "reminders"}
-              id="add-due-todo"
-              phx-submit="add_due_todo"
-              class="mb-3 flex gap-2"
-            >
-              <input
-                name="text"
-                class="input input-bordered min-h-11 min-w-0 flex-1"
-                placeholder={gettext("New reminder (today)")}
-                required
-              />
-              <button type="submit" class="btn btn-primary min-h-11">{gettext("Add")}</button>
-            </form>
-            <form
-              :if={@view == "links"}
-              id="add-link"
-              phx-submit="add_link"
-              class="mb-3 grid min-w-0 gap-2"
-            >
-              <input
-                name="url"
-                class="input input-bordered min-h-11 w-full"
-                placeholder="https://"
-                value={@draft_url}
-                required
-              />
-              <div class="flex gap-2">
-                <input
-                  name="title"
-                  class="input input-bordered min-h-11 min-w-0 flex-1"
-                  placeholder={gettext("Title")}
-                  value={@draft_title}
-                />
-                <button type="submit" class="btn btn-primary min-h-11">{gettext("Save")}</button>
+              <div class="hidden md:block">
+                <button
+                  id="desktop-new-note"
+                  type="button"
+                  class="ntg-chip-btn shrink-0"
+                  phx-click="new"
+                >
+                  {gettext("New note")}
+                </button>
               </div>
             </form>
-            <div
-              :if={@view == "passwords"}
-              id="passwords-view-hint"
-              class="mb-3 rounded-xl border border-base-300 bg-base-100 p-4"
-            >
-              <p class="text-sm opacity-80">
-                {gettext("Passwords are notes too. Add and open them in the vault.")}
-              </p>
-              <a href={~p"/admin/passwords"} class="btn btn-primary btn-sm mt-3" id="open-vault">
-                {gettext("Open vault")}
-              </a>
-            </div>
 
-            <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
-              {gettext("Nothing in this view.")}
-            </p>
-
-            <div
-              :if={@view == "links" and @view_blocks != []}
-              id="links-masonry"
-              class="ntg-masonry"
-            >
-              <article
-                :for={block <- @view_blocks}
-                id={"view-block-#{block.id}"}
-                class="ntg-pin-card ntg-link-card"
-              >
-                <button
-                  type="button"
-                  class="w-full text-left"
-                  phx-click="open"
-                  phx-value-id={block.page_id}
-                >
-                  <div
-                    class="ntg-pin-cover"
-                    style={"background: #{Map.get(block.attrs || %{}, "accent", "oklch(45% 0.14 262)")}"}
-                  >
-                    <img
-                      :if={Map.get(block.attrs || %{}, "image_url")}
-                      src={Map.get(block.attrs || %{}, "image_url")}
-                      alt=""
-                      class="ntg-pin-img"
-                      loading="lazy"
-                    />
-                    <span :if={!Map.get(block.attrs || %{}, "image_url")} class="ntg-pin-initial">
-                      {Map.get(block.attrs || %{}, "initial") || "L"}
-                    </span>
-                  </div>
-                  <div class="ntg-pin-body">
-                    <div class="flex items-center gap-2">
-                      <img
-                        :if={Map.get(block.attrs || %{}, "favicon_url")}
-                        src={Map.get(block.attrs || %{}, "favicon_url")}
-                        alt=""
-                        class="size-4 rounded"
-                        loading="lazy"
-                      />
-                      <p class="truncate text-xs opacity-60">
-                        {Map.get(block.attrs || %{}, "domain") || Map.get(block.attrs || %{}, "url")}
-                      </p>
-                    </div>
-                    <p class="mt-1 line-clamp-2 text-sm font-semibold">
-                      {Map.get(block.attrs || %{}, "title") || Map.get(block.attrs || %{}, "url")}
-                    </p>
-                  </div>
-                </button>
-              </article>
-            </div>
-
-            <div :if={@view != "links"} class="grid gap-2">
-              <article
-                :for={block <- @view_blocks}
-                id={"view-block-#{block.id}"}
-                class="ntg-list-card"
-              >
-                <div class="flex items-start gap-3">
-                  <button
-                    :if={block.type in ["todo", "checklist_item"]}
-                    type="button"
-                    id={"toggle-block-#{block.id}"}
-                    phx-click="toggle_block"
-                    phx-value-id={block.id}
-                    aria-label={gettext("Toggle")}
-                    class={[
-                      "ntg-icon-btn ntg-check-btn",
-                      block.checked && "is-checked"
-                    ]}
-                  >
-                    {if block.checked, do: "✓", else: "○"}
-                  </button>
-                  <div class="min-w-0 flex-1">
-                    <p class="font-medium">
-                      {Map.get(block.attrs || %{}, "text") || Map.get(block.attrs || %{}, "title") ||
-                        block.type}
-                    </p>
-                    <p class="text-xs opacity-60">
-                      {(block.page && block.page.title) || gettext("Page")}
-                      <%= if block.due_at do %>
-                        · {LocalTime.format_day_time(block.due_at)}
-                      <% end %>
-                    </p>
-                    <p :if={block.type == "price_watch"} class="text-xs">
-                      {Map.get(block.attrs || %{}, "last_price") || "—"}
-                      {Map.get(block.attrs || %{}, "currency")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    class="ntg-chip-btn"
-                    phx-click="open"
-                    phx-value-id={block.page_id}
-                  >
-                    {gettext("Open")}
-                  </button>
-                </div>
-              </article>
-            </div>
-          </section>
-
-          <section
-            :if={@view == "all"}
-            id="device-vault-notes"
-            phx-hook="DeviceVault"
-            phx-update="ignore"
-            data-kind="note"
-            class="ntg-list-card border-warning/40"
-          >
-            <p class="font-semibold">{gettext("This device only")}</p>
-            <p class="mt-1 text-xs opacity-70">
-              {gettext("Encrypted in the browser. The server never receives plaintext.")}
-            </p>
-            <div data-vault-locked class="mt-3">
-              <form
-                data-vault-unlock
-                id="device-vault-unlock"
-                class="grid gap-2 sm:grid-cols-[1fr_auto]"
-              >
+            <div class="flex min-w-0 items-center gap-2 overflow-x-auto">
+              <form id="note-search" phx-change="search" class="ntg-search min-w-0 flex-1">
                 <input
-                  class="input input-bordered w-full"
-                  type="password"
-                  name="passphrase"
-                  placeholder={gettext("Device passphrase")}
-                  required
-                  autocomplete="off"
+                  type="search"
+                  name="q"
+                  value={@query}
+                  phx-debounce="250"
+                  class="ntg-search-input"
+                  placeholder={gettext("Search notes · paste a URL")}
+                  aria-label={gettext("Search notes")}
                 />
-                <button class="btn btn-outline min-h-11" type="submit">{gettext("Unlock")}</button>
               </form>
             </div>
-            <div data-vault-open hidden class="mt-3 grid gap-3">
-              <div class="grid gap-2">
-                <input
-                  class="input input-bordered w-full"
-                  name="local_title"
-                  placeholder={gettext("Title")}
-                />
-                <textarea
-                  class="textarea textarea-bordered w-full"
-                  name="local_body"
-                  rows="4"
-                  placeholder={gettext("Note that stays on this device")}
-                ></textarea>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-primary btn-sm min-h-11" data-vault-add>
-                    {gettext("Save on device")}
-                  </button>
-                  <button type="button" class="btn btn-ghost btn-sm min-h-11" data-vault-export>
-                    {gettext("Encrypted backup")}
-                  </button>
-                </div>
-              </div>
-              <div data-vault-list id="device-vault-list" class="grid gap-2"></div>
-              <div data-local-reader hidden class="rounded-2xl border border-base-300 p-3">
-                <p data-local-title class="font-semibold"></p>
-                <pre data-local-body class="mt-2 whitespace-pre-wrap text-sm"></pre>
-              </div>
-            </div>
-          </section>
-
-          <div
-            :if={@view == "all" and @import_open?}
-            id="markdown-import-box"
-            class="ntg-list-card"
-          >
-            <.form
-              for={to_form(%{"title" => "", "body" => ""}, as: :markdown)}
-              id="markdown-import-form"
-              phx-submit="import_markdown"
-              class="grid gap-3"
-            >
-              <.input name="markdown[title]" label="Başlık" placeholder="İsteğe bağlı" />
-              <.input
-                name="markdown[body]"
-                type="textarea"
-                label="Markdown"
-                rows="8"
-                placeholder="# Başlık"
-                required
-              />
-              <button type="submit" class="btn btn-primary w-fit min-h-11">Not olarak aktar</button>
-            </.form>
           </div>
 
-          <div :if={@view == "all" && @blog_site} id="publish-filters" class="mb-2 flex gap-2">
+          <div :if={@view == "all" && @blog_site} id="publish-filters" class="flex gap-2">
             <button
               id="filter-all"
               type="button"
@@ -2916,6 +2678,7 @@ defmodule EAnyPanelWeb.HomeLive do
               Yayında
             </button>
           </div>
+
           <div
             :if={@view == "all"}
             id="simple-notes"
@@ -2959,26 +2722,308 @@ defmodule EAnyPanelWeb.HomeLive do
                       else: "Yayında"}
                   </p>
                   <p class="mt-1 line-clamp-3 text-xs opacity-70">{note_snippet(note)}</p>
-                  <div :if={tag_list(note.tags) != []} class="mt-2 flex flex-wrap gap-1">
-                    <span :for={tag <- tag_list(note.tags)} class="ntg-tag-chip">{tag}</span>
-                  </div>
                 </div>
               </button>
-              <div class="absolute right-2 top-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
-                <button
-                  id={"list-menu-#{note.id}"}
-                  type="button"
-                  class="ntg-icon-btn bg-base-100/90"
-                  data-no-long-press
-                  phx-click="open_note_actions"
-                  phx-value-id={note.id}
-                  aria-label={gettext("Quick actions")}
-                >
-                  <.icon name="hero-ellipsis-horizontal" class="size-4" />
-                </button>
-              </div>
             </article>
           </div>
+
+          <details id="notes-more" class="ntg-list-card">
+            <summary class="min-h-11 cursor-pointer font-medium">Diğer not araçları</summary>
+            <div
+              id="notes-views"
+              class="ntg-view-tabs"
+              role="tablist"
+              aria-label={gettext("Note views")}
+            >
+              <button
+                :for={{key, _meta} <- Content.views()}
+                id={"view-" <> key}
+                type="button"
+                role="tab"
+                aria-selected={@view == key}
+                class={["ntg-view-tab", @view == key && "is-active"]}
+                phx-click="set_view"
+                phx-value-view={key}
+              >
+                {view_title(key)}
+              </button>
+              <.link
+                id="view-calendar"
+                navigate={~p"/admin/notingen/takvim"}
+                class="ntg-view-tab"
+              >
+                {gettext("Calendar")}
+              </.link>
+            </div>
+
+            <div
+              :if={@view == "all"}
+              id="notes-templates"
+              class="flex min-w-0 gap-2 overflow-x-auto pb-1"
+            >
+              <button
+                :for={tpl <- @templates}
+                id={"tpl-" <> tpl.slug}
+                type="button"
+                class="ntg-chip-btn shrink-0"
+                phx-click="new_from_template"
+                phx-value-slug={tpl.slug}
+              >
+                {template_title(tpl)}
+              </button>
+            </div>
+
+            <EAnyPanelWeb.DomainNote.index
+              :if={@view == "domains"}
+              domains={@domains}
+              filter={@domain_filter}
+              query={@query}
+              import_open?={@domain_import?}
+              preview={@domain_preview}
+              accounts={@domain_accounts}
+              passwords={@domain_passwords}
+            />
+
+            <section :if={@view not in ["all", "domains"]} id="view-blocks" class="min-w-0">
+              <form
+                :if={@view == "reminders"}
+                id="add-due-todo"
+                phx-submit="add_due_todo"
+                class="mb-3 flex gap-2"
+              >
+                <input
+                  name="text"
+                  class="input input-bordered min-h-11 min-w-0 flex-1"
+                  placeholder={gettext("New reminder (today)")}
+                  required
+                />
+                <button type="submit" class="btn btn-primary min-h-11">{gettext("Add")}</button>
+              </form>
+              <form
+                :if={@view == "links"}
+                id="add-link"
+                phx-submit="add_link"
+                class="mb-3 grid min-w-0 gap-2"
+              >
+                <input
+                  name="url"
+                  class="input input-bordered min-h-11 w-full"
+                  placeholder="https://"
+                  value={@draft_url}
+                  required
+                />
+                <div class="flex gap-2">
+                  <input
+                    name="title"
+                    class="input input-bordered min-h-11 min-w-0 flex-1"
+                    placeholder={gettext("Title")}
+                    value={@draft_title}
+                  />
+                  <button type="submit" class="btn btn-primary min-h-11">{gettext("Save")}</button>
+                </div>
+              </form>
+              <div
+                :if={@view == "passwords"}
+                id="passwords-view-hint"
+                class="mb-3 rounded-xl border border-base-300 bg-base-100 p-4"
+              >
+                <p class="text-sm opacity-80">
+                  {gettext("Passwords are notes too. Add and open them in the vault.")}
+                </p>
+                <a href={~p"/admin/passwords"} class="btn btn-primary btn-sm mt-3" id="open-vault">
+                  {gettext("Open vault")}
+                </a>
+              </div>
+
+              <p :if={@view_blocks == []} class="py-10 text-center text-sm opacity-60">
+                {gettext("Nothing in this view.")}
+              </p>
+
+              <div
+                :if={@view == "links" and @view_blocks != []}
+                id="links-masonry"
+                class="ntg-masonry"
+              >
+                <article
+                  :for={block <- @view_blocks}
+                  id={"view-block-#{block.id}"}
+                  class="ntg-pin-card ntg-link-card"
+                >
+                  <button
+                    type="button"
+                    class="w-full text-left"
+                    phx-click="open"
+                    phx-value-id={block.page_id}
+                  >
+                    <div
+                      class="ntg-pin-cover"
+                      style={"background: #{Map.get(block.attrs || %{}, "accent", "oklch(45% 0.14 262)")}"}
+                    >
+                      <img
+                        :if={Map.get(block.attrs || %{}, "image_url")}
+                        src={Map.get(block.attrs || %{}, "image_url")}
+                        alt=""
+                        class="ntg-pin-img"
+                        loading="lazy"
+                      />
+                      <span :if={!Map.get(block.attrs || %{}, "image_url")} class="ntg-pin-initial">
+                        {Map.get(block.attrs || %{}, "initial") || "L"}
+                      </span>
+                    </div>
+                    <div class="ntg-pin-body">
+                      <div class="flex items-center gap-2">
+                        <img
+                          :if={Map.get(block.attrs || %{}, "favicon_url")}
+                          src={Map.get(block.attrs || %{}, "favicon_url")}
+                          alt=""
+                          class="size-4 rounded"
+                          loading="lazy"
+                        />
+                        <p class="truncate text-xs opacity-60">
+                          {Map.get(block.attrs || %{}, "domain") || Map.get(block.attrs || %{}, "url")}
+                        </p>
+                      </div>
+                      <p class="mt-1 line-clamp-2 text-sm font-semibold">
+                        {Map.get(block.attrs || %{}, "title") || Map.get(block.attrs || %{}, "url")}
+                      </p>
+                    </div>
+                  </button>
+                </article>
+              </div>
+
+              <div :if={@view != "links"} class="grid gap-2">
+                <article
+                  :for={block <- @view_blocks}
+                  id={"view-block-#{block.id}"}
+                  class="ntg-list-card"
+                >
+                  <div class="flex items-start gap-3">
+                    <button
+                      :if={block.type in ["todo", "checklist_item"]}
+                      type="button"
+                      id={"toggle-block-#{block.id}"}
+                      phx-click="toggle_block"
+                      phx-value-id={block.id}
+                      aria-label={gettext("Toggle")}
+                      class={[
+                        "ntg-icon-btn ntg-check-btn",
+                        block.checked && "is-checked"
+                      ]}
+                    >
+                      {if block.checked, do: "✓", else: "○"}
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <p class="font-medium">
+                        {Map.get(block.attrs || %{}, "text") || Map.get(block.attrs || %{}, "title") ||
+                          block.type}
+                      </p>
+                      <p class="text-xs opacity-60">
+                        {(block.page && block.page.title) || gettext("Page")}
+                        <%= if block.due_at do %>
+                          · {LocalTime.format_day_time(block.due_at)}
+                        <% end %>
+                      </p>
+                      <p :if={block.type == "price_watch"} class="text-xs">
+                        {Map.get(block.attrs || %{}, "last_price") || "—"}
+                        {Map.get(block.attrs || %{}, "currency")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      class="ntg-chip-btn"
+                      phx-click="open"
+                      phx-value-id={block.page_id}
+                    >
+                      {gettext("Open")}
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section
+              :if={@view == "all"}
+              id="device-vault-notes"
+              phx-hook="DeviceVault"
+              phx-update="ignore"
+              data-kind="note"
+              class="ntg-list-card border-warning/40"
+            >
+              <p class="font-semibold">{gettext("This device only")}</p>
+              <p class="mt-1 text-xs opacity-70">
+                {gettext("Encrypted in the browser. The server never receives plaintext.")}
+              </p>
+              <div data-vault-locked class="mt-3">
+                <form
+                  data-vault-unlock
+                  id="device-vault-unlock"
+                  class="grid gap-2 sm:grid-cols-[1fr_auto]"
+                >
+                  <input
+                    class="input input-bordered w-full"
+                    type="password"
+                    name="passphrase"
+                    placeholder={gettext("Device passphrase")}
+                    required
+                    autocomplete="off"
+                  />
+                  <button class="btn btn-outline min-h-11" type="submit">{gettext("Unlock")}</button>
+                </form>
+              </div>
+              <div data-vault-open hidden class="mt-3 grid gap-3">
+                <div class="grid gap-2">
+                  <input
+                    class="input input-bordered w-full"
+                    name="local_title"
+                    placeholder={gettext("Title")}
+                  />
+                  <textarea
+                    class="textarea textarea-bordered w-full"
+                    name="local_body"
+                    rows="4"
+                    placeholder={gettext("Note that stays on this device")}
+                  ></textarea>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm min-h-11" data-vault-add>
+                      {gettext("Save on device")}
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm min-h-11" data-vault-export>
+                      {gettext("Encrypted backup")}
+                    </button>
+                  </div>
+                </div>
+                <div data-vault-list id="device-vault-list" class="grid gap-2"></div>
+                <div data-local-reader hidden class="rounded-2xl border border-base-300 p-3">
+                  <p data-local-title class="font-semibold"></p>
+                  <pre data-local-body class="mt-2 whitespace-pre-wrap text-sm"></pre>
+                </div>
+              </div>
+            </section>
+
+            <div
+              :if={@view == "all" and @import_open?}
+              id="markdown-import-box"
+              class="ntg-list-card"
+            >
+              <.form
+                for={to_form(%{"title" => "", "body" => ""}, as: :markdown)}
+                id="markdown-import-form"
+                phx-submit="import_markdown"
+                class="grid gap-3"
+              >
+                <.input name="markdown[title]" label="Başlık" placeholder="İsteğe bağlı" />
+                <.input
+                  name="markdown[body]"
+                  type="textarea"
+                  label="Markdown"
+                  rows="8"
+                  placeholder="# Başlık"
+                  required
+                />
+                <button type="submit" class="btn btn-primary w-fit min-h-11">Not olarak aktar</button>
+              </.form>
+            </div>
+          </details>
         </section>
       <% end %>
 

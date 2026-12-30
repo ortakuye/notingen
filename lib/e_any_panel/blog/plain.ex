@@ -25,7 +25,7 @@ defmodule EAnyPanel.Blog.Plain do
         [
           if(format == :markdown, do: "### " <> clean(post.title), else: clean(post.title)),
           clean(date(post.published_at)),
-          clean(post.excerpt),
+          clean(EAnyPanel.Blog.Html.excerpt(post.excerpt || "", [])),
           href,
           ""
         ]
@@ -55,7 +55,7 @@ defmodule EAnyPanel.Blog.Plain do
       clean(site.display_name) <> " · " <> clean(date(post.published_at)),
       href,
       "",
-      clean(post.body_text),
+      clean(EAnyPanel.Blog.Html.strip_media_markup(post.body_text)),
       media,
       ""
     ]

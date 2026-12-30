@@ -627,6 +627,24 @@ body {
 }
 
 .note-editor-modes.hidden { display: none !important; }
+.publish-undo-bar {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 1rem;
+  background: var(--color-base-100);
+}
+@media (min-width: 768px) {
+  .publish-undo-bar { bottom: 1rem; left: auto; width: 28rem; }
+}
 .note-editor-chrome {
   display: flex;
   flex-wrap: wrap;
@@ -2976,7 +2994,9 @@ input.ntg-search {
 }
 .blog-skip { position: absolute; left: -999px; }
 .blog-skip:focus { left: 1rem; top: 1rem; background: #fff; color: #14211c; padding: 0.6rem 0.8rem; z-index: 2; }
-.blog-shell { width: min(40rem, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 4rem; }
+.blog-shell { width: min(40rem, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 2rem; }
+.blog-embed iframe, .blog-embed video, .blog-prose iframe { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.notingen-app .toast.toast-top { top: 4.5rem; }
 .blog-appearance { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; }
 .blog-appearance button, .blog-page-turn button, .blog-pager a, .blog-tags a, .blog-foot a, .blog-links a {
   min-height: 2.75rem;

@@ -30,6 +30,15 @@
       "anchor": "#publish-filters",
       "expect": "Süzgeç yalnız blog açıkken görünür",
       "safe_note": "Müşteri notu açma."
+    },
+    {
+      "id": "yayin-geri",
+      "title": "4 · Geri al ve liste",
+      "what": "Yayından kaldır. Geri al alt menünün üstünde, kaydırmadan görünsün. Not listesinde notlar üstte olsun. Fotoğraflı yazıda ham medya kodu görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Notlar önce gelir; geri alma görünür",
+      "safe_note": "Gerçek müşteri notu kullanma."
     }
   ]
 }

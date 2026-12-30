@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{@post.title} · {@site.display_name}</title>
-    <meta name="description" content={@post.excerpt} />
+    <meta name="description" content={public_excerpt(@post)} />
     <meta name="robots" content="index,follow" />
     <link rel="canonical" href={@canonical} />
     <meta property="og:type" content="article" />
     <meta property="og:title" content={@post.title} />
-    <meta property="og:description" content={@post.excerpt} />
+    <meta property="og:description" content={public_excerpt(@post)} />
     <meta property="og:url" content={@canonical} />
     <meta
       :if={@post.cover_token}
@@ -89,7 +89,7 @@
           >
             Gönderiyi göster
           </button>
-          <p>
+          <p :if={is_nil(embed.src)}>
             <a href={first_url(@post.body_text)} rel="noopener noreferrer">Kaynağı aç</a>
           </p>
         </figure>
