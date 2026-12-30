@@ -332,10 +332,18 @@ defmodule EAnyPanelWeb.HomeLive do
     note = socket.assigns.note
 
     if note do
+      incoming = Map.get(params, "title", note.title)
+      stored = note.title |> to_string()
+      cleaned_stored = EAnyPanel.Blog.Html.clean_public_title(stored)
+
       title =
-        params
-        |> Map.get("title", note.title)
-        |> note_title(body)
+        if is_binary(incoming) and String.trim(incoming) == cleaned_stored and stored != cleaned_stored do
+          stored
+        else
+          incoming
+          |> note_title(body)
+          |> EAnyPanel.Blog.Html.clean_public_title()
+        end
 
       save_note_body(socket, note, title, body || "", params["expected_rev"] || params["rev"])
     else
@@ -435,7 +443,7 @@ defmodule EAnyPanelWeb.HomeLive do
     if note do
       case Hub.save(socket.assigns.current_user.id, note.id, %{
              "kind" => "note",
-             "title" => attrs["title"] || note.title,
+             "title" => keep_or_clean_title(attrs["title"] || note.title, note.title),
              "status" => note.status || "open",
              "pinned" => note.pinned,
              "tags" => attrs["tags"] || ""
@@ -1718,6 +1726,19 @@ defmodule EAnyPanelWeb.HomeLive do
 
   defp tag_list(_), do: []
 
+
+  defp keep_or_clean_title(incoming, stored) do
+    stored = stored |> to_string()
+    cleaned_stored = EAnyPanel.Blog.Html.clean_public_title(stored)
+    incoming = incoming |> to_string()
+
+    if String.trim(incoming) == cleaned_stored and stored != cleaned_stored do
+      stored
+    else
+      EAnyPanel.Blog.Html.clean_public_title(incoming)
+    end
+  end
+
   defp note_title(title, body) do
     title = title |> to_string() |> String.trim()
 
@@ -1898,7 +1919,7 @@ defmodule EAnyPanelWeb.HomeLive do
             <input
               id="note-title-input"
               name="note[title]"
-              value={@note.title}
+              value={EAnyPanel.Blog.Html.clean_public_title(@note.title)}
               data-note-title
               class="ntg-title-input"
               placeholder={gettext("Untitled")}
