@@ -7,6 +7,7 @@ defmodule EAnyPanelWeb.SunucularLive do
 
   alias EAnyPanel.Infra
   alias EAnyPanel.Infra.Host
+  alias EAnyPanel.Notes.MdMirror
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -102,6 +103,61 @@ defmodule EAnyPanelWeb.SunucularLive do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Servis eklenemedi.")}
     end
+  end
+
+  def handle_event("save_host_md", _, socket) do
+    host = socket.assigns.host
+
+    case MdMirror.save_host_note(socket.assigns.current_user.id, host.id) do
+      {:ok, note} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Bağlantı notu MD olarak kaydedildi. Şifre yazılmadı.")
+         |> push_event(
+           "md-mirror:write",
+           MdMirror.laptop_payload(socket.assigns.current_user.id, note)
+         )}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "MD kopyası yazılamadı.")}
+    end
+  end
+
+  def handle_event("md_mirror_laptop", %{"ok" => true, "picked" => picked}, socket)
+      when picked in [true, "true"] do
+    socket = put_flash(socket, :info, "Laptop klasörü seçildi.")
+
+    socket =
+      case MdMirror.host_note(socket.assigns.current_user.id, socket.assigns.host.id) do
+        %{md_mirror: true} = note ->
+          push_event(
+            socket,
+            "md-mirror:write",
+            MdMirror.laptop_payload(socket.assigns.current_user.id, note)
+          )
+
+        _ ->
+          socket
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("md_mirror_laptop", %{"ok" => true}, socket) do
+    {:noreply, put_flash(socket, :info, "Laptop MD kopyası yazıldı.")}
+  end
+
+  def handle_event("md_mirror_laptop", %{"reason" => "folder"}, socket) do
+    {:noreply,
+     put_flash(
+       socket,
+       :info,
+       "Bağlantı notu MD olarak kaydedildi. Şifre yazılmadı. Laptop için klasör seçin."
+     )}
+  end
+
+  def handle_event("md_mirror_laptop", _, socket) do
+    {:noreply, put_flash(socket, :info, "Laptop klasörü yoksa MD indir kullanın.")}
   end
 
   def handle_event("save_ssh", %{"host" => attrs}, socket) do
@@ -234,7 +290,7 @@ defmodule EAnyPanelWeb.SunucularLive do
 
   defp host_detail(assigns) do
     ~H"""
-    <section id={"server-detail-#{@host.id}"} class="grid min-w-0 gap-5">
+    <section id={"server-detail-#{@host.id}"} class="grid min-w-0 gap-5" phx-hook="MdMirror">
       <header class="min-w-0">
         <p class="text-xs uppercase tracking-wide opacity-50">{@host.provider}</p>
         <h2 class="ntg-page-title is-compact truncate">{@host.name}</h2>
@@ -395,6 +451,24 @@ defmodule EAnyPanelWeb.SunucularLive do
             rel="noopener"
           >Vaultwarden</a>.
         </p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="server-md-mirror"
+            type="button"
+            class="btn btn-outline btn-sm min-h-11"
+            phx-click="save_host_md"
+          >
+            Bağlantıyı MD kaydet
+          </button>
+          <button
+            id="server-md-pick-folder"
+            type="button"
+            class="btn btn-ghost btn-sm min-h-11"
+            data-md-pick-folder
+          >
+            Laptop klasörü seç
+          </button>
+        </div>
       </section>
 
       <%!-- 3. Ne çalışıyor --%>

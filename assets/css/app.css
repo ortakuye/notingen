@@ -1226,7 +1226,7 @@ body {
   position: absolute;
   right: 0;
   top: calc(100% + 0.35rem);
-  z-index: 40;
+  z-index: 55;
   min-width: 10.5rem;
   padding: 0.35rem;
   border-radius: 14px;
@@ -1321,8 +1321,31 @@ body {
   background: var(--color-success);
 }
 
-.ntg-save-dot[data-state="error"] {
+.ntg-save-dot[data-state="error"],
+.ntg-save-dot[data-state="conflict"] {
   background: var(--color-error);
+}
+
+.ntg-save-dot[data-state="pending"],
+.ntg-save-dot[data-state="draft"] {
+  background: var(--color-warning);
+}
+
+.ntg-save-banner,
+.ntg-save-conflict,
+.ntg-case-track {
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+  border-radius: 1rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.ntg-save-banner,
+.ntg-save-conflict {
+  background: color-mix(in oklab, var(--color-warning) 12%, transparent);
+}
+
+.ntg-chip-btn.is-active {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 55%, transparent);
 }
 
 .ntg-longpress-active {
@@ -1576,6 +1599,11 @@ input.ntg-search {
 .notingen-app #notingen-header,
 .notingen-app #desktop-nav {
   animation: ntg-shell-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.notingen-app #notingen-header {
+  position: relative;
+  z-index: 50;
 }
 
 @media (prefers-reduced-motion: reduce) {

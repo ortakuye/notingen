@@ -44,3 +44,7 @@ config :e_any_panel, EAnyPanel.DeployGate,
   api_token: "test-deploy-api-token",
   deployer_token: "test-deployer-token",
   github_repo: "ortakuye/notingen"
+
+# Membership quota CLI is absent in test unless a case injects a runner.
+config :e_any_panel, EAnyPanel.MembershipQuotas.AntigravityCli,
+  runner: fn -> {:error, :cli_missing} end

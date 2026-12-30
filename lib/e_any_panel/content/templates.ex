@@ -42,6 +42,29 @@ defmodule EAnyPanel.Content.Templates do
         %{"type" => "paragraph", "attrs" => %{"text" => "Gündem:"}},
         %{"type" => "todo", "attrs" => %{"text" => "Aksiyon", "recurrence" => "none"}}
       ]
+    },
+    %{
+      slug: "sap-erisim",
+      title: "SAP erişim / destek",
+      description: "Durum, kaynak, bekleyen adım, ücret/karar ve tarihçe",
+      blocks: [
+        %{"type" => "heading", "attrs" => %{"text" => "SAP erişim / destek", "level" => 1}},
+        %{"type" => "heading", "attrs" => %{"text" => "Durum", "level" => 2}},
+        %{"type" => "paragraph", "attrs" => %{"text" => "Açık"}},
+        %{"type" => "heading", "attrs" => %{"text" => "Kaynak", "level" => 2}},
+        %{
+          "type" => "paragraph",
+          "attrs" => %{
+            "text" => "https://ornek.destek/kayit (şifre, token veya aktivasyon bağlantısı yazma)"
+          }
+        },
+        %{"type" => "heading", "attrs" => %{"text" => "Bekleyen adım", "level" => 2}},
+        %{"type" => "todo", "attrs" => %{"text" => "Sonraki adımı yaz", "recurrence" => "none"}},
+        %{"type" => "heading", "attrs" => %{"text" => "Ücret / karar", "level" => 2}},
+        %{"type" => "paragraph", "attrs" => %{"text" => "(varsa yaz)"}},
+        %{"type" => "heading", "attrs" => %{"text" => "Tarihçe", "level" => 2}},
+        %{"type" => "paragraph", "attrs" => %{"text" => "- Kayıt açıldı"}}
+      ]
     }
   ]
 

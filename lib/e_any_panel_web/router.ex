@@ -117,6 +117,7 @@ defmodule EAnyPanelWeb.Router do
     pipe_through [:browser, :auth_required]
 
     get "/admin/documents/:id/download", DocumentController, :download
+    get "/admin/notingen/n/:id/md", NoteMdController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
     get "/admin/notingen/apk", ApkController, :download
     get "/admin/notingen/akis/paylas", AkisShareController, :create
@@ -173,6 +174,7 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/gelisim/antrenor", CoachLive, :index
       live "/admin/notingen/gelisim/grup/:activity_slug", CoachLive, :index
       live "/admin/notingen/davet/:code", CoachLive, :invite
+      live "/admin/notingen/kotalar", MembershipQuotasLive, :index
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step

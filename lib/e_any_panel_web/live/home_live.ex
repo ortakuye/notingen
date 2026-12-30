@@ -9,6 +9,7 @@ defmodule EAnyPanelWeb.HomeLive do
     GuestApprovals,
     Hub,
     Inbox,
+    Notes.MdMirror,
     Infra,
     LinkPreview,
     LiveTriggers,
@@ -24,7 +25,7 @@ defmodule EAnyPanelWeb.HomeLive do
 
   alias EAnyPanel.Domains.Import
 
-  alias EAnyPanel.Content.{Migrate, Templates}
+  alias EAnyPanel.Content.{CaseTrack, Migrate, Templates}
 
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
@@ -51,6 +52,8 @@ defmodule EAnyPanelWeb.HomeLive do
          share_sheet_open?: false,
          note_menu_open?: false,
          note_menu_id: nil,
+         md_mirror_open?: false,
+         md_mirror_laptop: nil,
          action_note: nil,
          link_cards: [],
          note_has_password?: false,
@@ -74,7 +77,10 @@ defmodule EAnyPanelWeb.HomeLive do
          domain_passwords: [],
          caps: capability_flags(user.id),
          guest_share_url: nil,
-         note_blocks: []
+         note_blocks: [],
+         save_conflict: nil,
+         note_revisions: [],
+         case_track?: false
        )
        |> load_notes()}
     else
@@ -111,31 +117,17 @@ defmodule EAnyPanelWeb.HomeLive do
 
   def handle_params(%{"id" => id}, _uri, socket) do
     user_id = socket.assigns.current_user.id
-    note = Hub.get!(user_id, id)
-    has_password? = note_has_password?(user_id, note.id)
-    link_cards = LinkPreview.cards_from_text(note.body || "")
-    domain = Domains.get_by_note(user_id, note.id)
 
-    {:noreply,
-     socket
-     |> assign(
-       note: note,
-       note_has_password?: has_password?,
-       page_title: note.title,
-       editor_status: "",
-       view: if(domain, do: "domains", else: "all"),
-       share_confirm: nil,
-       share_sheet_open?: false,
-       note_menu_open?: false,
-       action_note: nil,
-       link_cards: link_cards,
-       domain: domain,
-       guest_share_url: nil,
-       note_blocks: Content.list_blocks(user_id, note.id),
-       caps: capability_flags(user_id)
-     )
-     |> maybe_load_domain_refs()
-     |> push_event("note-editor:set", %{markdown: note.body || ""})}
+    case Hub.get(user_id, id) do
+      nil ->
+        {:noreply,
+         socket
+         |> put_flash(:error, gettext("Note not found."))
+         |> push_navigate(to: ~p"/admin/notingen")}
+
+      note ->
+        {:noreply, open_note(socket, user_id, note)}
+    end
   end
 
   def handle_params(params, _uri, socket) do
@@ -153,6 +145,7 @@ defmodule EAnyPanelWeb.HomeLive do
      |> assign(
        note: nil,
        action_note: nil,
+       md_mirror_open?: false,
        view: view,
        query: query,
        page_title: view_title(view),
@@ -259,28 +252,92 @@ defmodule EAnyPanelWeb.HomeLive do
         |> Map.get("title", note.title)
         |> note_title(body)
 
-      case Hub.save(socket.assigns.current_user.id, note.id, %{
-             "kind" => "note",
-             "title" => title,
-             "body" => body || "",
-             "status" => note.status || "open",
-             "pinned" => note.pinned,
-             "tags" => note.tags || ""
-           }) do
+      save_note_body(socket, note, title, body || "", params["expected_rev"] || params["rev"])
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("retry_note_save", params, socket) do
+    handle_event("autosave_note", params, socket)
+  end
+
+  def handle_event("resolve_note_conflict", %{"choice" => "server"}, socket) do
+    case socket.assigns.save_conflict do
+      %{server: server} ->
+        {:noreply,
+         socket
+         |> assign(
+           note: server,
+           save_conflict: nil,
+           editor_status: "saved",
+           page_title: server.title,
+           note_revisions: Hub.list_revisions(socket.assigns.current_user.id, server.id),
+           case_track?: CaseTrack.tracked?(server)
+         )
+         |> push_event("note-editor:set", %{
+           markdown: server.body || "",
+           rev: server.rev || 1,
+           force: true
+         })
+         |> push_event("note-editor:saved", %{saved: true, rev: server.rev || 1})}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("resolve_note_conflict", %{"choice" => "local"} = params, socket) do
+    note = socket.assigns.note
+    conflict = socket.assigns.save_conflict
+
+    if note && conflict do
+      body = params["body"] || conflict.local_body || ""
+      title = params["title"] || conflict.local_title || note.title
+
+      save_note_body(socket, %{note | rev: conflict.server.rev}, title, body, conflict.server.rev)
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("restore_note_revision", %{"rev" => rev}, socket) do
+    note = socket.assigns.note
+
+    if note do
+      case Hub.restore_revision(
+             socket.assigns.current_user.id,
+             note.id,
+             rev,
+             note.rev
+           ) do
         {:ok, updated} ->
-          # Don't reload the whole list while editing — keeps autosave fast on mobile.
           {:noreply,
            socket
            |> assign(
              note: updated,
+             save_conflict: nil,
              editor_status: "saved",
              page_title: updated.title,
-             link_cards: LinkPreview.cards_from_text(updated.body || "")
+             note_revisions: Hub.list_revisions(socket.assigns.current_user.id, updated.id),
+             case_track?: CaseTrack.tracked?(updated)
            )
-           |> push_event("note-editor:saved", %{saved: true})}
+           |> push_event("note-editor:set", %{
+             markdown: updated.body || "",
+             rev: updated.rev || 1,
+             force: true
+           })
+           |> push_event("note-editor:saved", %{saved: true, rev: updated.rev || 1})
+           |> maybe_push_md_mirror(updated)}
+
+        {:error, {:conflict, current}} ->
+          {:noreply, put_conflict(socket, current, note.body, note.title)}
 
         {:error, _} ->
-          {:noreply, assign(socket, editor_status: "error")}
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> put_flash(:error, gettext("Could not restore that revision."))}
       end
     else
       {:noreply, socket}
@@ -290,20 +347,83 @@ defmodule EAnyPanelWeb.HomeLive do
   def handle_event("update_meta", %{"note" => attrs}, socket) do
     note = socket.assigns.note
 
-    case Hub.save(socket.assigns.current_user.id, note.id, %{
-           "kind" => "note",
-           "title" => attrs["title"] || note.title,
-           "body" => note.body || "",
-           "status" => note.status || "open",
-           "pinned" => note.pinned,
-           "tags" => attrs["tags"] || ""
-         }) do
-      {:ok, updated} ->
-        {:noreply,
-         assign(socket, note: updated, page_title: updated.title, editor_status: "saved")}
+    if note do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => attrs["title"] || note.title,
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => attrs["tags"] || ""
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(
+             note: updated,
+             page_title: updated.title,
+             editor_status: "saved",
+             case_track?: CaseTrack.tracked?(updated)
+           )
+           |> maybe_push_md_mirror(updated)}
 
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Başlık kaydedilemedi.")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_note_status", %{"status" => status}, socket)
+      when status in ~w(open waiting done) do
+    note = socket.assigns.note
+
+    if note do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "status" => status
+           }) do
+        {:ok, updated} ->
+          {:noreply, assign(socket, note: updated, case_track?: CaseTrack.tracked?(updated))}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, gettext("Status could not be saved."))}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("set_note_source", %{"url" => url}, socket) do
+    note = socket.assigns.note
+
+    if note do
+      case CaseTrack.normalize_source_url(url) do
+        {:ok, safe} ->
+          case Hub.save(socket.assigns.current_user.id, note.id, %{
+                 "kind" => "note",
+                 "url" => safe
+               }) do
+            {:ok, updated} ->
+              {:noreply, assign(socket, note: updated)}
+
+            {:error, _} ->
+              {:noreply, put_flash(socket, :error, gettext("Source link could not be saved."))}
+          end
+
+        {:error, :secret_url} ->
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext("Do not store passwords, tokens, or activation links.")
+           )}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, gettext("Use an http or https link."))}
+      end
+    else
+      {:noreply, socket}
     end
   end
 
@@ -585,6 +705,84 @@ defmodule EAnyPanelWeb.HomeLive do
     {:noreply, assign(socket, note_menu_open?: false, note_menu_id: nil)}
   end
 
+  def handle_event("open_md_mirror", _, socket) do
+    {:noreply, assign(socket, md_mirror_open?: true, note_menu_open?: false)}
+  end
+
+  def handle_event("close_md_mirror", _, socket) do
+    {:noreply, assign(socket, md_mirror_open?: false)}
+  end
+
+  def handle_event("set_md_mirror", params, socket) do
+    note = socket.assigns.note
+    enabled? = params["enabled"] in ["true", "1", true]
+    folder = params["folder"] || note.md_folder || "notlar"
+
+    case MdMirror.set(socket.assigns.current_user.id, note.id, enabled?, folder) do
+      {:ok, updated} ->
+        {:noreply,
+         socket
+         |> assign(note: updated, md_mirror_open?: true)
+         |> put_flash(
+           :info,
+           if(enabled?,
+             do: "MD kopyası açık. Sunucuya yazıldı; laptop için klasör seçin.",
+             else: "MD kopyası kapatıldı."
+           )
+         )
+         |> maybe_push_md_mirror(updated)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "MD kopyası kaydedilemedi.")}
+    end
+  end
+
+  def handle_event("md_mirror_laptop", %{"ok" => true} = params, socket) do
+    picked? = params["picked"] in [true, "true"]
+
+    msg =
+      if picked? do
+        "Laptop klasörü seçildi. Açık MD kopyası oraya da yazılır."
+      else
+        "Laptop MD kopyası yazıldı."
+      end
+
+    socket =
+      socket
+      |> assign(md_mirror_laptop: :ok)
+      |> put_flash(:info, msg)
+
+    socket =
+      if picked? do
+        maybe_push_md_mirror(socket, socket.assigns.note)
+      else
+        socket
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("md_mirror_laptop", %{"reason" => "folder"}, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :folder)
+     |> put_flash(:info, "Sunucu kopyası hazır. Laptop için klasör seçin veya MD indirin.")}
+  end
+
+  def handle_event("md_mirror_laptop", %{"reason" => "unsupported"}, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :unsupported)
+     |> put_flash(:info, "Bu tarayıcı klasör yazamaz. MD indir ile laptop kopyası alın.")}
+  end
+
+  def handle_event("md_mirror_laptop", _, socket) do
+    {:noreply,
+     socket
+     |> assign(md_mirror_laptop: :error)
+     |> put_flash(:error, "Laptop MD kopyası yazılamadı. MD indir kullanın.")}
+  end
+
   def handle_event("ask_share", %{"visibility" => visibility}, socket)
       when visibility in ~w(followers public) do
     note = socket.assigns.note
@@ -762,6 +960,142 @@ defmodule EAnyPanelWeb.HomeLive do
        |> assign(import_open?: false)
        |> put_flash(:info, "Not içe aktarıldı.")
        |> push_navigate(to: ~p"/admin/notingen/n/#{note.id}")}
+    end
+  end
+
+  defp open_note(socket, user_id, note) do
+    try do
+      has_password? = note_has_password?(user_id, note.id)
+      link_cards = safe_link_cards(note.body || "")
+      domain = Domains.get_by_note(user_id, note.id)
+
+      socket
+      |> assign(
+        note: note,
+        note_has_password?: has_password?,
+        page_title: note.title,
+        editor_status: "",
+        view: if(domain, do: "domains", else: "all"),
+        share_confirm: nil,
+        share_sheet_open?: false,
+        note_menu_open?: false,
+        md_mirror_open?: false,
+        action_note: nil,
+        link_cards: link_cards,
+        domain: domain,
+        guest_share_url: nil,
+        note_blocks: Content.list_blocks(user_id, note.id),
+        caps: capability_flags(user_id),
+        save_conflict: nil,
+        note_revisions: Hub.list_revisions(user_id, note.id),
+        case_track?: CaseTrack.tracked?(note)
+      )
+      |> maybe_load_domain_refs()
+      |> push_event("note-editor:set", %{markdown: note.body || "", rev: note.rev || 1})
+    rescue
+      _ ->
+        socket
+        |> assign(
+          note: note,
+          note_has_password?: false,
+          page_title: note.title,
+          editor_status: "",
+          view: "all",
+          share_confirm: nil,
+          share_sheet_open?: false,
+          note_menu_open?: false,
+          md_mirror_open?: false,
+          action_note: nil,
+          link_cards: [],
+          domain: nil,
+          guest_share_url: nil,
+          note_blocks: [],
+          caps: capability_flags(user_id),
+          save_conflict: nil,
+          note_revisions: [],
+          case_track?: CaseTrack.tracked?(note)
+        )
+        |> push_event("note-editor:set", %{markdown: note.body || "", rev: note.rev || 1})
+    end
+  end
+
+  defp safe_link_cards(body) do
+    LinkPreview.cards_from_text(body)
+  rescue
+    _ -> []
+  end
+
+  defp save_note_body(socket, note, title, body, expected_rev) do
+    try do
+      case Hub.save(socket.assigns.current_user.id, note.id, %{
+             "kind" => "note",
+             "title" => title,
+             "body" => body,
+             "status" => note.status || "open",
+             "pinned" => note.pinned,
+             "tags" => note.tags || "",
+             "expected_rev" => expected_rev || note.rev
+           }) do
+        {:ok, updated} ->
+          {:noreply,
+           socket
+           |> assign(
+             note: updated,
+             editor_status: "saved",
+             page_title: updated.title,
+             save_conflict: nil,
+             note_revisions: Hub.list_revisions(socket.assigns.current_user.id, updated.id),
+             case_track?: CaseTrack.tracked?(updated)
+           )
+           |> push_event("note-editor:saved", %{saved: true, rev: updated.rev || 1})
+           |> maybe_push_md_mirror(updated)}
+
+        {:error, {:conflict, current}} ->
+          {:noreply, put_conflict(socket, current, body, title)}
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> push_event("note-editor:save-failed", %{
+             reason: changeset_reason(changeset)
+           })}
+
+        {:error, _} ->
+          {:noreply,
+           socket
+           |> assign(editor_status: "error")
+           |> push_event("note-editor:save-failed", %{reason: "save_failed"})}
+      end
+    rescue
+      _ ->
+        {:noreply,
+         socket
+         |> assign(editor_status: "error")
+         |> push_event("note-editor:save-failed", %{reason: "save_failed"})}
+    end
+  end
+
+  defp put_conflict(socket, current, local_body, local_title) do
+    socket
+    |> assign(
+      editor_status: "conflict",
+      save_conflict: %{
+        server: current,
+        local_body: local_body,
+        local_title: local_title
+      }
+    )
+    |> push_event("note-editor:conflict", %{
+      rev: current.rev || 1,
+      body: current.body || ""
+    })
+  end
+
+  defp changeset_reason(changeset) do
+    cond do
+      Keyword.has_key?(changeset.errors, :body) -> "too_long"
+      true -> "invalid"
     end
   end
 
@@ -1056,6 +1390,14 @@ defmodule EAnyPanelWeb.HomeLive do
                 {if @note.pinned, do: gettext("Unpin"), else: gettext("Pin")}
               </button>
               <button
+                id="note-md-mirror-open"
+                type="button"
+                class="ntg-menu-item"
+                phx-click="open_md_mirror"
+              >
+                MD kopyası
+              </button>
+              <button
                 id={"delete-note-#{@note.id}"}
                 type="button"
                 class="ntg-menu-item text-error"
@@ -1081,7 +1423,18 @@ defmodule EAnyPanelWeb.HomeLive do
       </:actions>
 
       <%= if @note do %>
-        <section id="note-editor-page" class="ntg-editor min-w-0 overflow-x-hidden">
+        <section
+          id="note-editor-page"
+          class="ntg-editor min-w-0 overflow-x-hidden"
+          phx-hook="MdMirror"
+        >
+          <p
+            :if={@note.md_mirror}
+            id="note-md-mirror-status"
+            class="mb-2 text-xs opacity-70"
+          >
+            MD kopyası açık · {MdMirror.folder_label(@note.md_folder)} · sunucu
+          </p>
           <.form
             for={to_form(%{"title" => @note.title, "tags" => @note.tags || ""}, as: :note)}
             id={"note-meta-form-#{@note.id}"}
@@ -1125,6 +1478,10 @@ defmodule EAnyPanelWeb.HomeLive do
               data-state={@editor_status}
               data-saving-label={gettext("Saving…")}
               data-saved-label={gettext("Saved")}
+              data-failed-label={gettext("Save failed")}
+              data-pending-label={gettext("Save pending")}
+              data-conflict-label={gettext("Save conflict")}
+              data-draft-label={gettext("Unsaved draft")}
               class="ntg-status-bar"
               aria-live="polite"
             >
@@ -1137,11 +1494,75 @@ defmodule EAnyPanelWeb.HomeLive do
                     {gettext("Saved")}
                   <% "error" -> %>
                     {gettext("Save failed")}
+                  <% "pending" -> %>
+                    {gettext("Save pending")}
+                  <% "conflict" -> %>
+                    {gettext("Save conflict")}
+                  <% "draft" -> %>
+                    {gettext("Unsaved draft")}
                   <% _ -> %>
                 <% end %>
               </span>
             </span>
           </div>
+
+          <div
+            :if={@editor_status in ["error", "pending", "conflict"]}
+            id="note-save-banner"
+            class="ntg-save-banner mt-2"
+            role="status"
+          >
+            <%= cond do %>
+              <% @editor_status == "error" -> %>
+                <p>{gettext("Save failed. Your draft is kept on this device.")}</p>
+                <button
+                  id="note-save-retry"
+                  type="button"
+                  class="ntg-chip-btn"
+                >
+                  {gettext("Retry save")}
+                </button>
+              <% @editor_status == "pending" -> %>
+                <p>{gettext("Save pending. Reconnect to finish saving.")}</p>
+              <% @editor_status == "conflict" -> %>
+                <p>{gettext("This note changed elsewhere. Choose which copy to keep.")}</p>
+            <% end %>
+          </div>
+
+          <div
+            :if={@save_conflict}
+            id="note-save-conflict"
+            class="ntg-save-conflict mt-2"
+          >
+            <p class="text-sm font-medium">{gettext("Save conflict")}</p>
+            <p class="mt-1 text-xs opacity-70">
+              {gettext("The server copy and this device copy are both kept until you choose.")}
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button
+                id="note-conflict-keep-local"
+                type="button"
+                class="ntg-chip-btn"
+              >
+                {gettext("Keep this device copy")}
+              </button>
+              <button
+                id="note-conflict-use-server"
+                type="button"
+                class="ntg-chip-btn"
+                phx-click="resolve_note_conflict"
+                phx-value-choice="server"
+              >
+                {gettext("Use server copy")}
+              </button>
+            </div>
+          </div>
+
+          <EAnyPanelWeb.CaseTrack.panel
+            :if={@case_track?}
+            note={@note}
+            revisions={@note_revisions}
+          />
 
           <section id="note-share-box" class="sr-only" aria-hidden="true">
             <span id="note-visibility">{@note.visibility || "private"}</span>
@@ -1240,6 +1661,7 @@ defmodule EAnyPanelWeb.HomeLive do
               phx-hook="NoteEditor"
               phx-update="ignore"
               data-markdown={@note.body || ""}
+              data-rev={@note.rev || 1}
               data-title={@note.title}
               data-placeholder={gettext("Start writing. Type / for commands.")}
               data-aria-label={gettext("Note body")}
@@ -1891,6 +2313,69 @@ defmodule EAnyPanelWeb.HomeLive do
       <% end %>
 
       <div
+        :if={@md_mirror_open? && @note}
+        id="md-mirror-sheet"
+        class="ntg-sheet-backdrop"
+        phx-click="close_md_mirror"
+      >
+        <div
+          class="ntg-sheet"
+          id="md-mirror-sheet-panel"
+          role="dialog"
+          aria-label="MD kopyası"
+          phx-click-away="close_md_mirror"
+        >
+          <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-base-300"></div>
+          <p class="text-sm font-semibold">MD kopyası</p>
+          <p class="mt-1 text-xs opacity-60">
+            İstersen bu not MD olarak sunucuda ve laptopta durur. Kaynak kayıt veritabanıdır.
+            Şifre bloğu dosyaya yazılmaz. Her klasörde DOX AGENTS.md sözleşmesi durur.
+          </p>
+          <div class="mt-4 grid gap-2">
+            <button
+              id="md-mirror-enable"
+              type="button"
+              class="btn btn-primary min-h-11"
+              phx-click="set_md_mirror"
+              phx-value-enabled={if(@note.md_mirror, do: "false", else: "true")}
+              phx-value-folder={@note.md_folder || "notlar"}
+            >
+              {if @note.md_mirror, do: "MD kopyasını kapat", else: "MD kopyasını aç"}
+            </button>
+            <p class="text-xs font-semibold uppercase tracking-wide opacity-50">Klasör</p>
+            <div id="md-mirror-folders" class="grid grid-cols-3 gap-2">
+              <button
+                :for={folder <- MdMirror.folders()}
+                id={"md-mirror-folder-#{folder}"}
+                type="button"
+                class={["btn btn-sm min-h-11", @note.md_folder == folder && "btn-primary"]}
+                phx-click="set_md_mirror"
+                phx-value-enabled="true"
+                phx-value-folder={folder}
+              >
+                {MdMirror.folder_label(folder)}
+              </button>
+            </div>
+            <button
+              id="md-mirror-pick-folder"
+              type="button"
+              class="btn btn-outline min-h-11"
+              data-md-pick-folder
+            >
+              Laptop klasörü seç
+            </button>
+            <.link
+              id="md-mirror-download"
+              href={~p"/admin/notingen/n/#{@note.id}/md"}
+              class="btn btn-ghost min-h-11"
+            >
+              MD indir
+            </.link>
+          </div>
+        </div>
+      </div>
+
+      <div
         :if={@action_note}
         id="note-actions"
         class="ntg-sheet-backdrop"
@@ -1942,6 +2427,16 @@ defmodule EAnyPanelWeb.HomeLive do
     """
   end
 
+  defp maybe_push_md_mirror(socket, %{md_mirror: true} = note) do
+    push_event(
+      socket,
+      "md-mirror:write",
+      MdMirror.laptop_payload(socket.assigns.current_user.id, note)
+    )
+  end
+
+  defp maybe_push_md_mirror(socket, _note), do: socket
+
   defp note_has_password?(user_id, note_id) do
     Content.list_blocks(user_id, note_id)
     |> Enum.any?(fn b -> b.type == "password" or b.shareable == false end)
@@ -1959,6 +2454,7 @@ defmodule EAnyPanelWeb.HomeLive do
   defp template_title(%{slug: "yapilacaklar"}), do: gettext("Todos")
   defp template_title(%{slug: "gunluk"}), do: gettext("Journal")
   defp template_title(%{slug: "toplanti"}), do: gettext("Meeting note")
+  defp template_title(%{slug: "sap-erisim"}), do: gettext("SAP access / support")
   defp template_title(%{title: title}), do: title
   defp template_title(_), do: gettext("Template")
 

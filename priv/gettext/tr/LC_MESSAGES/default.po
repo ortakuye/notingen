@@ -1639,3 +1639,87 @@ msgstr "mesaj"
 #, elixir-autogen, elixir-format
 msgid "Reminder added"
 msgstr "Anımsatıcı eklendi"
+
+msgid "Closed"
+msgstr "Kapandı"
+
+msgid "Could not restore that revision."
+msgstr "Bu kayıt geri alınamadı."
+
+msgid "Do not store passwords, tokens, or activation links."
+msgstr "Şifre, token veya aktivasyon bağlantısı kaydetme."
+
+msgid "Fee / decision"
+msgstr "Ücret / karar"
+
+msgid "History"
+msgstr "Tarihçe"
+
+msgid "Keep this device copy"
+msgstr "Bu cihazdaki kopyayı tut"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "Note not found."
+msgstr "Not bulunamadı."
+
+msgid "Open source"
+msgstr "Kaynağı aç"
+
+msgid "Pending step"
+msgstr "Bekleyen adım"
+
+msgid "Public ticket or portal link only. No passwords, tokens, or activation links."
+msgstr "Yalnız genel talep veya portal bağlantısı. Şifre, token veya aktivasyon bağlantısı yok."
+
+msgid "Restore"
+msgstr "Geri al"
+
+msgid "Retry save"
+msgstr "Yeniden kaydet"
+
+msgid "SAP access / support"
+msgstr "SAP erişim / destek"
+
+msgid "Save conflict"
+msgstr "Kayıt çakışması"
+
+msgid "Save failed. Your draft is kept on this device."
+msgstr "Kayıt başarısız. Taslak bu cihazda duruyor."
+
+msgid "Save pending"
+msgstr "Kayıt bekliyor"
+
+msgid "Save pending. Reconnect to finish saving."
+msgstr "Kayıt bekliyor. Bitirmek için yeniden bağlan."
+
+msgid "Saved copies"
+msgstr "Kayıtlı kopyalar"
+
+msgid "Source link"
+msgstr "Kaynak bağlantı"
+
+msgid "Source link could not be saved."
+msgstr "Kaynak bağlantı kaydedilemedi."
+
+msgid "Status could not be saved."
+msgstr "Durum kaydedilemedi."
+
+msgid "The server copy and this device copy are both kept until you choose."
+msgstr "Sunucu kopyası ve bu cihazdaki kopya sen seçene kadar durur."
+
+msgid "This note changed elsewhere. Choose which copy to keep."
+msgstr "Bu not başka yerde değişti. Hangi kopyanın kalacağını seç."
+
+msgid "Unsaved draft"
+msgstr "Kaydedilmemiş taslak"
+
+msgid "Use an http or https link."
+msgstr "http veya https bağlantısı kullan."
+
+msgid "Use server copy"
+msgstr "Sunucu kopyasını kullan"
+
+msgid "Waiting"
+msgstr "Bekliyor"

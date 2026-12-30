@@ -14,15 +14,28 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.30-fitness-gorsel-video"
+    assert wizard.version == "2026.12.30-not-md-kota"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "fitness-unite-kapaklari"))
-    assert Enum.any?(wizard.steps, &(&1.id == "fitness-sinav-video"))
-    assert Enum.any?(wizard.steps, &(&1.id == "futbol-gorsel-durur"))
+    assert Enum.any?(wizard.steps, &(&1.id == "not-ac-duzenle"))
+    assert Enum.any?(wizard.steps, &(&1.id == "md-kopyasi-ac"))
+    assert Enum.any?(wizard.steps, &(&1.id == "kotalar-ac"))
+    assert Enum.any?(wizard.steps, &(&1.id == "fitness-durur"))
+    previous_fitness_visuals = TestWizards.get_wizard("2026.12.30-fitness-gorsel-video")
+    assert Enum.any?(previous_fitness_visuals.steps, &(&1.id == "fitness-unite-kapaklari"))
+    assert Enum.any?(previous_fitness_visuals.steps, &(&1.id == "fitness-sinav-video"))
+    assert Enum.any?(previous_fitness_visuals.steps, &(&1.id == "futbol-gorsel-durur"))
     previous_aktif = TestWizards.get_wizard("2026.12.26-aktif-moduller-ana-menu")
     assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-ac-ana-menu"))
     assert Enum.any?(previous_aktif.steps, &(&1.id == "futbol-tek-dokunus"))
     assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-kapat-menu-temiz"))
+    sap_save = TestWizards.get_wizard("2026.12.22-sap-access-save")
+    assert Enum.any?(sap_save.steps, &(&1.id == "sap-sablon-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "not-listeden-ac"))
+    assert Enum.any?(sap_save.steps, &(&1.id == "yeni-not-govde"))
+    md_mirror = TestWizards.get_wizard("2026.12.29-md-mirror")
+    assert Enum.any?(md_mirror.steps, &(&1.id == "md-menu"))
+    assert Enum.any?(md_mirror.steps, &(&1.id == "md-ajan-klasor"))
+    assert Enum.any?(md_mirror.steps, &(&1.id == "md-sunucu"))
     previous_beslenme = TestWizards.get_wizard("2026.12.26-futbol-beslenme")
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-ac"))
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-kartlar"))
@@ -62,6 +75,9 @@ defmodule EAnyPanel.TestWizardsTest do
     previous_akis = TestWizards.get_wizard("2026.12.25-akis-pin")
     assert Enum.any?(previous_akis.steps, &(&1.id == "link-pinle"))
     assert Enum.any?(previous_akis.steps, &(&1.id == "fikir-yayinla"))
+    quotas = TestWizards.get_wizard("2026.12.23-uyelik-kotalari")
+    assert Enum.any?(quotas.steps, &(&1.id == "kotalar-sayfa"))
+    assert Enum.any?(quotas.steps, &(&1.id == "kotalar-elle-kaydet"))
     previous_guest = TestWizards.get_wizard("2026.12.22-guest-names-admin-lock")
     assert Enum.any?(previous_guest.steps, &(&1.id == "profil-gorunen-ad"))
     assert Enum.any?(previous_guest.steps, &(&1.id == "yonetim-uye-admin"))
@@ -95,7 +111,12 @@ defmodule EAnyPanel.TestWizardsTest do
 
     assert Enum.any?(
              TestWizards.list_wizards(),
-             &(&1.version == "2026.12.22-guest-names-admin-lock")
+             &(&1.version == "2026.12.29-md-mirror")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.22-sap-access-save")
            )
 
     assert Enum.any?(
@@ -160,7 +181,22 @@ defmodule EAnyPanel.TestWizardsTest do
 
     assert Enum.any?(
              TestWizards.list_wizards(),
+             &(&1.version == "2026.12.29-md-mirror")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
              &(&1.version == "2026.12.30-fitness-gorsel-video")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.30-not-md-kota")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.23-uyelik-kotalari")
            )
   end
 
