@@ -627,6 +627,12 @@ body {
 }
 
 .note-editor-modes.hidden { display: none !important; }
+.writing-trace { margin-top: 1.5rem; opacity: 0.45; font-size: 0.75rem; }
+.ink-fresh { caret-color: #1d4d3a; }
+@media (prefers-reduced-motion: reduce) {
+  .ink-fresh { caret-color: auto; }
+}
+html[data-appearance="eink"] .ink-fresh { caret-color: auto; }
 .publish-undo-bar {
   position: fixed;
   left: 0.75rem;

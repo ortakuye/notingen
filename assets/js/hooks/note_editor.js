@@ -87,6 +87,16 @@ function cleanPaste(html) {
 }
 
 const NoteEditor = {
+  loadTypingFeel() {
+    const start = () => {
+      import("../typing_feel").then((mod) => {
+        if (this.editor) mod.attachTypingFeel(this)
+      })
+    }
+    this.el.addEventListener("pointerdown", start, {once: true})
+    if ("requestIdleCallback" in window) requestIdleCallback(() => import("../typing_feel"))
+  },
+
   mounted() {
     this.saving = false
     this.slashOpen = false
@@ -172,6 +182,7 @@ const NoteEditor = {
     window.setTimeout(() => this.syncQuietChrome(), 50)
     this.applyModeUi()
     this.focusEditor()
+    this.loadTypingFeel()
 
     this.handleEvent("note-editor:set", ({markdown, rev, force}) => {
       const next = markdown || ""
