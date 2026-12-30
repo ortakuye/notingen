@@ -130,6 +130,8 @@ defmodule EAnyPanel.Akis.Rss do
     |> String.replace(~r/<!\[CDATA\[(.*?)\]\]>/s, "\\1")
     |> String.replace(~r/<[^>]+>/, " ")
     |> decode()
+    |> decode()
+    |> String.replace(~r/<[^>]+>/, " ")
     |> String.replace(~r/\s+/u, " ")
     |> String.trim()
   end
@@ -144,6 +146,28 @@ defmodule EAnyPanel.Akis.Rss do
     |> String.replace("&#39;", "'")
     |> String.replace("&apos;", "'")
     |> String.replace("&amp;", "&")
+    |> String.replace("&nbsp;", " ")
+    |> decode_numeric()
+  end
+
+  defp decode_numeric(text) do
+    text
+    |> then(fn value ->
+      Regex.replace(~r/&#(\d+);/, value, fn _, digits ->
+        case Integer.parse(digits) do
+          {code, ""} when code in 32..0x10FFFF -> <<code::utf8>>
+          _ -> " "
+        end
+      end)
+    end)
+    |> then(fn value ->
+      Regex.replace(~r/&#x([0-9A-Fa-f]+);/, value, fn _, digits ->
+        case Integer.parse(digits, 16) do
+          {code, ""} when code in 32..0x10FFFF -> <<code::utf8>>
+          _ -> " "
+        end
+      end)
+    end)
   end
 
   defp parse_time(nil), do: nil

@@ -137,7 +137,7 @@ defmodule EAnyPanel.Sources do
       account = link_account(user.id)
       external = safe
       preview = safe_preview(safe)
-      item_title = blank_to(title, preview[:title] || host(safe))
+      item_title = blank_to(title, youtube_title(safe) || preview[:title] || host(safe))
       body = link_body(safe, preview)
 
       ingest(user, account, %{
@@ -475,6 +475,24 @@ defmodule EAnyPanel.Sources do
       account ->
         account
     end
+  end
+
+  defp youtube_title(url) do
+    host = host(url)
+
+    if String.contains?(host, "youtube.") or host == "youtu.be" do
+      endpoint = "https://www.youtube.com/oembed?format=json&url=" <> URI.encode_www_form(url)
+
+      case Req.get(endpoint, receive_timeout: 4_000) do
+        {:ok, %{status: 200, body: %{"title" => title}}} when is_binary(title) and title != "" ->
+          title
+
+        _ ->
+          nil
+      end
+    end
+  rescue
+    _ -> nil
   end
 
   defp safe_preview(url) do
