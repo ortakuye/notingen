@@ -52,7 +52,15 @@ config :logger, :default_formatter,
 config :phoenix, :json_library, Jason
 
 # Login hands off a short-lived signed token in the query string.
-config :phoenix, :filter_parameters, ["password", "token", "secret", "totp"]
+config :phoenix, :filter_parameters, [
+  "password",
+  "token",
+  "secret",
+  "totp",
+  "email",
+  "code",
+  "passphrase"
+]
 
 # Gettext: English is the source and default locale
 config :e_any_panel, EAnyPanelWeb.Gettext,
