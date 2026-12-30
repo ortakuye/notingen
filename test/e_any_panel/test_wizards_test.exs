@@ -14,11 +14,15 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.26-aktif-moduller-ana-menu"
+    assert wizard.version == "2026.12.30-fitness-gorsel-video"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "modul-ac-ana-menu"))
-    assert Enum.any?(wizard.steps, &(&1.id == "futbol-tek-dokunus"))
-    assert Enum.any?(wizard.steps, &(&1.id == "modul-kapat-menu-temiz"))
+    assert Enum.any?(wizard.steps, &(&1.id == "fitness-unite-kapaklari"))
+    assert Enum.any?(wizard.steps, &(&1.id == "fitness-sinav-video"))
+    assert Enum.any?(wizard.steps, &(&1.id == "futbol-gorsel-durur"))
+    previous_aktif = TestWizards.get_wizard("2026.12.26-aktif-moduller-ana-menu")
+    assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-ac-ana-menu"))
+    assert Enum.any?(previous_aktif.steps, &(&1.id == "futbol-tek-dokunus"))
+    assert Enum.any?(previous_aktif.steps, &(&1.id == "modul-kapat-menu-temiz"))
     previous_beslenme = TestWizards.get_wizard("2026.12.26-futbol-beslenme")
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-ac"))
     assert Enum.any?(previous_beslenme.steps, &(&1.id == "beslenme-kartlar"))
@@ -152,6 +156,11 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.26-aktif-moduller-ana-menu")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.30-fitness-gorsel-video")
            )
   end
 

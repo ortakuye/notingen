@@ -111,11 +111,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
           <img
             :if={unit.cover}
             id={"skill-unit-cover-#{unit.id}"}
-            class="skill-unit-cover-img"
+            class="skill-unit-cover-img object-cover"
             src={unit.cover}
             alt={unit.title}
-            width="960"
-            height="540"
+            width="1280"
+            height="720"
+            decoding="async"
           />
           <div class="skill-unit-cover-copy">
             <h2 class="skill-unit-title">{unit.title}</h2>
@@ -187,11 +188,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     <figure id={"move-diagram-#{@move.id}"} class="move-diagram-card">
       <img
         :if={@cover}
-        class="move-diagram"
+        class="move-diagram object-cover"
         src={@cover}
         alt={"#{@move.title} hareket şeması"}
-        width="960"
-        height="540"
+        width="1280"
+        height="720"
+        decoding="async"
       />
       <svg :if={!@cover} viewBox="0 0 320 180" class="move-diagram" role="img">
         <rect width="320" height="180" rx="16" fill="#0f241c" />
@@ -239,9 +241,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
     >
       <img
         id="move-youtube-thumb"
-        class="move-yt-thumb"
+        class="move-yt-thumb object-cover"
         src={@thumb}
         alt={"#{@move.title} videosu"}
+        width="1280"
+        height="720"
+        decoding="async"
         data-fallback={@cover}
         phx-hook="YtThumb"
         onerror="this.onerror=null;this.src=this.dataset.fallback"
@@ -414,11 +419,12 @@ defmodule EAnyPanelWeb.SkillPathComponents do
       <img
         :if={@cover}
         id="today-task-visual"
-        class="today-hero-visual"
+        class="today-hero-visual object-cover"
         src={@cover}
         alt={@step.title}
-        width="960"
-        height="540"
+        width="1280"
+        height="720"
+        decoding="async"
       />
       <p id="today-task-tip" class="today-hero-tip">{@step.tip}</p>
       <p id="today-task-stars" class="today-hero-stars" aria-label={"#{@task.stars} yıldız"}>

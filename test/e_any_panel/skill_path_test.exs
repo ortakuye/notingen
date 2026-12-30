@@ -428,12 +428,25 @@ defmodule EAnyPanel.SkillPathTest do
 
     for path <- [evde, park, salon] do
       cover =
-        Path.join([priv, "static", "images", "gelisim", "fitness", "units", "#{path.id}.svg"])
+        Path.join([priv, "static", "images", "gelisim", "fitness", "units", "#{path.id}.jpg"])
 
       assert File.regular?(cover), "missing fitness unit cover #{path.id}"
 
+      refute File.regular?(
+               Path.join([
+                 priv,
+                 "static",
+                 "images",
+                 "gelisim",
+                 "fitness",
+                 "units",
+                 "#{path.id}.svg"
+               ])
+             )
+
       for step <- path.steps do
-        assert Packs.move(fitness, step.move_id)
+        move = Packs.move(fitness, step.move_id)
+        assert move
 
         move_cover =
           Path.join([
@@ -443,11 +456,49 @@ defmodule EAnyPanel.SkillPathTest do
             "gelisim",
             "fitness",
             "moves",
-            "#{step.move_id}.svg"
+            "#{step.move_id}.jpg"
           ])
 
         assert File.regular?(move_cover), "missing fitness move cover #{step.move_id}"
+
+        refute File.regular?(
+                 Path.join([
+                   priv,
+                   "static",
+                   "images",
+                   "gelisim",
+                   "fitness",
+                   "moves",
+                   "#{step.move_id}.svg"
+                 ])
+               )
+
+        assert is_binary(move.youtube_id) and move.youtube_id != "",
+               "missing fitness youtube_id #{step.move_id}"
       end
+    end
+  end
+
+  test "every fitness move has a local photo and a youtube tutorial id" do
+    fitness = Packs.get!("fitness")
+    priv = :code.priv_dir(:e_any_panel) |> to_string()
+
+    assert length(fitness.moves) == 13
+
+    for move <- fitness.moves do
+      cover =
+        Path.join([priv, "static", "images", "gelisim", "fitness", "moves", "#{move.id}.jpg"])
+
+      assert File.regular?(cover), "missing fitness move photo #{move.id}"
+      assert is_binary(move.youtube_id), "missing youtube_id for #{move.id}"
+      assert String.match?(move.youtube_id, ~r/^[A-Za-z0-9_-]{11}$/)
+    end
+
+    for unit <- fitness.units do
+      cover =
+        Path.join([priv, "static", "images", "gelisim", "fitness", "units", "#{unit.id}.jpg"])
+
+      assert File.regular?(cover), "missing fitness unit photo #{unit.id}"
     end
   end
 

@@ -451,7 +451,7 @@ defmodule EAnyPanel.SkillPath.Packs.Fitness do
       target: target,
       steps: steps,
       tip: tip,
-      youtube_id: nil,
+      youtube_id: youtube_id(id),
       youtube_query: "#{title} beginner form",
       home_safe?: env == "fitness_evde",
       quiet?: env == "fitness_evde",
@@ -465,4 +465,20 @@ defmodule EAnyPanel.SkillPath.Packs.Fitness do
 
   defp move_kind(axis) when axis in ~w(mobility habit), do: "condition"
   defp move_kind(_), do: "skill"
+
+  # Verified tutorial IDs from docs/fitness-media/manifest.json
+  defp youtube_id("evde-sinav"), do: "RyzxRrBHn7k"
+  defp youtube_id("evde-mekik"), do: "PL0qkUkWTZk"
+  defp youtube_id("evde-squat"), do: "EI2kwv_jmMY"
+  defp youtube_id("evde-plank"), do: "3ZRCc_B-6H4"
+  defp youtube_id("evde-mobilite"), do: "UOc2qaogics"
+  defp youtube_id("park-bank-sinav"), do: "0JUrOH--Kdk"
+  defp youtube_id("park-barfiks"), do: "0_YZc2yuKkE"
+  defp youtube_id("park-squat"), do: "bTmRWXbkNGQ"
+  defp youtube_id("park-adim"), do: "T7PT5nVHE6s"
+  defp youtube_id("salon-itis"), do: "2wFMkurVmrQ"
+  defp youtube_id("salon-cekis"), do: "DOlLdf20xf0"
+  defp youtube_id("salon-bacak"), do: "2q7kXFKsIwY"
+  defp youtube_id("salon-core"), do: "ZBMFwWSuVK0"
+  defp youtube_id(_), do: nil
 end

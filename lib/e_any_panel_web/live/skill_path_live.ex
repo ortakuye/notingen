@@ -899,11 +899,12 @@ defmodule EAnyPanelWeb.SkillPathLive do
       >
         <img
           :if={UI.move_cover_src(move.id, @pack.id)}
-          class="skill-library-thumb"
+          class="skill-library-thumb object-cover"
           src={UI.move_cover_src(move.id, @pack.id)}
           alt=""
           width="160"
           height="90"
+          decoding="async"
         />
         <span>{move.title}</span>
       </.link>
