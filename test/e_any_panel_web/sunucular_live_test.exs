@@ -32,6 +32,8 @@ defmodule EAnyPanelWeb.SunucularLiveTest do
     assert has_element?(detail, "#server-services")
     assert has_element?(detail, "#service-group-izleme")
     assert has_element?(detail, "#ssh-form")
+    assert has_element?(detail, "#server-md-mirror")
+    assert has_element?(detail, "#server-md-pick-folder")
 
     panel = Enum.find(host.services, &(&1.name == "e-any-panel"))
     assert panel

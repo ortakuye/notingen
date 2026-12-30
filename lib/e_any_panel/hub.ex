@@ -47,25 +47,40 @@ defmodule EAnyPanel.Hub do
   end
 
   def save(user_id, nil, attrs) do
-    attrs = ensure_private_default(attrs) |> Map.drop(["expected_rev", "rev"])
+    attrs =
+      ensure_private_default(attrs)
+      |> Map.drop(["expected_rev", "rev", "md_mirror", "md_folder"])
 
-    Repo.transaction(fn ->
-      case %HubEntry{user_id: user_id, rev: 1} |> HubEntry.changeset(attrs) |> Repo.insert() do
-        {:ok, entry} ->
-          _ = store_revision(entry, "create")
-          entry
+    result =
+      Repo.transaction(fn ->
+        case %HubEntry{user_id: user_id, rev: 1} |> HubEntry.changeset(attrs) |> Repo.insert() do
+          {:ok, entry} ->
+            _ = store_revision(entry, "create")
+            entry
 
-        {:error, changeset} ->
-          Repo.rollback(changeset)
-      end
-    end)
+          {:error, changeset} ->
+            Repo.rollback(changeset)
+        end
+      end)
+
+    maybe_sync_md_mirror(user_id, result)
   end
 
   def save(user_id, id, attrs) do
     # Visibility can only leave private through Sharing.share!/3, never via save/3.
     attrs = stringify(attrs)
     expected_rev = parse_rev(Map.get(attrs, "expected_rev"))
-    attrs = Map.drop(attrs, ["visibility", "public_slug", "shared_at", "expected_rev", "rev"])
+
+    attrs =
+      Map.drop(attrs, [
+        "visibility",
+        "public_slug",
+        "shared_at",
+        "expected_rev",
+        "rev",
+        "md_mirror",
+        "md_folder"
+      ])
 
     case get(user_id, id) do
       nil ->
@@ -89,20 +104,23 @@ defmodule EAnyPanel.Hub do
                 changeset
               end
 
-            Repo.transaction(fn ->
-              case Repo.update(changeset) do
-                {:ok, updated} ->
-                  if body_write? and (updated.rev || 1) != current_rev do
-                    _ = store_revision(updated, "autosave")
-                    _ = prune_revisions(updated.id)
-                  end
+            result =
+              Repo.transaction(fn ->
+                case Repo.update(changeset) do
+                  {:ok, updated} ->
+                    if body_write? and (updated.rev || 1) != current_rev do
+                      _ = store_revision(updated, "autosave")
+                      _ = prune_revisions(updated.id)
+                    end
 
-                  updated
+                    updated
 
-                {:error, changeset} ->
-                  Repo.rollback(changeset)
-              end
-            end)
+                  {:error, changeset} ->
+                    Repo.rollback(changeset)
+                end
+              end)
+
+            maybe_sync_md_mirror(user_id, result)
         end
     end
   end
@@ -162,6 +180,7 @@ defmodule EAnyPanel.Hub do
 
   def delete(user_id, id) do
     entry = get!(user_id, id)
+    _ = safe_md_mirror_remove(user_id, entry)
     _ = EAnyPanel.Domains.delete_for_note(user_id, entry.id)
     Repo.delete(entry)
   end
@@ -387,6 +406,25 @@ defmodule EAnyPanel.Hub do
       {n, _} -> round(n * @workday_minutes)
       :error -> 0
     end
+  end
+
+  defp maybe_sync_md_mirror(user_id, {:ok, entry}) do
+    _ = safe_md_mirror_sync(user_id, entry)
+    {:ok, entry}
+  end
+
+  defp maybe_sync_md_mirror(_user_id, other), do: other
+
+  defp safe_md_mirror_sync(user_id, entry) do
+    EAnyPanel.Notes.MdMirror.sync_if_enabled(user_id, entry)
+  rescue
+    _ -> :ok
+  end
+
+  defp safe_md_mirror_remove(user_id, entry) do
+    EAnyPanel.Notes.MdMirror.remove(user_id, entry)
+  rescue
+    _ -> :ok
   end
 
   defp parse_id(id) when is_integer(id) and id > 0, do: {:ok, id}
