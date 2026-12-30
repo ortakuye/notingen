@@ -2,6 +2,7 @@ defmodule EAnyPanelWeb.HomeLive do
   use EAnyPanelWeb, :live_view
 
   alias EAnyPanel.{
+    Blog,
     Capabilities,
     Cards,
     Content,
@@ -80,7 +81,15 @@ defmodule EAnyPanelWeb.HomeLive do
          note_blocks: [],
          save_conflict: nil,
          note_revisions: [],
-         case_track?: false
+         case_track?: false,
+         blog_site: nil,
+         blog_post: nil,
+         blog_media: []
+       )
+       |> allow_upload(:blog_media,
+         accept: :any,
+         max_entries: 8,
+         max_file_size: 50_000_000
        )
        |> load_notes()}
     else
@@ -783,6 +792,69 @@ defmodule EAnyPanelWeb.HomeLive do
      |> put_flash(:error, "Laptop MD kopyası yazılamadı. MD indir kullanın.")}
   end
 
+  def handle_event("validate_blog_media", _params, socket), do: {:noreply, socket}
+
+  def handle_event("save_blog_media", _params, socket) do
+    user_id = socket.assigns.current_user.id
+    note = socket.assigns.note
+
+    results =
+      consume_uploaded_entries(socket, :blog_media, fn %{path: path}, entry ->
+        bytes = File.read!(path)
+
+        {:ok,
+         Blog.Media.store(user_id, note.id, entry.client_name, bytes,
+           content_type: entry.client_type
+         )}
+      end)
+
+    failed =
+      Enum.any?(results, fn
+        {:ok, _} -> false
+        _ -> true
+      end)
+
+    socket =
+      socket
+      |> assign(blog_media: Blog.Media.list_for_note(user_id, note.id))
+      |> then(fn s ->
+        if failed,
+          do: put_flash(s, :error, "Bazı dosyalar eklenemedi. Biçim ve boyut sınırına bak."),
+          else: put_flash(s, :info, "Medya eklendi.")
+      end)
+
+    {:noreply, socket}
+  end
+
+  def handle_event("publish_blog", _params, socket) do
+    case Blog.publish(socket.assigns.current_user, socket.assigns.note.id) do
+      {:ok, post} ->
+        {:noreply,
+         socket
+         |> assign(blog_post: post)
+         |> put_flash(:info, "Not blogda yayınlandı.")}
+
+      {:error, :no_blog} ->
+        {:noreply, put_flash(socket, :error, "Önce Blog sayfasından adres seç.")}
+
+      {:error, :rate_limited} ->
+        {:noreply, put_flash(socket, :error, "Çok sık yayın. Biraz bekle.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Yayınlanamadı.")}
+    end
+  end
+
+  def handle_event("unpublish_blog", _params, socket) do
+    case Blog.unpublish(socket.assigns.current_user, socket.assigns.note.id) do
+      {:ok, _} ->
+        {:noreply, socket |> assign(blog_post: nil) |> put_flash(:info, "Yayından kaldırıldı.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Kaldırılamadı.")}
+    end
+  end
+
   def handle_event("ask_share", %{"visibility" => visibility}, socket)
       when visibility in ~w(followers public) do
     note = socket.assigns.note
@@ -973,6 +1045,9 @@ defmodule EAnyPanelWeb.HomeLive do
       |> assign(
         note: note,
         note_has_password?: has_password?,
+        blog_site: Blog.get_site_for_user(user_id),
+        blog_post: Blog.published_post_for_note(user_id, note.id),
+        blog_media: Blog.Media.list_for_note(user_id, note.id),
         page_title: note.title,
         editor_status: "",
         view: if(domain, do: "domains", else: "all"),
@@ -1569,6 +1644,80 @@ defmodule EAnyPanelWeb.HomeLive do
           </section>
 
           <EAnyPanelWeb.DomainNote.summary :if={@domain} domain={@domain} />
+
+          <section
+            :if={@blog_site}
+            id="note-blog-bar"
+            class="mt-3 rounded-2xl border border-base-300 p-3 grid gap-2"
+          >
+            <p :if={@blog_post} id="note-blog-public" class="text-sm font-medium">
+              Bu not blogda yayında.
+            </p>
+            <p :if={@blog_post} id="note-blog-link" class="break-all text-xs">
+              <a
+                class="link"
+                href={Blog.canonical_post(@blog_site, @blog_post)}
+                target="_blank"
+                rel="noopener"
+              >
+                {Blog.canonical_post(@blog_site, @blog_post)}
+              </a>
+            </p>
+            <p
+              :if={@blog_post && Blog.stale?(@blog_post, @note)}
+              id="note-blog-stale"
+              class="text-xs opacity-70"
+            >
+              Son düzenleme henüz yayında değil. Güncelle ile yayınlanır.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                :if={is_nil(@blog_post)}
+                id="note-blog-publish"
+                type="button"
+                class="btn btn-primary btn-sm min-h-11"
+                phx-click="publish_blog"
+              >
+                Yayınla
+              </button>
+              <button
+                :if={@blog_post}
+                id="note-blog-update"
+                type="button"
+                class="btn btn-outline btn-sm min-h-11"
+                phx-click="publish_blog"
+              >
+                Yayındaki kopyayı güncelle
+              </button>
+              <button
+                :if={@blog_post}
+                id="note-blog-unpublish"
+                type="button"
+                class="btn btn-ghost btn-sm min-h-11"
+                phx-click="unpublish_blog"
+              >
+                Yayından kaldır
+              </button>
+            </div>
+            <form
+              id="note-blog-media-form"
+              phx-change="validate_blog_media"
+              phx-submit="save_blog_media"
+              class="grid gap-2"
+            >
+              <label class="text-xs opacity-70" for={@uploads.blog_media.ref}>
+                Fotoğraf, video, ses veya dosya
+              </label>
+              <.live_file_input upload={@uploads.blog_media} />
+              <p id="note-blog-limits" class="text-xs opacity-60">{Blog.Media.limits_text()}</p>
+              <button id="note-blog-media-save" type="submit" class="btn btn-outline btn-sm min-h-11">
+                Ekle
+              </button>
+            </form>
+            <ul :if={@blog_media != []} id="note-blog-media-list" class="text-xs grid gap-1">
+              <li :for={item <- @blog_media}>{item.kind}: {item.original_filename}</li>
+            </ul>
+          </section>
 
           <div class="note-editor-wrap relative mt-4 min-w-0" id="note-editor-shell">
             <div

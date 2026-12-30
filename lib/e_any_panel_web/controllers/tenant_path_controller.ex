@@ -7,7 +7,19 @@ defmodule EAnyPanelWeb.TenantPathController do
   Public path address `https://notingen.com/:slug` for tenants with `url_mode=path`.
   Logged-in owner goes to NOTINGEN; everyone else to login.
   """
-  def show(conn, %{"tenant_slug" => slug}) do
+  def show(conn, %{"tenant_slug" => slug} = params) do
+    case EAnyPanel.Blog.get_public_site(slug) do
+      %{} ->
+        conn
+        |> put_view(html: EAnyPanelWeb.BlogHTML)
+        |> EAnyPanelWeb.BlogController.home(Map.put(params, "handle", slug))
+
+      nil ->
+        tenant_show(conn, slug)
+    end
+  end
+
+  defp tenant_show(conn, slug) do
     case Tenants.get_path_tenant(slug) do
       nil ->
         conn

@@ -1,0 +1,42 @@
+defmodule EAnyPanelWeb.BlogHTML do
+  use EAnyPanelWeb, :html
+
+  embed_templates "blog_html/*"
+
+  def media_items(post) do
+    case post.media do
+      %{"items" => items} when is_list(items) -> items
+      _ -> []
+    end
+  end
+
+  def media_src(_site, token, :subdomain), do: "/m/#{token}"
+  def media_src(site, token, _), do: "/#{site.handle}/m/#{token}"
+
+  def post_href(_site, post, :subdomain), do: "/#{post.slug}"
+  def post_href(site, post, _), do: "/#{site.handle}/#{post.slug}"
+
+  def home_href(_site, :subdomain), do: "/"
+  def home_href(site, _), do: "/#{site.handle}"
+
+  def rss_href(_site, :subdomain), do: "/rss.xml"
+  def rss_href(site, _), do: "/#{site.handle}/rss.xml"
+
+  def report_href(_site, _post, :subdomain), do: "/report"
+  def report_href(site, _post, _), do: "/#{site.handle}/report"
+
+  def format_date(%DateTime{} = dt) do
+    Calendar.strftime(dt, "%d.%m.%Y")
+  end
+
+  def format_date(_), do: ""
+
+  def public_html(site, post, mode) do
+    html = post.body_html || ""
+
+    Enum.reduce(media_items(post), html, fn item, acc ->
+      token = item["token"]
+      String.replace(acc, "/media-placeholder/#{token}", media_src(site, token, mode))
+    end)
+  end
+end

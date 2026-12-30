@@ -53,6 +53,15 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  pipeline :blog do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.Locale
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -124,6 +133,7 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/notingen/windows", DesktopController, :download_windows
     get "/admin/notingen/botlar/skill.md", SkillController, :download
     get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
+    get "/admin/notingen/blog/export", BlogExportController, :show
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -178,6 +188,8 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
+      live "/admin/notingen/blog", BlogSettingsLive, :index
+      live "/admin/notingen/blog/bildirimler", BlogAdminLive, :index
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index
       live "/admin/messages/:id", MessagesLive, :show
@@ -293,7 +305,31 @@ defmodule EAnyPanelWeb.Router do
     get "/mcp/tools", MCPController, :tools
   end
 
+  # Public blogs. Path form works on the main host before wildcard DNS.
+  scope "/", EAnyPanelWeb do
+    pipe_through :blog
+
+    get "/:handle/rss.xml", BlogController, :rss,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/m/:token", BlogController, :media,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/report", BlogController, :report_form,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    post "/:handle/report", BlogController, :report,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/:post_slug", BlogController, :show,
+      constraints: %{
+        handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/,
+        post_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/
+      }
+  end
+
   # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
+  # An active blog handle is served here as the public blog.
   scope "/", EAnyPanelWeb do
     pipe_through :browser
 

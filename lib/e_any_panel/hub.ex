@@ -182,6 +182,7 @@ defmodule EAnyPanel.Hub do
     entry = get!(user_id, id)
     _ = safe_md_mirror_remove(user_id, entry)
     _ = EAnyPanel.Domains.delete_for_note(user_id, entry.id)
+    _ = EAnyPanel.Blog.unpublish_deleted_note(user_id, entry.id)
     Repo.delete(entry)
   end
 

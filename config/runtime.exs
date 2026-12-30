@@ -20,6 +20,14 @@ if System.get_env("PHX_SERVER") do
   config :e_any_panel, EAnyPanelWeb.Endpoint, server: true
 end
 
+held_handles =
+  (System.get_env("NOTINGEN_BLOG_HOLD_HANDLES") || "")
+  |> String.split(",", trim: true)
+  |> Enum.map(&String.trim/1)
+  |> Enum.reject(&(&1 == ""))
+
+config :e_any_panel, :blog_held_handles, held_handles
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||

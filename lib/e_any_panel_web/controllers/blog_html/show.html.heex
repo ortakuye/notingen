@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang={assigns[:locale] || "tr"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{@post.title} · {@site.display_name}</title>
+    <meta name="description" content={@post.excerpt} />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href={@canonical} />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={@post.title} />
+    <meta property="og:description" content={@post.excerpt} />
+    <meta property="og:url" content={@canonical} />
+    <meta
+      :if={@post.cover_token}
+      property="og:image"
+      content={"#{EAnyPanel.Blog.canonical_origin()}#{media_src(@site, @post.cover_token, :path)}"}
+    />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+  </head>
+  <body class="blog-body">
+    <article id="blog-post" class={"blog-shell blog-post blog-post-#{@post.layout}"}>
+      <p class="blog-back"><a href={home_href(@site, @mode)}>{@site.display_name}</a></p>
+      <h1 id="blog-post-title">{@post.title}</h1>
+      <time id="blog-post-date" datetime={DateTime.to_iso8601(@post.published_at)}>
+        {format_date(@post.published_at)}
+      </time>
+
+      <div
+        :if={@post.layout in ["photo", "gallery", "video", "mixed", "audio"]}
+        id="blog-media"
+        class={"blog-media blog-media-#{@post.layout}"}
+      >
+        <%= for item <- media_items(@post) do %>
+          <figure id={"blog-media-#{item["token"]}"} class="blog-figure">
+            <%= cond do %>
+              <% item["kind"] == "photo" -> %>
+                <img
+                  src={media_src(@site, item["token"], @mode)}
+                  alt={if(item["alt"] in [nil, ""], do: @post.title, else: item["alt"])}
+                  loading="lazy"
+                />
+              <% item["kind"] == "video" -> %>
+                <video
+                  controls
+                  playsinline
+                  preload="metadata"
+                  controlslist="nodownload"
+                  src={media_src(@site, item["token"], @mode)}
+                >
+                </video>
+              <% item["kind"] == "audio" -> %>
+                <audio controls preload="metadata" src={media_src(@site, item["token"], @mode)}>
+                </audio>
+              <% true -> %>
+                <a href={media_src(@site, item["token"], @mode)}>
+                  {item["filename"] || gettext("File")}
+                </a>
+            <% end %>
+            <figcaption :if={item["caption"] not in [nil, ""]}>{item["caption"]}</figcaption>
+          </figure>
+        <% end %>
+      </div>
+
+      <div id="blog-post-body" class="blog-prose">
+        {raw(public_html(@site, @post, @mode))}
+      </div>
+
+      <footer class="blog-foot">
+        <a id="blog-copy-link" href={@canonical}>{gettext("Link")}</a>
+        <a id="blog-report-post" href={report_href(@site, @post, @mode)}>
+          {gettext("Report")}
+        </a>
+      </footer>
+    </article>
+    <script defer src="/blog.js">
+    </script>
+  </body>
+</html>

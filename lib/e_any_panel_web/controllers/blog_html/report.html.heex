@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{gettext("Report")}</title>
+    <link rel="stylesheet" href="/assets/css/app.css" />
+  </head>
+  <body class="blog-body">
+    <main id="blog-report-page" class="blog-shell">
+      <h1>{gettext("Report")}</h1>
+      <form
+        id="blog-report-form"
+        method="post"
+        action={
+          if(@mode == :subdomain, do: "/#{@site.handle}/report", else: "/#{@site.handle}/report")
+        }
+      >
+        <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
+        <input type="hidden" name="handle" value={@site.handle} />
+        <input type="hidden" name="post_slug" value={@slug || ""} />
+        <label>
+          {gettext("Reason")}
+          <select name="reason" id="blog-report-reason">
+            <option value="spam">Spam</option>
+            <option value="abuse">{gettext("Abuse")}</option>
+            <option value="copyright">{gettext("Copyright")}</option>
+            <option value="other">{gettext("Other")}</option>
+          </select>
+        </label>
+        <label>
+          {gettext("Detail")}
+          <textarea name="detail" id="blog-report-detail" maxlength="500"></textarea>
+        </label>
+        <button id="blog-report-submit" type="submit">{gettext("Send")}</button>
+      </form>
+    </main>
+  </body>
+</html>
