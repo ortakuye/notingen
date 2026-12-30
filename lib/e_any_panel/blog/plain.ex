@@ -23,7 +23,7 @@ defmodule EAnyPanel.Blog.Plain do
         href = origin <> "/" <> site.handle <> "/" <> post.slug
 
         [
-          if(format == :markdown, do: "### " <> clean(post.title), else: clean(post.title)),
+          if(format == :markdown, do: "### " <> clean(EAnyPanel.Blog.Html.clean_public_title(post.title)), else: clean(EAnyPanel.Blog.Html.clean_public_title(post.title))),
           clean(date(post.published_at)),
           clean(EAnyPanel.Blog.Html.excerpt(post.excerpt || "", [])),
           href,
@@ -43,7 +43,7 @@ defmodule EAnyPanel.Blog.Plain do
     href = origin <> "/" <> site.handle <> "/" <> post.slug
 
     title =
-      if format == :markdown, do: "# " <> clean(post.title), else: clean(post.title)
+      if format == :markdown, do: "# " <> clean(EAnyPanel.Blog.Html.clean_public_title(post.title)), else: clean(EAnyPanel.Blog.Html.clean_public_title(post.title))
 
     media =
       post
@@ -57,7 +57,7 @@ defmodule EAnyPanel.Blog.Plain do
       "",
       clean(
         EAnyPanel.Blog.Html.strip_media_markup(
-          EAnyPanel.Blog.Html.public_markdown(post.body_text || "")
+          EAnyPanel.Blog.Html.strip_mark_syntax(EAnyPanel.Blog.Html.strip_drawing_tokens(EAnyPanel.Blog.Html.public_markdown(EAnyPanel.Blog.Html.drop_repeated_title(post.body_text || "", post.title))))
         )
       ),
       media,

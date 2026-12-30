@@ -48,7 +48,10 @@ defmodule EAnyPanelWeb.BlogHTML do
 
   def public_html(site, post, mode) do
     tokens = Enum.map(media_items(post), & &1["token"])
-    html = EAnyPanel.Blog.Html.scrub_public_html(post.body_html || "", tokens)
+    html =
+      (post.body_html || "")
+      |> EAnyPanel.Blog.Html.scrub_public_html(tokens)
+      |> EAnyPanel.Blog.Html.drop_repeated_title_html(post.title)
 
     Enum.reduce(media_items(post), html, fn item, acc ->
       token = item["token"]
@@ -57,6 +60,7 @@ defmodule EAnyPanelWeb.BlogHTML do
   end
 
   def public_excerpt(post) do
-    EAnyPanel.Blog.Html.excerpt(post.excerpt || post.body_text || "", media_items(post))
+    source = EAnyPanel.Blog.Html.drop_repeated_title(post.excerpt || post.body_text || "", post.title)
+    EAnyPanel.Blog.Html.excerpt(source, media_items(post))
   end
 end
