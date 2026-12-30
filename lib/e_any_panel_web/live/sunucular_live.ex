@@ -12,7 +12,7 @@ defmodule EAnyPanelWeb.SunucularLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    if EAnyPanel.Accounts.personal_workspace?(user) do
+    if EAnyPanel.Accounts.admin?(user) do
       _ = Infra.ensure_defaults!(user.id)
 
       {:ok,

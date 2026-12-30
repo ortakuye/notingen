@@ -47,7 +47,7 @@ defmodule EAnyPanelWeb.GuestAdminLockTest do
              live(conn, ~p"/admin/dashboard")
   end
 
-  test "registered admin can open dashboard after membership", %{conn: conn} do
+  test "claimed member cannot open dashboard", %{conn: conn} do
     {:ok, guest} = Accounts.create_guest_user()
 
     {:ok, claimed} =
@@ -58,6 +58,20 @@ defmodule EAnyPanelWeb.GuestAdminLockTest do
       })
 
     conn = Plug.Test.init_test_session(conn, %{user_id: claimed.id})
+
+    assert {:error, {:redirect, %{to: "/admin/notingen"}}} =
+             live(conn, ~p"/admin/dashboard")
+  end
+
+  test "registered admin can open dashboard", %{conn: conn} do
+    admin =
+      Accounts.create_user!(%{
+        email: "adminweb#{System.unique_integer([:positive])}@example.com",
+        password: "Secret123!",
+        role: "admin"
+      })
+
+    conn = Plug.Test.init_test_session(conn, %{user_id: admin.id})
     {:ok, view, _} = live(conn, ~p"/admin/dashboard")
     assert has_element?(view, "#ops-home")
     assert has_element?(view, "#ops-account")

@@ -55,8 +55,8 @@ defmodule EAnyPanel.Accounts do
   def admin?(%User{} = user), do: not guest?(user) and user.role == "admin"
   def admin?(_), do: false
 
-  @doc "Personal NOTINGEN workspace: registered admin or try-before-register guest."
-  def personal_workspace?(%User{} = user), do: guest?(user) or admin?(user)
+  @doc "Personal NOTINGEN workspace: a guest or any registered member, scoped to their own data."
+  def personal_workspace?(%User{}), do: true
   def personal_workspace?(_), do: false
 
   @doc "Update user role + allowed tabs (admin only). Guests cannot become admin."
@@ -168,7 +168,7 @@ defmodule EAnyPanel.Accounts do
     user_attrs =
       user_attrs
       |> stringify_keys()
-      |> Map.put("role", Map.get(user_attrs, :role) || Map.get(user_attrs, "role") || "viewer")
+      |> Map.put("role", "viewer")
 
     tenant_attrs = stringify_keys(tenant_attrs)
 
@@ -463,7 +463,7 @@ defmodule EAnyPanel.Accounts do
     attrs = %{
       "email" => email,
       "username" => username,
-      "role" => "admin",
+      "role" => "viewer",
       "guest" => false,
       "display_name" => guest.display_name
     }

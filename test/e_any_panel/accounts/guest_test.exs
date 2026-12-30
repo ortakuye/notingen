@@ -30,8 +30,8 @@ defmodule EAnyPanel.Accounts.GuestTest do
              })
 
     refute claimed.guest
-    assert claimed.role == "admin"
-    assert Accounts.admin?(claimed)
+    assert claimed.role == "viewer"
+    refute Accounts.admin?(claimed)
     assert claimed.username == "ada"
     assert claimed.email == "ada@example.com"
     assert length(Hub.list(claimed.id, "note", "", "")) >= 1

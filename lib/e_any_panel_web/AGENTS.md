@@ -17,7 +17,7 @@ Phoenix HTTP/LiveView surface for NOTINGEN: mobile shell, notes-as-core, message
 - **Botlar** (`/admin/notingen/botlar`): MCP JSON, CLI, REST, SKILL.md copy/download. Home stays notes-only. Raw skill: `/skills/notingen/SKILL.md`
 - **Sunucu ve modül ayrımı** (`/admin/notingen/sunucu-ayrimi`): linked from Modules, never from Notes home. Shows node mode, maps a module to local or a remote self-host URL, probes `/api/node/info`, copies compose snippets
 - Guest approval (opt-in): public `/g/:token` shows only allowed blocks; password/vault never. Empty signer name falls back to a friendly guest name; the guest may type their own
-- Guest session: personal `/admin/notingen` stays open; `/admin/dashboard` and Admin nav require a registered (non-guest) member. Profile `#profile-display-name` shows the friendly guest name
+- Guest session: personal `/admin/notingen` stays open for guests and registered members. `/admin/dashboard`, servers, deploy, and node isolation require an admin, including direct LiveView mounts. Profile `#profile-display-name` shows the friendly guest name
 - **Şifreler** (`/admin/passwords`): saved list first; add form behind `#new-password-btn` / `#password-add-sheet`. Device vault, Vaultwarden, and panel secrets are collapsible. List HTML never includes raw secret values; reveal/copy fetch on demand
 - **Mesajlar** inbox: conversation list sits under search; `#messages-new` opens new chat + Spaces. Messaging stays feature-frozen; layout only
 - **Sunucular** (`/admin/notingen/sunucular`): pick host → resources (Netdata/Status/Portainer/Logs) → services by group → Aç/bağlan + SSH copy. Secrets stay in Şifreler/Vaultwarden. Linked domains open as notes

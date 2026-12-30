@@ -8,19 +8,26 @@ defmodule EAnyPanelWeb.NodeIsolationLive do
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
-    {:ok,
-     socket
-     |> assign(
-       current_scope: %{user: user},
-       page_title: "Sunucu ve modül ayrımı",
-       node_info: Node.info(),
-       snippet_full: Node.compose_snippet("full"),
-       snippet_onay: Node.compose_snippet("onay"),
-       env_full: Node.env_snippet("full"),
-       env_onay: Node.env_snippet("onay"),
-       probe_message: nil
-     )
-     |> load_routes()}
+    if EAnyPanel.Accounts.admin?(user) do
+      {:ok,
+       socket
+       |> assign(
+         current_scope: %{user: user},
+         page_title: "Sunucu ve modül ayrımı",
+         node_info: Node.info(),
+         snippet_full: Node.compose_snippet("full"),
+         snippet_onay: Node.compose_snippet("onay"),
+         env_full: Node.env_snippet("full"),
+         env_onay: Node.env_snippet("onay"),
+         probe_message: nil
+       )
+       |> load_routes()}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Yönetim için yönetici girişi gerekir.")
+       |> redirect(to: "/admin/notingen")}
+    end
   end
 
   def handle_event("save_route", %{"route" => params}, socket) do
