@@ -125,6 +125,16 @@ const NoteEditor = {
     if ("requestIdleCallback" in window) requestIdleCallback(() => import("./note_marks"))
   },
 
+  loadTypingFeel() {
+    const start = () => {
+      import("../typing_feel").then((mod) => {
+        if (this.editor) mod.attachTypingFeel(this)
+      })
+    }
+    this.el.addEventListener("pointerdown", start, {once: true})
+    if ("requestIdleCallback" in window) requestIdleCallback(() => import("../typing_feel"))
+  },
+
   startEditor() {
     this.saving = false
     this.slashOpen = false
@@ -214,6 +224,7 @@ const NoteEditor = {
     else this.watchForMarks()
     this.applyModeUi()
     this.focusEditor()
+    this.loadTypingFeel()
 
     this.handleEvent("note-editor:set", ({markdown, rev, force}) => {
       const next = markdown || ""

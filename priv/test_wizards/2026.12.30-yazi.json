@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.30-yazi",
+  "title": "Yazı: ses ve iz",
+  "released_at": "2026-12-30T23:50:00Z",
+  "summary": "Bir notta yaz. Ses kapalı kalsın. İstersen Yazma sesi’ni aç. Gerçek müşteri notu kullanma.",
+  "steps": [
+    {
+      "id": "yazi-ac",
+      "title": "1 · Notu aç",
+      "what": "Deneme notunu aç ve bir cümle yaz. Yazı hemen gelsin. Ses çıkmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-host",
+      "expect": "Yazı görünür; ses varsayılan kapalıdır",
+      "safe_note": "Özel not yazma."
+    },
+    {
+      "id": "yazi-ses",
+      "title": "2 · Yazma sesi",
+      "what": "Yazma sesi düğmesine bas. Sonra birkaç harf yaz. Telefon sessizdeyse sesi kapat.",
+      "path": "/admin/notingen",
+      "anchor": "#typing-sound",
+      "expect": "Düğme Yazma sesi yazar; açılınca seçim hatırlanır",
+      "safe_note": "Sesi yalnızca deneme notunda dene."
+    },
+    {
+      "id": "yazi-iz",
+      "title": "3 · Yazının izi",
+      "what": "Notun sonuna bak. Yazının izi sessizce dursun. Yayın sayfasında kendiliğinden görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#writing-trace",
+      "expect": "İz notun sonunda durur; yayın varsayılanında yoktur",
+      "safe_note": "İzi yayına ekleme."
+    }
+  ]
+}
