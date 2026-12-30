@@ -38,3 +38,4 @@ Owner-scoped NOTINGEN domain: notes/hub, messaging, vault requests, cards/MCP pr
 - `node/` — self-host düğüm kimliği, modül allowlist, ayrık düğüm yönlendirme
 - Parent keeps: hub, cards, providers, accounts, prices, social, matchmaking, memory, audit, domains (`Domains`, infra hosts). A domain is a note (`hub_entries` + `domain` block); inventory tables stay for registrar/DNS/SSL fields
 - Hub notes for bots: `Cards.list/2`, `Cards.hashtags/1`, `Cards.create/3` extracts `#hashtag` into tags. MCP `hub_note_*`. REST `/api/hub/notes`. Guide copy: `AgentGuide`
+- Notes list cards use `Hub.list_cards/4`: title, pin, rev, and a short snippet. The body stays unloaded on the list.

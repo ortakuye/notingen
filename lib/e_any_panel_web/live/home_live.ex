@@ -93,6 +93,8 @@ defmodule EAnyPanelWeb.HomeLive do
          publish_undo: nil,
          revert_undo: nil,
          publish_filter: "all",
+         notes_limit: 40,
+         notes_more?: false,
          publish_preview: nil,
          delete_confirm?: false
        )
@@ -191,6 +193,25 @@ defmodule EAnyPanelWeb.HomeLive do
      |> maybe_capture_share(params)}
   end
 
+  def handle_info({:note_extras, note_id}, socket) do
+    note = socket.assigns[:note]
+    user_id = socket.assigns.current_user.id
+
+    if note && note.id == note_id do
+      {:noreply,
+       assign(socket,
+         note_has_password?: note_has_password?(user_id, note.id),
+         link_cards: safe_link_cards(note.body || ""),
+         blog_marks: Blog.marks_for_user(user_id),
+         blog_media: Blog.Media.list_for_note(user_id, note.id),
+         note_blocks: Content.list_blocks(user_id, note.id),
+         note_revisions: Hub.list_revisions(user_id, note.id)
+       )}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_info({:note_changed, note_id, rev, from}, socket) do
     note = socket.assigns[:note]
 
@@ -216,6 +237,11 @@ defmodule EAnyPanelWeb.HomeLive do
       true ->
         {:noreply, load_notes(socket)}
     end
+  end
+
+  def handle_event("notes_more", _, socket) do
+    {:noreply,
+     socket |> assign(:notes_limit, (socket.assigns[:notes_limit] || 40) + 40) |> load_notes()}
   end
 
   def handle_event("search", %{"q" => query}, socket) do
@@ -1219,23 +1245,22 @@ defmodule EAnyPanelWeb.HomeLive do
 
   defp open_note(socket, user_id, note) do
     try do
-      has_password? = note_has_password?(user_id, note.id)
-      link_cards = safe_link_cards(note.body || "")
       domain = Domains.get_by_note(user_id, note.id)
+      send(self(), {:note_extras, note.id})
 
       socket
       |> assign(
         note: note,
-        note_has_password?: has_password?,
+        note_has_password?: false,
         blog_site: Blog.get_site_for_user(user_id),
         blog_post: Blog.published_post_for_note(user_id, note.id),
-        blog_marks: Blog.marks_for_user(user_id),
+        blog_marks: socket.assigns[:blog_marks] || %{},
         publish_sheet: nil,
         publish_notice: nil,
         publish_undo: nil,
         revert_undo: nil,
         delete_confirm?: false,
-        blog_media: Blog.Media.list_for_note(user_id, note.id),
+        blog_media: [],
         page_title: note.title,
         editor_status: "",
         view: if(domain, do: "domains", else: "all"),
@@ -1244,13 +1269,13 @@ defmodule EAnyPanelWeb.HomeLive do
         note_menu_open?: false,
         md_mirror_open?: false,
         action_note: nil,
-        link_cards: link_cards,
+        link_cards: [],
         domain: domain,
         guest_share_url: nil,
-        note_blocks: Content.list_blocks(user_id, note.id),
+        note_blocks: [],
         caps: capability_flags(user_id),
         save_conflict: nil,
-        note_revisions: Hub.list_revisions(user_id, note.id),
+        note_revisions: [],
         case_track?: CaseTrack.tracked?(note)
       )
       |> maybe_load_domain_refs()
@@ -1454,13 +1479,16 @@ defmodule EAnyPanelWeb.HomeLive do
   end
 
   defp load_notes(socket) do
-    assign(
-      socket,
-      :notes,
-      Hub.list(socket.assigns.current_user.id, "note", socket.assigns.query, "")
+    notes =
+      Hub.list_cards(socket.assigns.current_user.id, "note", socket.assigns.query, "")
       |> Enum.reject(&EAnyPanel.SkillPath.home_hidden_note?/1)
       |> filter_publish(socket)
-    )
+
+    limit = socket.assigns[:notes_limit] || 40
+
+    socket
+    |> assign(:notes, Enum.take(notes, limit))
+    |> assign(:notes_more?, length(notes) > limit)
     |> assign(:blog_marks, Blog.marks_for_user(socket.assigns.current_user.id))
   end
 
@@ -2721,10 +2749,21 @@ defmodule EAnyPanelWeb.HomeLive do
                       do: "Değişiklik var",
                       else: "Yayında"}
                   </p>
-                  <p class="mt-1 line-clamp-3 text-xs opacity-70">{note_snippet(note)}</p>
+                  <p class="mt-1 line-clamp-3 text-xs opacity-70">
+                    {note.snippet || note_snippet(note)}
+                  </p>
                 </div>
               </button>
             </article>
+            <button
+              :if={@notes_more?}
+              id="notes-more"
+              type="button"
+              class="ntg-chip-btn"
+              phx-click="notes_more"
+            >
+              Daha fazla
+            </button>
           </div>
 
           <details id="notes-more" class="ntg-list-card">

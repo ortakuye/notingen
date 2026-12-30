@@ -1,0 +1,25 @@
+name: Speed budget
+
+on:
+  pull_request:
+  push:
+    branches: ["cursor/**"]
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.17.3"
+          otp-version: "27"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: mix deps.get
+      - run: npm install --prefix assets
+      - run: mix assets.build
+      - run: mix test test/e_any_panel_web/speed_budget_test.exs
+        env:
+          MIX_ENV: test

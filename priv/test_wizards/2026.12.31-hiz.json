@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.31-hiz",
+  "title": "Hız: liste ve not",
+  "released_at": "2026-12-31T00:10:00Z",
+  "summary": "Not listesini aç, bir notu aç, yeni not yaz. Gerçek müşteri notu kullanma.",
+  "steps": [
+    {
+      "id": "hiz-liste",
+      "title": "1 · Liste",
+      "what": "Notlar’ı aç. Kartlarda başlık ve kısa özet görünsün. Tam not metni listede durmasın.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Liste açılır; kartta kısa özet vardır",
+      "safe_note": "Özel not açma."
+    },
+    {
+      "id": "hiz-ac",
+      "title": "2 · Notu aç",
+      "what": "Listeden bir deneme notuna dokun. Başlık ve yazı gelsin. Sonra bir harf yaz.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Not açılır ve yazı hemen yazılabilir",
+      "safe_note": "Deneme notu kullan."
+    },
+    {
+      "id": "hiz-yeni",
+      "title": "3 · Yeni not",
+      "what": "Yeni not düğmesine bas. İlk harfi yaz. Kayıt durumu görünsün.",
+      "path": "/admin/notingen",
+      "anchor": "#mobile-fab",
+      "expect": "Yeni not açılır ve ilk harf yazılır",
+      "safe_note": "Boş deneme notunu sonra silebilirsin."
+    }
+  ]
+}

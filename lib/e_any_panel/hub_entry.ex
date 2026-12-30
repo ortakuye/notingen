@@ -25,6 +25,7 @@ defmodule EAnyPanel.HubEntry do
     field :rev, :integer, default: 1
     field :md_mirror, :boolean, default: false
     field :md_folder, :string, default: "notlar"
+    field :snippet, :string, virtual: true
 
     timestamps(type: :utc_datetime)
   end

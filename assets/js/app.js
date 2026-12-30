@@ -25,7 +25,6 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/e_any_panel"
 import topbar from "../vendor/topbar"
-import NoteEditor from "./hooks/note_editor"
 import NoteMeta from "./hooks/note_meta"
 import LocalMarkdown from "./hooks/local_markdown"
 import MdMirror from "./hooks/md_mirror"
@@ -36,6 +35,38 @@ import PasteCapture from "./hooks/paste_capture"
 import LongPress from "./hooks/long_press"
 import SignaturePad from "./hooks/signature_pad"
 import YtThumb from "./hooks/yt_thumb"
+
+function lazyHook(loader) {
+  return {
+    mounted() {
+      this._hookReady = loader().then((mod) => {
+        const real = mod.default
+        for (const key of Object.keys(real)) {
+          if (key !== "mounted") this[key] = real[key]
+        }
+        real.mounted.call(this)
+      })
+    },
+  }
+}
+
+const NoteEditor = lazyHook(() => import("./hooks/note_editor"))
+
+function prefetchEditor() {
+  import("./hooks/note_editor")
+}
+
+if (document.getElementById("notes-home")) {
+  if ("requestIdleCallback" in window) requestIdleCallback(() => prefetchEditor())
+  else prefetchEditor()
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.target.closest("[id^=open-note-], #mobile-fab, #desktop-new-note")) prefetchEditor()
+    },
+    {capture: true}
+  )
+}
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 

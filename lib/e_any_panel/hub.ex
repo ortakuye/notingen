@@ -31,6 +31,27 @@ defmodule EAnyPanel.Hub do
     end)
   end
 
+  def list_cards(user_id, kind, query, month) do
+    user_id
+    |> list(kind, query, month)
+    |> Enum.map(&card/1)
+  end
+
+  def card(%HubEntry{} = entry) do
+    %{entry | snippet: snippet(entry.body), body: nil}
+  end
+
+  defp snippet(body) do
+    body
+    |> to_string()
+    |> String.replace(~r/!\[[^\]]*\]\([^)]+\)/, "")
+    |> String.replace(~r/https?:\/\/\S+/i, "")
+    |> String.replace(~r/[#>*`\[\]]/, "")
+    |> String.replace(~r/\s+/, " ")
+    |> String.trim()
+    |> String.slice(0, 120)
+  end
+
   def toggle_pin(user_id, id) do
     entry = get!(user_id, id)
     entry |> HubEntry.changeset(%{pinned: !entry.pinned}) |> Repo.update()

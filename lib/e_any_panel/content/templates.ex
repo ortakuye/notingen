@@ -69,23 +69,21 @@ defmodule EAnyPanel.Content.Templates do
   ]
 
   def seed_builtins! do
-    Enum.each(@builtins, fn spec ->
-      case Repo.one(
-             from t in Template, where: t.builtin == true and t.slug == ^spec.slug, limit: 1
-           ) do
-        nil ->
-          %Template{user_id: nil}
-          |> Template.changeset(%{
-            slug: spec.slug,
-            title: spec.title,
-            description: spec.description,
-            builtin: true,
-            blocks: %{"items" => spec.blocks}
-          })
-          |> Repo.insert!()
+    existing =
+      Repo.all(from t in Template, where: t.builtin == true, select: t.slug)
+      |> MapSet.new()
 
-        _ ->
-          :ok
+    Enum.each(@builtins, fn spec ->
+      unless MapSet.member?(existing, spec.slug) do
+        %Template{user_id: nil}
+        |> Template.changeset(%{
+          slug: spec.slug,
+          title: spec.title,
+          description: spec.description,
+          builtin: true,
+          blocks: %{"items" => spec.blocks}
+        })
+        |> Repo.insert!()
       end
     end)
 

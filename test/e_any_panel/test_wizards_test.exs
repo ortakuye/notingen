@@ -14,7 +14,10 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version in ["2026.12.30-isaret", "2026.12.30-yazi"]
+    assert wizard.version == "2026.12.31-hiz"
+    assert Enum.any?(wizard.steps, &(&1.id == "hiz-liste"))
+    previous_editor = TestWizards.get_wizard("2026.12.30-yazi")
+    assert previous_editor.version == "2026.12.30-yazi"
     previous_marks = TestWizards.get_wizard("2026.12.30-isaret")
     assert Enum.any?(previous_marks.steps, &(&1.id == "isaret-vurgu"))
     previous_typing = TestWizards.get_wizard("2026.12.30-yazi")
