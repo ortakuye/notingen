@@ -259,6 +259,10 @@ defmodule EAnyPanel.Blog.Media do
       String.contains?(head, "<script")
   end
 
+  def strip_for_public(meta, bytes), do: scrub(meta, bytes)
+
+  def write_public_path(user_id, rel), do: write_path(user_id, rel)
+
   defp scrub(%{kind: "photo", content_type: "image/jpeg"}, bytes), do: strip_jpeg(bytes)
   defp scrub(%{kind: "photo", content_type: "image/png"}, bytes), do: strip_png(bytes)
   defp scrub(%{kind: "photo", content_type: "image/webp"}, bytes), do: strip_webp(bytes)

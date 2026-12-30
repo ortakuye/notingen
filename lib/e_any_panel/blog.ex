@@ -7,7 +7,7 @@ defmodule EAnyPanel.Blog do
 
   import Ecto.Query
   alias EAnyPanel.{Accounts, Content, Hub, HubEntry, Repo}
-  alias EAnyPanel.Blog.{Cache, Dns, Handle, Html, Media, Post, Report, Site}
+  alias EAnyPanel.Blog.{Avatar, Cache, Dns, Handle, Html, Media, Post, Report, Site}
 
   @page_size 12
   @publish_limit 20
@@ -70,6 +70,70 @@ defmodule EAnyPanel.Blog do
       end
     end
   end
+
+  def set_avatar(user, filename, bytes, content_type) do
+    with %Site{} = site <- get_site_for_user(user.id) || {:error, :no_blog},
+         {:ok, meta} <- Media.inspect_upload(filename, bytes, content_type),
+         true <- meta.kind == "photo" || {:error, :unsupported_type} do
+      clean = Media.strip_for_public(meta, bytes)
+      token = :crypto.strong_rand_bytes(18) |> Base.url_encode64(padding: false)
+      rel = Path.join(["blog-media", "avatar-#{token}#{meta.ext}"])
+      path = Media.write_public_path(user.id, rel)
+
+      if is_nil(path) do
+        {:error, :unsafe_path}
+      else
+        File.mkdir_p!(Path.dirname(path))
+        File.write!(path, clean)
+
+        avatar =
+          case Repo.get_by(Avatar, user_id: user.id) do
+            nil -> %Avatar{user_id: user.id}
+            existing -> existing
+          end
+
+        {:ok, _} =
+          avatar
+          |> Avatar.changeset(%{
+            token: token,
+            content_type: meta.content_type,
+            byte_size: byte_size(clean),
+            relpath: rel
+          })
+          |> Repo.insert_or_update()
+
+        site
+        |> Site.changeset(%{avatar_token: token})
+        |> Repo.update()
+        |> tap_ok(&bump/1)
+      end
+    else
+      {:error, reason} -> {:error, reason}
+      false -> {:error, :unsupported_type}
+      nil -> {:error, :no_blog}
+    end
+  end
+
+  def avatar_file(token) when is_binary(token) do
+    case Repo.get_by(Avatar, token: token) do
+      nil ->
+        {:error, :not_found}
+
+      avatar ->
+        site = get_site_for_user(avatar.user_id)
+
+        if site && site.status == "active" && site.avatar_token == token do
+          case Media.abs_path(avatar.user_id, avatar.relpath) do
+            nil -> {:error, :not_found}
+            path -> {:ok, path, avatar.content_type}
+          end
+        else
+          {:error, :not_found}
+        end
+    end
+  end
+
+  def avatar_file(_), do: {:error, :not_found}
 
   def update_profile(user, attrs) do
     case get_site_for_user(user.id) do
@@ -212,14 +276,23 @@ defmodule EAnyPanel.Blog do
   end
 
   def public_media(token) when is_binary(token) do
+    case avatar_file(token) do
+      {:ok, _, _} = ok -> ok
+      _ -> public_note_media(token)
+    end
+  end
+
+  def public_media(_), do: {:error, :not_found}
+
+  defp public_note_media(token) do
     media = Media.get_by_token(token)
 
     cond do
       is_nil(media) ->
         {:error, :not_found}
 
-      avatar_public?(media) ->
-        Media.public_bytes(media)
+      match?({:ok, _, _}, avatar_file(token)) ->
+        avatar_file(token)
 
       published_media?(media) ->
         Media.public_bytes(media)
@@ -228,8 +301,6 @@ defmodule EAnyPanel.Blog do
         {:error, :not_found}
     end
   end
-
-  def public_media(_), do: {:error, :not_found}
 
   def cached_home(site, page, tag) do
     key = {:site, site.id, site.cache_rev, {:home, page, tag}}
@@ -688,14 +759,6 @@ defmodule EAnyPanel.Blog do
         where:
           p.hub_entry_id == ^media.hub_entry_id and p.user_id == ^media.user_id and
             p.status == "published" and s.status == "active"
-    )
-  end
-
-  defp avatar_public?(media) do
-    Repo.exists?(
-      from s in Site,
-        where:
-          s.user_id == ^media.user_id and s.avatar_token == ^media.token and s.status == "active"
     )
   end
 

@@ -95,6 +95,16 @@ defmodule EAnyPanel.BlogTest do
     assert {:error, :not_found} = Blog.public_media(media.token)
   end
 
+  test "profile photo is public only while the blog is active" do
+    owner = user("blog-avatar-#{System.unique_integer([:positive])}@test.local")
+    {:ok, site} = Blog.activate(owner, "portre-#{owner.id}")
+    jpeg = jpeg_with_exif()
+    assert {:ok, updated} = Blog.set_avatar(owner, "ben.jpg", jpeg, "image/jpeg")
+    assert {:ok, _path, "image/jpeg"} = Blog.public_media(updated.avatar_token)
+    {:ok, _} = Blog.suspend_site(owner, site.id)
+    assert {:error, :not_found} = Blog.public_media(updated.avatar_token)
+  end
+
   test "custom domain must be verified and cannot be a platform host" do
     owner = user("blog-dom-#{System.unique_integer([:positive])}@test.local")
     {:ok, site} = Blog.activate(owner, "dukkan-#{owner.id}")

@@ -20,6 +20,7 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(wizard.steps, &(&1.id == "blog-yayinla"))
     assert Enum.any?(wizard.steps, &(&1.id == "blog-medya"))
     assert Enum.any?(wizard.steps, &(&1.id == "blog-kaldir"))
+    assert Enum.any?(wizard.steps, &(&1.id == "blog-foto"))
     previous_notes = TestWizards.get_wizard("2026.12.30-not-md-kota")
     assert Enum.any?(previous_notes.steps, &(&1.id == "not-ac-duzenle"))
     assert Enum.any?(previous_notes.steps, &(&1.id == "fitness-durur"))

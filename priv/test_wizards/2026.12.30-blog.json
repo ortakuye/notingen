@@ -41,8 +41,17 @@
       "safe_note": "Canlı müşteri içeriği kullanma."
     },
     {
+      "id": "blog-foto",
+      "title": "5 · Profil fotoğrafı",
+      "what": "Blog ayarında bir profil fotoğrafı seç ve kaydet. Genel blogda fotoğraf görünsün.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-avatar-form",
+      "expect": "Profil fotoğrafı kaydedilir",
+      "safe_note": "Özel bir yüz fotoğrafı kullanma. Deneme görseli seç."
+    },
+    {
       "id": "blog-alan",
-      "title": "5 · Kendi alan adı",
+      "title": "6 · Kendi alan adı",
       "what": "Blog ayarında alan adı kaydet. TXT ve CNAME satırını gör. DNS kontrol et. Kayıt yoksa henüz görünmüyor desin.",
       "path": "/admin/notingen/blog",
       "anchor": "#blog-domain",

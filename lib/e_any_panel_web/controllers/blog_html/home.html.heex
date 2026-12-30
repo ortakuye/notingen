@@ -30,6 +30,9 @@
           width="72"
           height="72"
         />
+        <div :if={!@site.avatar_token} class="blog-avatar-fallback" aria-hidden="true">
+          {String.first(@site.display_name || "N")}
+        </div>
         <div>
           <h1 id="blog-name">{@site.display_name}</h1>
           <p :if={@site.bio != ""} id="blog-bio" class="blog-bio">{@site.bio}</p>
@@ -76,6 +79,17 @@
               loading="lazy"
               class="blog-cover"
             />
+            <video
+              :if={
+                is_nil(post.cover_token) and post.layout == "video" and media_items(post) != []
+              }
+              class="blog-cover"
+              muted
+              playsinline
+              preload="metadata"
+              src={media_src(@site, hd(media_items(post))["token"], @mode)}
+            >
+            </video>
             <div class="blog-card-body">
               <h2>{post.title}</h2>
               <time datetime={DateTime.to_iso8601(post.published_at)}>

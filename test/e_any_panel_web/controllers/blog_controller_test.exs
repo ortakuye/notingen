@@ -30,6 +30,9 @@ defmodule EAnyPanelWeb.BlogControllerTest do
 
     conn = get(conn, "/#{site.handle}")
     assert html_response(conn, 200) =~ "Acik yazi"
+    assert html_response(conn, 200) =~ "Bildir"
+    assert html_response(conn, 200) =~ ~s(lang="tr")
+    refute html_response(conn, 200) =~ ">All<"
     assert html_response(conn, 200) =~ ~s(rel="canonical")
 
     conn = get(build_conn(), "/#{site.handle}/#{post.slug}")

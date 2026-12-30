@@ -6,7 +6,15 @@ defmodule EAnyPanelWeb.BlogSettingsLive do
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
-    {:ok, load(socket, user)}
+
+    {:ok,
+     socket
+     |> allow_upload(:avatar,
+       accept: ~w(image/jpeg image/png image/webp),
+       max_entries: 1,
+       max_file_size: 10_000_000
+     )
+     |> load(user)}
   end
 
   @impl true
@@ -19,6 +27,26 @@ defmodule EAnyPanelWeb.BlogSettingsLive do
 
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, error_text(reason))}
+    end
+  end
+
+  def handle_event("validate_avatar", _params, socket), do: {:noreply, socket}
+
+  def handle_event("save_avatar", _params, socket) do
+    user = socket.assigns.current_user
+
+    results =
+      consume_uploaded_entries(socket, :avatar, fn %{path: path}, entry ->
+        bytes = File.read!(path)
+        {:ok, Blog.set_avatar(user, entry.client_name, bytes, entry.client_type)}
+      end)
+
+    case results do
+      [{:ok, _}] ->
+        {:noreply, socket |> put_flash(:info, "Profil fotoğrafı kaydedildi.") |> load(user)}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Fotoğraf kaydedilemedi.")}
     end
   end
 
@@ -139,6 +167,19 @@ defmodule EAnyPanelWeb.BlogSettingsLive do
             </a>
           </p>
           <p class="text-xs opacity-60">Aynı blog: {@site.handle}.{Blog.main_host()}</p>
+
+          <form
+            id="blog-avatar-form"
+            phx-change="validate_avatar"
+            phx-submit="save_avatar"
+            class="grid gap-2"
+          >
+            <label class="text-sm" for={@uploads.avatar.ref}>Profil fotoğrafı</label>
+            <.live_file_input upload={@uploads.avatar} />
+            <button id="blog-save-avatar" type="submit" class="btn btn-outline min-h-11">
+              Fotoğrafı kaydet
+            </button>
+          </form>
 
           <.form for={@form} id="blog-profile-form" phx-submit="save_profile" class="grid gap-3">
             <.input field={@form[:display_name]} label="Görünen ad" />

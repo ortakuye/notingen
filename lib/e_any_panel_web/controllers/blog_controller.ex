@@ -130,8 +130,11 @@ defmodule EAnyPanelWeb.BlogController do
 
   defp media_belongs?(site, token) do
     case EAnyPanel.Blog.Media.get_by_token(token) do
-      %{user_id: user_id} -> user_id == site.user_id
-      _ -> false
+      %{user_id: user_id} ->
+        user_id == site.user_id
+
+      _ ->
+        site.avatar_token == token
     end
   end
 
@@ -246,16 +249,15 @@ defmodule EAnyPanelWeb.BlogController do
   defp rfc822(_), do: ""
 
   defp prefer_turkish(conn) do
-    explicit? =
-      conn.params["lang"] || conn.params["locale"] ||
-        get_req_header(conn, "accept-language") != []
+    locale =
+      case conn.params["lang"] || conn.params["locale"] do
+        "en" -> "en"
+        "tr" -> "tr"
+        _ -> "tr"
+      end
 
-    if explicit? do
-      conn
-    else
-      Gettext.put_locale(EAnyPanelWeb.Gettext, "tr")
-      assign(conn, :locale, "tr")
-    end
+    Gettext.put_locale(EAnyPanelWeb.Gettext, locale)
+    assign(conn, :locale, locale)
   end
 
   defp host_mode(conn), do: conn.assigns[:blog_host_mode] || :path
