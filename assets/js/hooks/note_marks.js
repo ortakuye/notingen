@@ -44,7 +44,18 @@ export const DrawingNode = Node.create({
   group: "block",
   atom: true,
   addAttributes() {
-    return {strokes: {default: "[]"}, label: {default: ""}}
+    return {
+      strokes: {
+        default: "[]",
+        parseHTML: (el) => el.getAttribute("data-strokes") || "[]",
+        renderHTML: (attrs) => ({"data-strokes": attrs.strokes || "[]"}),
+      },
+      label: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-label") || "",
+        renderHTML: (attrs) => ({"data-label": attrs.label || ""}),
+      },
+    }
   },
   parseHTML() {
     return [{tag: "figure[data-drawing]"}]
@@ -52,8 +63,8 @@ export const DrawingNode = Node.create({
   renderHTML({HTMLAttributes}) {
     return [
       "figure",
-      {"data-drawing": "1", "data-strokes": HTMLAttributes.strokes, "data-label": HTMLAttributes.label},
-      ["figcaption", {}, HTMLAttributes.label || "Çizim. Bu çizim aranabilir yazı değildir."],
+      {"data-drawing": "1", "data-strokes": HTMLAttributes.strokes || HTMLAttributes["data-strokes"] || "[]", "data-label": HTMLAttributes.label || HTMLAttributes["data-label"] || ""},
+      ["figcaption", {}, HTMLAttributes.label || ""],
     ]
   },
 })
@@ -63,6 +74,7 @@ const COLORS = ["sari", "yesil", "mavi", "pembe"]
 export function marksToHtml(md) {
   let text = md || ""
   const notes = {}
+  text = text.replace(/\\(==|\+\+|`|\[|\])/g, "$1")
   text = text.replace(/\n?:::notingen-kenar\n([\s\S]*?)\n:::/, (_all, body) => {
     body.split("\n").forEach((line) => {
       const idx = line.indexOf("\t")
@@ -70,8 +82,12 @@ export function marksToHtml(md) {
     })
     return ""
   })
-  text = text.replace(/```notingen-cizim\n([\s\S]*?)\n```/g, (_all, json) => {
-    const safe = json.replace(/"/g, "&quot;")
+  text = text.replace(/```notingen-cizim\s*([\s\S]*?)```/g, (_all, json) => {
+    const safe = json.trim().replace(/"/g, "&quot;")
+    return `<figure data-drawing="1" data-strokes="${safe}"></figure>`
+  })
+  text = text.replace(/`notingen-cizim\s*([^`]*)`/g, (_all, json) => {
+    const safe = json.trim().replace(/"/g, "&quot;")
     return `<figure data-drawing="1" data-strokes="${safe}"></figure>`
   })
   text = text.replace(/\[\[kenar:([^\]]+)\]\]([\s\S]*?)\[\[\/kenar\]\]/g, '<span data-kenar="$1">$2</span>')
@@ -115,13 +131,111 @@ export function bindMarks(hook) {
   hook.penMode = localStorage.getItem("notingen-pen-mode") || "yaz"
   ensureChrome(hook)
   hook.editor.on("selectionUpdate", () => syncPenCase(hook))
+  const fig = hook.el.querySelector("figure[data-drawing]")
+  if (fig) {
+    try { paintDrawing(hook, JSON.parse(fig.getAttribute("data-strokes") || "[]")) } catch (_err) {}
+  }
   hook.el.addEventListener("pointerdown", (event) => onPointerDown(hook, event))
-  hook.el.addEventListener("pointermove", (event) => onPointerMove(hook, event))
+  hook.el.addEventListener("pointermove", (event) => onPointerMove(hook, event), {passive: false})
   hook.el.addEventListener("pointerup", (event) => onPointerUp(hook, event))
   window.addEventListener("pagehide", () => persistDraft(hook))
 }
 
+
+function ensureVisibleTools(hook) {
+  const chrome = hook.wrap?.querySelector(".note-editor-chrome")
+  if (!chrome || document.getElementById("note-mark-tools")) return
+  const box = document.createElement("div")
+  box.id = "note-mark-tools"
+  box.className = "note-mark-tools"
+  box.innerHTML = `
+    <button type="button" data-mark="draw" class="toolbar-btn">Çizim</button>
+    <button type="button" data-mark="highlight" class="toolbar-btn">Vurgula</button>
+    <button type="button" data-mark="underline" class="toolbar-btn" hidden>Altını çiz</button>
+    <button type="button" data-mark="kenar" class="toolbar-btn" hidden>Kenar notu</button>
+    <button type="button" id="pen-switch-visible" class="toolbar-btn" hidden>Kalem: Yaz</button>
+  `
+  chrome.appendChild(box)
+  const preview = document.getElementById("note-editor-preview")
+  if (preview && !document.getElementById("note-more-tools")) {
+    const more = document.createElement("button")
+    more.type = "button"
+    more.id = "note-more-tools"
+    more.className = "toolbar-btn"
+    more.textContent = "⋯"
+    more.setAttribute("aria-label", "Diğer")
+    chrome.appendChild(more)
+    preview.hidden = true
+    more.addEventListener("click", () => {
+      preview.hidden = !preview.hidden
+    })
+  }
+  hook.editor.on("selectionUpdate", () => syncExtraTools(hook))
+  box.addEventListener("pointerdown", (event) => event.preventDefault())
+  box.addEventListener("click", (event) => {
+    const btn = event.target.closest("button")
+    if (!btn) return
+    event.preventDefault()
+    if (btn.id === "pen-switch-visible") {
+      togglePen(hook)
+      syncPenLabels(hook)
+      return
+    }
+    if (btn.dataset.mark === "draw") {
+      startDrawingMode(hook)
+      return
+    }
+    applyOrPick(hook, btn.dataset.mark)
+    if (btn.dataset.mark === "highlight") hook.marker = hook.marker || "highlight"
+    syncToolState(hook)
+  })
+}
+
+function syncPenLabels(hook) {
+  const label = hook.penMode === "ciz" ? "Kalem: Çiz" : "Kalem: Yaz"
+  const a = document.getElementById("pen-switch")
+  const b = document.getElementById("pen-switch-visible")
+  if (a) a.textContent = label
+  if (b) b.textContent = label
+}
+
+function syncExtraTools(hook) {
+  const {from, to} = hook.editor.state.selection
+  const drawing = hook.editor.isActive("drawing") || !!hook.el.querySelector("figure[data-drawing].ProseMirror-selectednode")
+  const extra = !drawing && (from !== to || !!hook.marker)
+  const box = document.getElementById("note-mark-tools")
+  if (!box) return
+  box.querySelectorAll('[data-mark="underline"], [data-mark="kenar"]').forEach((btn) => { btn.hidden = !extra })
+  const pen = document.getElementById("pen-switch-visible")
+  if (pen) pen.hidden = !hook.drawMode
+}
+
+function syncToolState(hook) {
+  syncExtraTools(hook)
+  const box = document.getElementById("note-mark-tools")
+  if (!box) return
+  box.querySelectorAll("[data-mark]").forEach((btn) => {
+    const on = hook.marker === btn.dataset.mark || (btn.dataset.mark === "draw" && hook.drawMode)
+    btn.setAttribute("aria-pressed", on ? "true" : "false")
+    btn.classList.toggle("is-on", !!on)
+  })
+}
+
+function startDrawingMode(hook) {
+  hook.drawMode = !hook.drawMode
+  hook.marker = null
+  if (hook.drawMode && !hook.el.querySelector("figure[data-drawing]")) {
+    const end = hook.editor.state.doc.content.size
+    hook.editor.chain().focus().insertContentAt(end, {type: "drawing", attrs: {strokes: "[]", label: ""}}).run()
+  }
+  hook.el.classList.toggle("is-drawing", !!hook.drawMode)
+  syncToolState(hook)
+  const fig = hook.el.querySelector("figure[data-drawing]")
+  if (fig && hook.drawMode) fig.scrollIntoView({block: "nearest"})
+}
+
 function ensureChrome(hook) {
+  ensureVisibleTools(hook)
   if (document.getElementById("pen-case")) return
   const bar = document.createElement("div")
   bar.id = "pen-case"
@@ -225,8 +339,13 @@ function onPointerDown(hook, event) {
     if (sw) sw.hidden = false
     syncPenCase(hook)
   }
-  if (hook.marker && event.pointerType !== "touch") {
-    hook.swipe = {x: event.clientX, y: event.clientY, marking: false}
+  if (hook.marker) {
+    hook.swipe = {x: event.clientX, y: event.clientY, marking: false, touch: event.pointerType === "touch"}
+  }
+  if (hook.drawMode && event.target.closest?.("figure[data-drawing]")) {
+    event.preventDefault()
+    startStroke(hook, event)
+    return
   }
   if (shouldDraw(hook, event)) {
     event.preventDefault()
@@ -248,6 +367,7 @@ function onPointerMove(hook, event) {
     hook.swipe = null
     return
   }
+  if (hook.swipe.marking && hook.swipe.touch) event.preventDefault()
   if (dx > 8) {
     hook.swipe.marking = true
     markWordAt(hook, event.clientX, event.clientY)
@@ -276,7 +396,11 @@ function startStroke(hook, event) {
 
 function addPoint(hook, event) {
   if (!hook.drawing) return
-  hook.drawing.points.push([Math.round(event.clientX), Math.round(event.clientY), Number((event.pressure || 0.5).toFixed(2))])
+  const fig = hook.el.querySelector("figure[data-drawing]")
+  const box = fig ? fig.getBoundingClientRect() : {left: 0, top: 0, width: 640, height: 240}
+  const x = ((event.clientX - box.left) / Math.max(box.width, 1)) * 640
+  const y = ((event.clientY - box.top) / Math.max(box.height, 1)) * 240
+  hook.drawing.points.push([Math.round(x), Math.round(y), Number((event.pressure || 0.5).toFixed(2))])
   persistDraft(hook)
 }
 
@@ -312,6 +436,14 @@ function compactStroke(stroke) {
   return {c: stroke.color, s: stroke.size, p: points}
 }
 
+function drawingInk(stroke) {
+  const dark = document.documentElement.dataset.theme === "dark" || document.documentElement.dataset.appearance === "dark" || (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches)
+  const eink = document.documentElement.dataset.appearance === "eink"
+  if (eink) return "#000"
+  if (dark) return "#f3e6c4"
+  return stroke.c || stroke.color || "#1d4d3a"
+}
+
 function paintDrawing(hook, strokes) {
   const figure = hook.el.querySelector("figure[data-drawing]")
   if (!figure) return
@@ -338,10 +470,10 @@ function paintDrawing(hook, strokes) {
         x = pt[0]
         y = pt[1]
       }
-      if (idx === 0) ctx.moveTo(x % 640, y % 240)
-      else ctx.lineTo(x % 640, y % 240)
+      if (idx === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
     })
-    ctx.strokeStyle = stroke.c || stroke.color || "#1d4d3a"
+    ctx.strokeStyle = drawingInk(stroke)
     ctx.lineWidth = stroke.s || 2
     ctx.stroke()
   })

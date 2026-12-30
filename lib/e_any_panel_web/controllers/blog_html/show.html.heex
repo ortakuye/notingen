@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{@post.title} · {@site.display_name}</title>
+    <title>{EAnyPanel.Blog.Html.clean_public_title(@post.title)} · {@site.display_name}</title>
     <meta name="description" content={public_excerpt(@post)} />
     <meta name="robots" content="index,follow" />
     <link rel="canonical" href={@canonical} />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content={@post.title} />
+    <meta property="og:title" content={EAnyPanel.Blog.Html.clean_public_title(@post.title)} />
     <meta property="og:description" content={public_excerpt(@post)} />
     <meta property="og:url" content={@canonical} />
     <meta
@@ -33,7 +33,7 @@
         <button type="button" data-appearance="eink">E-ink</button>
       </nav>
       <p class="blog-back"><a href={home_href(@site, @mode)}>{@site.display_name}</a></p>
-      <h1 id="blog-post-title">{@post.title}</h1>
+      <h1 id="blog-post-title">{EAnyPanel.Blog.Html.clean_public_title(@post.title)}</h1>
       <time id="blog-post-date" datetime={DateTime.to_iso8601(@post.published_at)}>
         {format_date(@post.published_at)}
       </time>

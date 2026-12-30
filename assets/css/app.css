@@ -1340,9 +1340,11 @@ html[data-appearance="eink"] .ink-fresh { caret-color: auto; }
   font-family: var(--ntg-font-display);
   font-size: clamp(1.7rem, 5vw, 2.2rem);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.45;
   letter-spacing: -0.04em;
   outline: none;
+  padding-bottom: 0.12em;
+  overflow: visible;
 }
 
 .ntg-tags-input {
@@ -3163,3 +3165,234 @@ html[data-appearance="eink"] img, html[data-appearance="eink"] video { filter: g
   }
 }
 html[data-appearance="eink"] * { animation: none !important; transition: none !important; }
+
+
+/* typing feel and marks in the open note */
+.typing-feel-controls, .note-mark-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.note-editor-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.typing-tuning[aria-pressed="true"],
+#typing-sound[aria-pressed="true"],
+.note-mark-tools .is-on {
+  background: #1d4d3a;
+  color: #fff;
+  border-color: #1d4d3a;
+}
+.writing-trace {
+  display: block;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.4rem 0.5rem 0.55rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.8rem;
+  background: var(--color-base-100);
+  color: inherit;
+  text-align: left;
+}
+.writing-trace[hidden] { display: none !important; }
+.writing-trace-label {
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin-bottom: 0.15rem;
+}
+.ng-ink-wash {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 0.15rem;
+  background: rgba(0,0,0,0.0);
+  box-shadow: 0 0 0 0 transparent;
+  animation: ngDryWash 480ms cubic-bezier(.2,.7,.3,1) both;
+  z-index: 2;
+}
+@keyframes ngDryWash {
+  0% { background: rgba(20, 16, 12, 0.16); box-shadow: 0 0 6px rgba(0,0,0,0.28); }
+  35% { background: rgba(20, 16, 12, 0.10); }
+  100% { background: transparent; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-ink-wash { animation: none; display: none; }
+}
+figure[data-drawing] { touch-action: none; min-height: 10rem; }
+.ProseMirror.is-drawing figure[data-drawing],
+#note-editor.is-drawing figure[data-drawing] { outline: 2px solid #1d4d3a; }
+.note-body-dup-title { display: none; }
+
+
+/* note screen fixes */
+@media (max-width: 767px) {
+  #notingen-header:has(#note-publish-status) {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  #notingen-header:has(#note-publish-status) > div:last-child {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .toast.toast-top {
+    top: auto;
+    bottom: calc(12.5rem + env(safe-area-inset-bottom));
+  }
+}
+.publish-undo-bar {
+  z-index: 60;
+}
+@media (max-width: 767px) {
+  .publish-undo-bar {
+    bottom: calc(8.25rem + env(safe-area-inset-bottom));
+  }
+}
+.note-editor-chrome .toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+@media (max-width: 430px) {
+  #notingen-header:has(#note-publish-status) > div:last-child { gap: 0.25rem; flex-wrap: nowrap; }
+  #notingen-header:has(#note-publish-status) .ntg-chip-btn { padding: 0 0.6rem; }
+  #notingen-header:has(#note-publish-status) #note-publish-main { padding-left: 0.7rem; padding-right: 0.7rem; }
+}
+@media (max-width: 374px) {
+  #notingen-header:has(#note-publish-status) .ntg-chip-btn,
+  #notingen-header:has(#note-publish-status) #note-publish-main { font-size: 0.78rem; padding-left: 0.45rem; padding-right: 0.45rem; }
+  #notingen-header:has(#note-publish-status) .ntg-icon-btn { min-width: 2.5rem; }
+  #notingen-header:has(#note-publish-status) > div:last-child { gap: 0.15rem; }
+  .notingen-main:has(#note-publish-status) { padding-left: 0.5rem; padding-right: 0.5rem; }
+}
+
+@media (max-width: 767px) {
+  .note-editor-chrome {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .typing-feel-controls, .note-mark-tools {
+    flex-wrap: wrap;
+  }
+  .note-editor-chrome .toolbar-btn {
+    min-height: 2.4rem;
+    min-width: 2.4rem;
+    padding: 0 0.55rem;
+    font-size: 0.82rem;
+  }
+}
+.note-mark-tools [hidden], .typing-tuning[hidden], #note-editor-preview[hidden] { display: none !important; }
+#note-editor-chrome { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+#note-editor-plus { order: 1; }
+#note-editor-attach { order: 2; }
+#note-mark-tools { order: 3; display: contents; }
+#note-mark-tools [data-mark="draw"] { order: 3; }
+#note-mark-tools [data-mark="highlight"] { order: 4; }
+#typing-feel-controls { order: 5; display: contents; }
+#typing-sound { order: 5; }
+#note-more-tools { order: 6; }
+#note-editor-preview { order: 7; }
+.typing-tuning { order: 8; }
+#note-mark-tools [data-mark="underline"] { order: 9; }
+#note-mark-tools [data-mark="kenar"] { order: 10; }
+#pen-switch-visible { order: 11; }
+@media (max-width: 430px) {
+  #note-editor-chrome .toolbar-btn { padding: 0 0.48rem; min-width: 2.2rem; font-size: 0.8rem; }
+  #note-more-tools { min-width: 2.2rem; padding: 0 0.4rem; }
+}
+
+figure[data-drawing] canvas { width: 100%; height: auto; display: block; }
+
+/* trial-page wet ink, per letter via decorations */
+.ng-ink{animation:ngDry 480ms cubic-bezier(.2,.7,.3,1) both;}
+.ng-chunk{animation:ngChunk 520ms ease-out both;}
+.ng-back,.ng-front{animation-name:ngDryV;animation-duration:760ms;}
+.ng-back,.ng-vback{--ng-glow:#A8641E;}
+.ng-front,.ng-vfront{--ng-glow:#2F5F9E;}
+html[data-theme="dark"] .ng-back, html[data-theme="dark"] .ng-vback, .dark .ng-back { --ng-glow:#E0A458; }
+html[data-theme="dark"] .ng-front, html[data-theme="dark"] .ng-vfront { --ng-glow:#8FB8E8; }
+@keyframes ngDry{
+  0%{color:#000;text-shadow:0 0 1px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.28);}
+  30%{color:#000;}
+  100%{color:inherit;text-shadow:0 0 0 transparent;}
+}
+@keyframes ngDryV{
+  0%{color:#000;text-shadow:0 0 1px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.28);}
+  35%{color:#000;text-shadow:0 0 5px var(--ng-glow);}
+  100%{color:inherit;text-shadow:0 0 2px color-mix(in srgb, var(--ng-glow) 30%, transparent);}
+}
+@keyframes ngChunk{
+  0%{color:#000;text-shadow:0 0 1px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.28);}
+  100%{color:inherit;text-shadow:none;}
+}
+html[data-theme="dark"] .ng-ink,
+html[data-theme="dark"] .ng-chunk,
+html[data-theme="dark"] .ng-back,
+html[data-theme="dark"] .ng-front { animation-name: ngDryDark; }
+@keyframes ngDryDark{
+  0%{color:#fff;text-shadow:0 0 1.2px rgba(255,255,255,.85),0 0 5px rgba(255,255,255,.35);}
+  30%{color:#fff;}
+  100%{color:inherit;text-shadow:0 0 0 transparent;}
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .ng-ink,
+  html:not([data-theme="light"]) .ng-chunk { animation-name: ngDryDark; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-ink,.ng-chunk,.ng-back,.ng-front{animation:none !important;}
+}
+html[data-appearance="eink"] .ng-ink,
+html[data-appearance="eink"] .ng-chunk,
+html[data-appearance="eink"] .ng-back,
+html[data-appearance="eink"] .ng-front { animation: none !important; }
+.ng-ink-wash { display: none !important; }
+
+
+/* v5 legibility */
+mark[data-color="sari"], mark[data-color="yesil"], mark[data-color="mavi"], mark[data-color="pembe"] { color: #1a1408 !important; }
+mark[data-color="sari"] { background: #f6e27a; }
+html[data-appearance="eink"] mark { color: #000 !important; background: #fff !important; text-decoration: underline; }
+figure[data-drawing] canvas { width: 100%; height: auto; display: block; }
+html, body.blog-body { min-height: 100%; }
+body.blog-body { min-height: 100vh; background: #f4f7f5; }
+html:has(body.blog-body) { background: #f4f7f5; }
+html[data-appearance="light"]:has(body.blog-body) { background: #f4f7f5; }
+html[data-appearance="dark"]:has(body.blog-body) { background: #07110f; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-appearance]):has(body.blog-body) { background: #07110f; }
+}
+@media (max-width: 430px) {
+  #note-editor-chrome {
+    flex-wrap: wrap !important;
+    gap: 0.2rem;
+    overflow: visible;
+  }
+  #note-editor-chrome > .toolbar-btn,
+  #note-editor-chrome .note-mark-tools .toolbar-btn,
+  #note-editor-chrome #typing-sound {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  #note-editor-chrome .toolbar-btn {
+    min-height: 2.35rem;
+    min-width: 2.1rem;
+    padding: 0 0.38rem;
+    font-size: 0.78rem;
+  }
+  #note-editor-attach { font-size: 0.74rem; }
+}
+
+#note-editor-chrome #writing-trace { order: 20; flex: 1 0 100%; }

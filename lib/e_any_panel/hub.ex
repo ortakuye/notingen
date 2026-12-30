@@ -38,12 +38,18 @@ defmodule EAnyPanel.Hub do
   end
 
   def card(%HubEntry{} = entry) do
-    %{entry | snippet: snippet(entry.body), body: nil}
+    %{entry | snippet: snippet(entry.body, entry.title), body: nil}
   end
 
-  defp snippet(body) do
+  defp snippet(body, title \\ nil) do
     body
     |> to_string()
+    |> EAnyPanel.Blog.Html.drop_repeated_title(title)
+    |> EAnyPanel.Blog.Html.public_markdown()
+    |> EAnyPanel.Blog.Html.strip_drawing_tokens()
+    |> String.replace(~r/==\{?(sari|yesil|mavi|pembe)\}?/, " ")
+    |> String.replace("==", " ")
+    |> String.replace(~r/\+\+~?/, " ")
     |> String.replace(~r/!\[[^\]]*\]\([^)]+\)/, "")
     |> String.replace(~r/https?:\/\/\S+/i, "")
     |> String.replace(~r/[#>*`\[\]]/, "")

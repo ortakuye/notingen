@@ -72,8 +72,17 @@ function htmlToMarkdown(html) {
   return turndown
     .turndown(markedHtml)
     .replace(/\]\(\/admin\/notingen\/medya\/([^)]+)\)/g, "](notingen-media:$1)")
+    .replace(/\\(==|\+\+|`|\[|\])/g, "$1")
     .trim()
 }
+
+turndown.addRule("noteDrawing", {
+  filter: (node) => node.nodeName === "FIGURE" && node.getAttribute("data-drawing") != null,
+  replacement: (_content, node) => {
+    const strokes = node.getAttribute("data-strokes") || "[]"
+    return "\n\n```notingen-cizim\n" + strokes + "\n```\n\n"
+  },
+})
 
 turndown.addRule("noteMedia", {
   filter: "img",
@@ -109,8 +118,18 @@ async function loadMarks() {
 }
 
 const NoteEditor = {
+  loadTypingFeel() {
+    const start = () => {
+      import("../typing_feel").then((mod) => {
+        if (this.editor) mod.attachTypingFeel(this)
+      })
+    }
+    this.el.addEventListener("pointerdown", start, {once: true})
+    start()
+  },
+
   async mounted() {
-    if (noteHasMarks(this.el.dataset.markdown || "")) await loadMarks()
+    await loadMarks()
     this.startEditor()
   },
 
@@ -123,16 +142,6 @@ const NoteEditor = {
     }
     this.el.addEventListener("pointerup", load, {once: true})
     if ("requestIdleCallback" in window) requestIdleCallback(() => import("./note_marks"))
-  },
-
-  loadTypingFeel() {
-    const start = () => {
-      import("../typing_feel").then((mod) => {
-        if (this.editor) mod.attachTypingFeel(this)
-      })
-    }
-    this.el.addEventListener("pointerdown", start, {once: true})
-    if ("requestIdleCallback" in window) requestIdleCallback(() => import("../typing_feel"))
   },
 
   startEditor() {
@@ -470,6 +479,7 @@ const NoteEditor = {
     })
   },
 
+
   currentMarkdown() {
     if (this.mode === "source" && this.source) return this.source.value || ""
     if (this.editor) return htmlToMarkdown(this.editor.getHTML())
@@ -625,7 +635,7 @@ const NoteEditor = {
   syncQuietChrome() {
     this.toolbar = this.wrap?.querySelector("[data-editor-toolbar]") || this.toolbar
     if (!this.toolbar || !this.editor || this.mode !== "visual") return
-    const selected = !this.editor.state.selection.empty && !this.editor.isActive("image")
+    const selected = !this.editor.state.selection.empty && !this.editor.isActive("image") && !this.editor.isActive("drawing")
     this.toolbar.hidden = !selected
     this.toolbar.classList.toggle("is-quiet", !selected)
     const image = this.imageTapped && this.editor.isActive("image")

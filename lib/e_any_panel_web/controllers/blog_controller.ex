@@ -52,7 +52,7 @@ defmodule EAnyPanelWeb.BlogController do
 
         conn
         |> put_public_headers(site)
-        |> assign(:page_title, post.title)
+        |> assign(:page_title, EAnyPanel.Blog.Html.clean_public_title(post.title))
         |> assign(:page_description, EAnyPanel.Blog.Html.excerpt(post.excerpt || "", []))
         |> render(:show,
           site: site,
@@ -230,7 +230,7 @@ defmodule EAnyPanelWeb.BlogController do
 
         """
         <item>
-          <title>#{xml(post.title)}</title>
+          <title>#{xml(EAnyPanel.Blog.Html.clean_public_title(post.title))}</title>
           <link>#{xml(link)}</link>
           <guid>#{xml(link)}</guid>
           <pubDate>#{rfc822(post.published_at)}</pubDate>

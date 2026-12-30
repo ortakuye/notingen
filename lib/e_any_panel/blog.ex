@@ -257,7 +257,7 @@ defmodule EAnyPanel.Blog do
 
     %{
       title: public_title(note, media_maps),
-      excerpt: Html.excerpt(note.body || "", media_maps),
+      excerpt: Html.excerpt(Html.drop_repeated_title(note.body || "", public_title(note, media_maps)), media_maps),
       cover_token: cover_token(media_maps),
       empty?: String.trim(note.body || "") == "" and media_maps == []
     }
@@ -657,8 +657,9 @@ defmodule EAnyPanel.Blog do
         public_title(note, media_maps)
       end
 
-    body = Html.public_markdown(note.body || "")
-    html = Html.render(note.body || "", Enum.map(media_maps, & &1["token"]))
+    source = Html.drop_repeated_title(note.body || "", title)
+    body = Html.public_markdown(source)
+    html = Html.render(source, Enum.map(media_maps, & &1["token"]))
     slug = unique_slug(site, note, title)
     cover = opts["cover_token"] || opts[:cover_token] || cover_token(media_maps)
 
@@ -693,7 +694,7 @@ defmodule EAnyPanel.Blog do
   end
 
   defp public_title(note, media) do
-    title = note.title |> to_string() |> String.trim()
+    title = note.title |> to_string() |> Html.clean_public_title()
 
     cond do
       title != "" and title != "Untitled" and title != "Başlıksız" -> title

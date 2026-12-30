@@ -1695,6 +1695,9 @@ defmodule EAnyPanelWeb.HomeLive do
   defp note_snippet(note) do
     note.body
     |> to_string()
+    |> EAnyPanel.Blog.Html.drop_repeated_title(note.title)
+    |> EAnyPanel.Blog.Html.public_markdown()
+    |> EAnyPanel.Blog.Html.strip_drawing_tokens()
     |> String.replace(~r/!\[[^\]]*\]\([^)]+\)/, "")
     |> String.replace(~r/https?:\/\/\S+/i, "")
     |> String.replace(~r/[#>*`\[\]]/, "")
@@ -1725,6 +1728,7 @@ defmodule EAnyPanelWeb.HomeLive do
       |> hd()
       |> String.trim()
       |> String.replace(~r/^#+\s*/, "")
+      |> EAnyPanel.Blog.Html.clean_public_title()
       |> String.slice(0, 80)
       |> case do
         "" -> untitled_title()
@@ -2047,7 +2051,7 @@ defmodule EAnyPanelWeb.HomeLive do
                 {gettext("Source")}
               </button>
             </div>
-            <div class="note-editor-chrome">
+            <div id="note-editor-chrome" class="note-editor-chrome" phx-update="ignore">
               <button
                 id="note-editor-plus"
                 type="button"
@@ -2737,10 +2741,10 @@ defmodule EAnyPanelWeb.HomeLive do
               >
                 <div class="ntg-pin-cover" style={"background: #{note_cover_color(note)}"}>
                   <span :if={note.pinned} class="ntg-pin-badge">{gettext("Pinned")}</span>
-                  <span class="ntg-pin-initial">{String.first(note.title || "?") || "?"}</span>
+                  <span class="ntg-pin-initial">{String.first(EAnyPanel.Blog.Html.clean_public_title(note.title) || "?") || "?"}</span>
                 </div>
                 <div class="ntg-pin-body">
-                  <p class="line-clamp-2 text-sm font-semibold leading-snug">{note.title}</p>
+                  <p class="line-clamp-2 text-sm font-semibold leading-snug">{EAnyPanel.Blog.Html.clean_public_title(note.title)}</p>
                   <p
                     :if={@blog_site && Map.has_key?(@blog_marks, note.id)}
                     class="mt-1 text-xs opacity-70"

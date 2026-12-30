@@ -87,7 +87,7 @@
             <img
               :if={post.cover_token}
               src={media_src(@site, post.cover_token, @mode)}
-              alt={post.title}
+              alt={EAnyPanel.Blog.Html.clean_public_title(post.title)}
               loading="lazy"
               class="blog-cover"
             />
@@ -103,7 +103,7 @@
             >
             </video>
             <div class="blog-card-body">
-              <h2>{post.title}</h2>
+              <h2>{EAnyPanel.Blog.Html.clean_public_title(post.title)}</h2>
               <time datetime={DateTime.to_iso8601(post.published_at)}>
                 {format_date(post.published_at)}
               </time>
