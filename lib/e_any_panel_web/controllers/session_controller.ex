@@ -18,6 +18,93 @@ defmodule EAnyPanelWeb.SessionController do
   Websockets cannot mutate the Plug session, so this controller is the single
   place where the auth cookie is set.
   """
+  def login(conn, params) do
+    email = params["email"] || get_in(params, ["user", "email"]) || ""
+    password = params["password"] || get_in(params, ["user", "password"]) || ""
+
+    case Accounts.authenticate_by_email_and_password(email, password) do
+      {:ok, user} ->
+        token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", user.id)
+
+        if user.totp_secret do
+          redirect(conn, to: ~p"/session/create?token=#{token}&step=totp")
+        else
+          redirect(conn, to: ~p"/session/create?token=#{token}")
+        end
+
+      :error ->
+        conn
+        |> put_flash(:error, "E-posta veya şifre hatalı.")
+        |> redirect(to: ~p"/login")
+    end
+  end
+
+  def register(conn, params) do
+    params = params["register"] || params
+
+    user_attrs = %{
+      "email" => params["email"],
+      "password" => params["password"],
+      "role" => "viewer"
+    }
+
+    tenant_attrs = %{
+      "name" => params["name"] || params["slug"],
+      "slug" => params["slug"],
+      "url_mode" => params["url_mode"] || "subdomain",
+      "custom_domain" => params["custom_domain"]
+    }
+
+    case Accounts.register_user(user_attrs, tenant_attrs) do
+      {:ok, %{user: user}} ->
+        token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", user.id)
+        redirect(conn, to: ~p"/session/create?token=#{token}")
+
+      {:error, _, _} ->
+        conn
+        |> put_flash(:error, "Kayıt başarısız.")
+        |> redirect(to: ~p"/register")
+    end
+  end
+
+  def totp(conn, %{"code" => code, "token" => token}) do
+    case Phoenix.Token.verify(EAnyPanelWeb.Endpoint, "login", token, max_age: 120) do
+      {:ok, user_id} ->
+        user = Accounts.get_user(user_id)
+
+        if user && Accounts.verify_totp(user.totp_secret, code) do
+          redirect(conn, to: ~p"/session/create?token=#{token}")
+        else
+          conn
+          |> put_flash(:error, "Kod hatalı.")
+          |> redirect(to: ~p"/login/totp?token=#{token}")
+        end
+
+      {:error, _} ->
+        conn
+        |> put_flash(:error, "Oturum doldu.")
+        |> redirect(to: ~p"/login")
+    end
+  end
+
+  def totp(conn, _), do: redirect(conn, to: ~p"/login")
+
+  def claim(conn, params) do
+    params = params["claim"] || params
+    user = conn.assigns.current_user
+
+    case Accounts.claim_guest_user(user, params) do
+      {:ok, claimed} ->
+        token = Phoenix.Token.sign(EAnyPanelWeb.Endpoint, "login", claimed.id)
+        redirect(conn, to: ~p"/session/create?token=#{token}")
+
+      {:error, _} ->
+        conn
+        |> put_flash(:error, "Hesap tamamlanamadı.")
+        |> redirect(to: ~p"/admin/notingen/hesap")
+    end
+  end
+
   def create(conn, %{"token" => token} = params) do
     case Phoenix.Token.verify(EAnyPanelWeb.Endpoint, "login", token, max_age: 120) do
       {:ok, user_id} ->

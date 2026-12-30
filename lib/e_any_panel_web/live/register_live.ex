@@ -110,6 +110,8 @@ defmodule EAnyPanelWeb.RegisterLive do
         <.form
           for={@form}
           id="register-form"
+          action={~p"/register"}
+          method="post"
           phx-change="validate"
           phx-submit="register"
           class="mt-6 grid gap-3"

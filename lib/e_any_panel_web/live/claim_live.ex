@@ -56,6 +56,8 @@ defmodule EAnyPanelWeb.ClaimLive do
         <.form
           for={@form}
           id="claim-form"
+          action={~p"/admin/notingen/hesap"}
+          method="post"
           phx-submit="claim"
           class="grid gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
         >
