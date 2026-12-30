@@ -58,6 +58,45 @@ defmodule EAnyPanel.SourcesTest do
     Application.delete_env(:e_any_panel, :sources_fetch_fun)
   end
 
+  test "a Blogger address is discovered from the normal page" do
+    user = user!()
+
+    Application.put_env(:e_any_panel, :sources_fetch_fun, fn url ->
+      if String.contains?(url, "/feeds/posts/default") do
+        {:ok, rss_xml("blogger-1", "Blogger yazisi")}
+      else
+        {:ok, "<html><body>Blogger</body></html>"}
+      end
+    end)
+
+    assert {:ok, account} = Sources.connect_rss(user, "https://ornek.blogspot.com/")
+    assert account.feed_url =~ "/feeds/posts/default"
+    assert Sources.waiting_count(user.id) == 1
+  after
+    Application.delete_env(:e_any_panel, :sources_fetch_fun)
+  end
+
+  test "embed addresses are derived only for allowlisted public posts" do
+    linkedin =
+      EAnyPanel.Sources.Embed.detect(
+        "https://www.linkedin.com/posts/ornek_activity-7080300564386889729-abcd"
+      )
+
+    assert linkedin.src ==
+             "https://www.linkedin.com/embed/feed/update/urn:li:activity:7080300564386889729"
+
+    assert EAnyPanel.Sources.Embed.allowed_src?(linkedin.src)
+
+    instagram = EAnyPanel.Sources.Embed.detect("https://www.instagram.com/p/ABC123/")
+    assert instagram.src == "https://www.instagram.com/p/ABC123/embed"
+
+    x = EAnyPanel.Sources.Embed.detect("https://x.com/jack/status/20")
+    assert x.src =~ "id=20"
+
+    refute EAnyPanel.Sources.Embed.allowed_src?("https://evil.example/embed")
+    assert EAnyPanel.Sources.Embed.detect("https://example.com/post") == nil
+  end
+
   test "link import saves even when preview fails and rejects private urls" do
     user = user!()
 

@@ -36,6 +36,18 @@ Kişisel Instagram hesabı bu API ile okunmaz. O durumda gönderi bağlantısı 
 
 Adres çekimi özel ağları ve yönlendirmeleri denetler. Boyut ve süre sınırı vardır. Gelen HTML nota düz metin olarak yazılır. Hesabı kesmek eşitlemeyi durdurur. Notlar kalabilir veya silinebilir. Kaynakta silinen öğe notu bozmaz, işaretlenir.
 
+## Paylaşım
+
+Android Chrome'da yüklü PWA, paylaş menüsünden NOTINGEN'i seçebilir. Bağlantı `/admin/notingen` adresine gelir. Kaynaklar açıksa gizli not olur ve Kaynaklar sayfası açılır.
+
+iPhone Safari, ana ekran uygulamasına paylaş menüsünden adres göndermez. Orada Kaynaklar'daki tek alana yapıştırılır.
+
+Android APK kabuğunda ayrı bir paylaş hedefi yoktur. Paylaşım, yüklü PWA veya tarayıcı üzerinden çalışır.
+
+Telegram'ın resmi kanal RSS'i yoktur. Bot, yalnızca yönetici olarak eklendiği kanaldan `channel_post` alır. Herkese açık kanalın web önizlemesini okumak resmi bir akış değildir, bu yüzden eklenmedi. Gönderi bağlantısı yapıştırılabilir.
+
+Gösterilen gönderi, izin verilen adreslerden gelen gömülü oynatıcıdır. Ham HTML kabul edilmez. Threads gömme, herkese açık gönderi için resmi oEmbed ile yapılabilir. Threads API ile başkasının akışını çekmek ayrıdır ve bu sürümde yoktur.
+
 ## Sonra
 
 WebSub ile YouTube anlık bildirimi. TikTok, Facebook Sayfaları, Pinterest. X, ücret kalkmadan açılmaz.

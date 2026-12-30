@@ -34,6 +34,18 @@ defmodule EAnyPanel.Sources do
     )
   end
 
+  def shown(user_id) do
+    Repo.all(
+      from i in Item,
+        join: p in EAnyPanel.Blog.Post,
+        on: p.hub_entry_id == i.hub_entry_id and p.status == "published",
+        where: i.user_id == ^user_id,
+        order_by: [desc: p.published_at, desc: i.id],
+        preload: [:hub_entry],
+        limit: 20
+    )
+  end
+
   def waiting_count(user_id) do
     Repo.aggregate(
       from(i in Item,
@@ -43,6 +55,33 @@ defmodule EAnyPanel.Sources do
       ),
       :count
     )
+  end
+
+  def accept(user, input) do
+    text = String.trim(to_string(input || ""))
+
+    cond do
+      text == "" ->
+        {:error, :blank}
+
+      youtube_channel?(text) ->
+        connect_youtube(user, text)
+
+      bluesky_profile?(text) ->
+        connect_rss(user, bluesky_feed(text))
+
+      mastodon_profile?(text) ->
+        connect_rss(user, mastodon_feed(text))
+
+      single_post?(text) ->
+        import_link(user, text)
+
+      true ->
+        case connect_rss(user, text) do
+          {:ok, account} -> {:ok, account}
+          {:error, _} -> import_link(user, text)
+        end
+    end
   end
 
   def connect_youtube(user, input) do
@@ -359,7 +398,7 @@ defmodule EAnyPanel.Sources do
   end
 
   defp try_common_feeds(site) do
-    candidates = ["/feed", "/rss", "/rss.xml", "/atom.xml", "/feed.xml"]
+    candidates = ["/feed", "/rss", "/rss.xml", "/atom.xml", "/feed.xml", "/feeds/posts/default"]
 
     Enum.find_value(candidates, {:error, :feed_not_found}, fn path ->
       url = site |> URI.merge(path) |> URI.to_string()
@@ -468,6 +507,36 @@ defmodule EAnyPanel.Sources do
 
   defp caption_title(caption) do
     caption |> String.split("\n") |> List.first() |> String.slice(0, 80)
+  end
+
+  defp youtube_channel?(text) do
+    String.contains?(text, "youtube.com/") and not String.contains?(text, "watch") and
+      not String.contains?(text, "/shorts/")
+  end
+
+  defp bluesky_profile?(text),
+    do: String.contains?(text, "bsky.app/profile/") and not String.contains?(text, "/post/")
+
+  defp bluesky_feed(text) do
+    handle = text |> String.split("/profile/") |> List.last() |> String.split("/") |> List.first()
+    "https://bsky.app/profile/#{handle}/rss"
+  end
+
+  defp mastodon_profile?(text) do
+    uri = URI.parse(normalize_url(text))
+    path = uri.path || ""
+    String.match?(path, ~r"^/@[^/]+/?$")
+  end
+
+  defp mastodon_feed(text) do
+    url = normalize_url(text) |> String.trim_trailing("/")
+    url <> ".rss"
+  end
+
+  defp single_post?(text) do
+    not is_nil(EAnyPanel.Sources.Embed.detect(text)) or
+      String.contains?(text, "/posts/") or String.contains?(text, "/status/") or
+      String.contains?(text, "/p/") or String.contains?(text, "/post/")
   end
 
   defp source_kind_for(url) do

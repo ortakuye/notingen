@@ -16,9 +16,9 @@
     {
       "id": "kaynak-link",
       "title": "2 · Bağlantıyı gizli al",
-      "what": "Kaynaklar'da bir deneme bağlantısı yapıştır. Gizli olarak al. Bekleyen sayısı artsın.",
+      "what": "Kaynaklar'da tek alana bir deneme bağlantısı yapıştır ve Ekle. Bekleyenler üstte dursun.",
       "path": "/admin/notingen/kaynaklar",
-      "anchor": "#sources-link-form",
+      "anchor": "#sources-accept-form",
       "expect": "sources-waiting-count artar ve öğe bekleyenlerde durur",
       "safe_note": "Özel müşteri bağlantısı kullanma."
     },

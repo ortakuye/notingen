@@ -11,6 +11,15 @@ defmodule EAnyPanelWeb.SourcesLive do
   end
 
   @impl true
+  def handle_event("accept", %{"source" => %{"url" => url}}, socket) do
+    user = socket.assigns.current_user
+
+    case Sources.accept(user, url) do
+      {:ok, _} -> {:noreply, socket |> put_flash(:info, "Gizli olarak geldi.") |> load(user)}
+      {:error, _} -> {:noreply, put_flash(socket, :error, "Bu adres alınamadı.")}
+    end
+  end
+
   def handle_event("connect_youtube", %{"source" => %{"url" => url}}, socket) do
     user = socket.assigns.current_user
 
@@ -85,6 +94,7 @@ defmodule EAnyPanelWeb.SourcesLive do
       page_title: "Kaynaklar",
       accounts: Sources.list_accounts(user.id),
       waiting: Sources.waiting(user.id),
+      shown: Sources.shown(user.id),
       waiting_count: Sources.waiting_count(user.id),
       instagram?: Instagram.configured?(),
       form: to_form(%{"url" => ""}, as: :source)
@@ -100,41 +110,74 @@ defmodule EAnyPanelWeb.SourcesLive do
       current="sources"
       title="Kaynaklar"
     >
-      <section id="sources-home" class="grid gap-4">
-        <p id="sources-waiting-count" class="text-sm">
-          Bekleyen: {@waiting_count}
-        </p>
+      <section id="sources-home" class="grid gap-4 pb-28">
+        <section id="sources-waiting" class="grid gap-2">
+          <h2 class="font-semibold">Bekleyenler · {@waiting_count}</h2>
+          <p id="sources-waiting-count" class="sr-only">Bekleyen: {@waiting_count}</p>
+          <p :if={@waiting == []} id="sources-waiting-empty" class="text-sm opacity-60">
+            Bekleyen yok.
+          </p>
+          <article
+            :for={item <- @waiting}
+            id={"source-item-#{item.id}"}
+            class="rounded-2xl border border-base-300 p-3 grid gap-2"
+          >
+            <p class="font-medium">{item.hub_entry && item.hub_entry.title}</p>
+            <p class="text-sm opacity-70 line-clamp-3">{item.hub_entry && item.hub_entry.body}</p>
+            <p class="text-xs opacity-60">{item.source_kind}</p>
+            <a
+              :if={item.source_url != ""}
+              class="link text-xs break-all"
+              href={item.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Kaynağı aç
+            </a>
+            <p :if={item.source_deleted} class="text-xs">Kaynakta artık yok. Not duruyor.</p>
+            <button
+              id={"source-show-#{item.id}"}
+              type="button"
+              class="btn btn-primary min-h-11"
+              phx-click="show"
+              phx-value-id={item.id}
+            >
+              Göster
+            </button>
+          </article>
+        </section>
+
+        <section :if={@shown != []} id="sources-shown" class="grid gap-2">
+          <h2 class="font-semibold">Blogda görünenler</h2>
+          <article
+            :for={item <- @shown}
+            id={"source-shown-#{item.id}"}
+            class="rounded-2xl border border-base-300 p-3 grid gap-2"
+          >
+            <p class="font-medium">{item.hub_entry && item.hub_entry.title}</p>
+            <button
+              id={"source-hide-#{item.id}"}
+              type="button"
+              class="btn btn-outline min-h-11"
+              phx-click="hide"
+              phx-value-id={item.id}
+            >
+              Gizle
+            </button>
+          </article>
+        </section>
+
         <p class="text-sm opacity-70">
-          Gelenler gizli not olur. Göster deyince blogda çıkar. Şifre istenmez.
+          Bir adres yapıştır. Kanal, blog veya tek gönderi kendiliğinden anlaşılır. Gelenler gizli kalır.
         </p>
 
-        <.form for={@form} id="sources-youtube-form" phx-submit="connect_youtube" class="grid gap-2">
+        <.form for={@form} id="sources-accept-form" phx-submit="accept" class="grid gap-2">
           <.input
             field={@form[:url]}
-            label="YouTube kanal bağlantısı"
-            placeholder="https://www.youtube.com/@kanal"
+            label="Adres"
+            placeholder="YouTube, blog, LinkedIn veya başka bir gönderi"
           />
-          <button id="sources-youtube-connect" type="submit" class="btn btn-primary min-h-11">
-            YouTube bağla
-          </button>
-        </.form>
-
-        <.form for={@form} id="sources-rss-form" phx-submit="connect_rss" class="grid gap-2">
-          <.input field={@form[:url]} label="Blog veya RSS adresi" placeholder="https://ornek.com" />
-          <button id="sources-rss-connect" type="submit" class="btn btn-outline min-h-11">
-            Blog bağla
-          </button>
-        </.form>
-
-        <.form for={@form} id="sources-link-form" phx-submit="import_link" class="grid gap-2">
-          <.input
-            field={@form[:url]}
-            label="LinkedIn veya başka bir gönderi bağlantısı"
-            placeholder="https://"
-          />
-          <button id="sources-link-import" type="submit" class="btn btn-outline min-h-11">
-            Gizli olarak al
-          </button>
+          <button id="sources-accept" type="submit" class="btn btn-primary min-h-11">Ekle</button>
         </.form>
 
         <div :if={@instagram?} id="sources-instagram" class="rounded-2xl border border-base-300 p-3">
@@ -143,12 +186,9 @@ defmodule EAnyPanelWeb.SourcesLive do
             class="btn btn-outline min-h-11"
             href={~p"/admin/notingen/kaynaklar/instagram"}
           >
-            Instagram bağla
+            Instagram hesabını bağla
           </a>
         </div>
-        <p :if={!@instagram?} id="sources-instagram-off" class="text-xs opacity-60">
-          Instagram, uygulama anahtarı yokken kapalı. Gönderi bağlantısını yukarıdan yapıştır.
-        </p>
 
         <section id="sources-accounts" class="grid gap-2">
           <article
@@ -192,40 +232,6 @@ defmodule EAnyPanelWeb.SourcesLive do
                 Kes ve notları sil
               </button>
             </div>
-          </article>
-        </section>
-
-        <section id="sources-waiting" class="grid gap-2">
-          <h2 class="font-semibold">Bekleyenler</h2>
-          <p :if={@waiting == []} id="sources-waiting-empty" class="text-sm opacity-60">
-            Bekleyen yok.
-          </p>
-          <article
-            :for={item <- @waiting}
-            id={"source-item-#{item.id}"}
-            class="rounded-2xl border border-base-300 p-3 grid gap-2"
-          >
-            <p class="font-medium">{item.hub_entry && item.hub_entry.title}</p>
-            <p class="text-xs opacity-60">{item.source_kind}</p>
-            <a
-              :if={item.source_url != ""}
-              class="link text-xs break-all"
-              href={item.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Kaynağı aç
-            </a>
-            <p :if={item.source_deleted} class="text-xs">Kaynakta artık yok. Not duruyor.</p>
-            <button
-              id={"source-show-#{item.id}"}
-              type="button"
-              class="btn btn-primary min-h-11"
-              phx-click="show"
-              phx-value-id={item.id}
-            >
-              Göster
-            </button>
           </article>
         </section>
       </section>
