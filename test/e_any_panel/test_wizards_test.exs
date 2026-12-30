@@ -14,12 +14,34 @@ defmodule EAnyPanel.TestWizardsTest do
   test "loads current wizard from priv JSON" do
     wizard = TestWizards.current_wizard()
     assert wizard
-    assert wizard.version == "2026.12.30-not-md-kota"
+    assert wizard.version == "2026.12.31-hiz"
+    assert Enum.any?(wizard.steps, &(&1.id == "hiz-liste"))
+    previous_editor = TestWizards.get_wizard("2026.12.30-yazi")
+    assert previous_editor.version == "2026.12.30-yazi"
+    previous_marks = TestWizards.get_wizard("2026.12.30-isaret")
+    assert Enum.any?(previous_marks.steps, &(&1.id == "isaret-vurgu"))
+    previous_typing = TestWizards.get_wizard("2026.12.30-yazi")
+    assert Enum.any?(previous_typing.steps, &(&1.id == "yazi-ses"))
+    previous_publish = TestWizards.get_wizard("2026.12.30-yayin")
+    assert previous_publish.version == "2026.12.30-yayin"
+    assert Enum.any?(previous_publish.steps, &(&1.id == "yayin-taslak"))
+    previous_writing = TestWizards.get_wizard("2026.12.30-yazma")
+    assert previous_writing.version == "2026.12.30-yazma"
+    assert Enum.any?(previous_writing.steps, &(&1.id == "yazma-ac"))
+    previous_sources = TestWizards.get_wizard("2026.12.30-kaynaklar")
+    assert Enum.any?(previous_sources.steps, &(&1.id == "kaynak-ac"))
+    previous_blog = TestWizards.get_wizard("2026.12.30-blog")
+    assert previous_blog.version == "2026.12.30-blog"
     assert length(wizard.steps) >= 3
-    assert Enum.any?(wizard.steps, &(&1.id == "not-ac-duzenle"))
-    assert Enum.any?(wizard.steps, &(&1.id == "md-kopyasi-ac"))
-    assert Enum.any?(wizard.steps, &(&1.id == "kotalar-ac"))
-    assert Enum.any?(wizard.steps, &(&1.id == "fitness-durur"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-ac"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-yayinla"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-medya"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-kaldir"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-foto"))
+    assert Enum.any?(previous_blog.steps, &(&1.id == "blog-ekran"))
+    previous_notes = TestWizards.get_wizard("2026.12.30-not-md-kota")
+    assert Enum.any?(previous_notes.steps, &(&1.id == "not-ac-duzenle"))
+    assert Enum.any?(previous_notes.steps, &(&1.id == "fitness-durur"))
     previous_fitness_visuals = TestWizards.get_wizard("2026.12.30-fitness-gorsel-video")
     assert Enum.any?(previous_fitness_visuals.steps, &(&1.id == "fitness-unite-kapaklari"))
     assert Enum.any?(previous_fitness_visuals.steps, &(&1.id == "fitness-sinav-video"))
@@ -192,6 +214,16 @@ defmodule EAnyPanel.TestWizardsTest do
     assert Enum.any?(
              TestWizards.list_wizards(),
              &(&1.version == "2026.12.30-not-md-kota")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.30-blog")
+           )
+
+    assert Enum.any?(
+             TestWizards.list_wizards(),
+             &(&1.version == "2026.12.30-kaynaklar")
            )
 
     assert Enum.any?(

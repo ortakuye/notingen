@@ -110,6 +110,13 @@ defmodule EAnyPanel.Documents.Markdown do
     |> esc()
     |> String.replace(~r/\*\*(.+?)\*\*/, "<strong>\\1</strong>")
     |> String.replace(~r/\*(.+?)\*/, "<em>\\1</em>")
+    |> String.replace(
+      ~r/==(.+?)==\{(sari|yesil|mavi|pembe)\}/,
+      "<mark data-color=\"\\2\">\\1</mark>"
+    )
+    |> String.replace(~r/==(.+?)==/, "<mark data-color=\"sari\">\\1</mark>")
+    |> String.replace(~r/\+\+~(.+?)~\+\+/, "<u data-style=\"hand\">\\1</u>")
+    |> String.replace(~r/\+\+(.+?)\+\+/, "<u data-style=\"straight\">\\1</u>")
   end
 
   defp esc(text) do

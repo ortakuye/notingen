@@ -18,8 +18,11 @@ config :e_any_panel, EAnyPanel.Repo,
 # you can enable the server option below.
 config :e_any_panel, EAnyPanelWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
+  url: [host: "notingen.com", scheme: "https"],
   secret_key_base: "g0m9H6VPQm+cE1FA4ZLRkSOQEjKJelumL/LK/oylbab1Ie3umzmJO5LCbZqh3BQr",
   server: false
+
+config :e_any_panel, :blog_platform_hosts, ["www.example.com", "localhost", "127.0.0.1"]
 
 # Print only warnings and errors during test
 config :logger, level: :warning
@@ -48,3 +51,5 @@ config :e_any_panel, EAnyPanel.DeployGate,
 # Membership quota CLI is absent in test unless a case injects a runner.
 config :e_any_panel, EAnyPanel.MembershipQuotas.AntigravityCli,
   runner: fn -> {:error, :cli_missing} end
+
+config :e_any_panel, EAnyPanel.Sources.Scheduler, enabled: false

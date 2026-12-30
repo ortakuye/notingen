@@ -5,7 +5,7 @@
 **Masraf:** `EXPENSE_MANAGEMENT.md` · **ERP:** `ERP_INTEGRATIONS.md` / `SAP_INTEGRATION.md` / `LRP_INTEGRATION.md`  
 **Slogan:** Senin bilgin. Senin ekibin. Senin yapay zekâların. Senin kontrolünde.
 
-**Deneme:** `/admin/notingen/deneme` · güncel `2026.12.30-not-md-kota` (önceki: `2026.12.30-fitness-gorsel-video`)
+**Deneme:** `/admin/notingen/deneme` · güncel `2026.12.30-kaynaklar` (önceki: `2026.12.30-blog`)
 
 ---
 

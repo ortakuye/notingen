@@ -1,0 +1,35 @@
+{
+  "version": "2026.12.30-isaret",
+  "title": "İşaret ve çizim",
+  "released_at": "2026-12-30T23:50:00Z",
+  "summary": "Metni vurgula, kenar notu ekle, kalemle çiz. Gerçek Apple Pencil bu denemede yok.",
+  "steps": [
+    {
+      "id": "isaret-vurgu",
+      "title": "1 · Vurgula",
+      "what": "Bir notta metin seç. Vurgula’ya bas. Seçim yokken Vurgula’ya basıp parmakla kelimenin üstünden geç.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-shell",
+      "expect": "Vurgu yazının üstünde kalır",
+      "safe_note": "Gerçek müşteri notu kullanma."
+    },
+    {
+      "id": "isaret-kalem",
+      "title": "2 · Kalem",
+      "what": "Kalem görünürse Yaz ve Çiz arasında geç. Çizimde yazı aranmaz. Gerçek iPad ve Apple Pencil ayrıca denenmeli.",
+      "path": "/admin/notingen",
+      "anchor": "#pen-switch",
+      "expect": "Kalem anahtarı Yaz veya Çiz der",
+      "safe_note": "Gerçek Apple Pencil, Scribble ve avuç reddi bu ortamda denenmedi."
+    },
+    {
+      "id": "isaret-kenar",
+      "title": "3 · Kenar notu",
+      "what": "Metin seç, Kenar notu yaz, yayınla. Yayındaki yazıda kenar notu görünmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#note-editor-shell",
+      "expect": "Kenar notu yalnız yazanda kalır",
+      "safe_note": "Gizli notu yayına koyma."
+    }
+  ]
+}

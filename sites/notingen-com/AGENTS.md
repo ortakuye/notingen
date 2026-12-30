@@ -9,6 +9,7 @@ Serve the public site and forward application traffic to Phoenix.
 
 ## Local Contracts
 - Forward /g/:token to Phoenix for opt-in guest approvals. Never serve the landing page for guest links.
+- Forward public blog paths, including `/<handle>.txt` and `/<handle>/<post>.md`, to Phoenix.
 - Keep /api, /admin and LiveView traffic on the panel upstream.
 
 ## Work Guidance

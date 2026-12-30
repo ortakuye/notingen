@@ -1,0 +1,71 @@
+{
+  "version": "2026.12.30-blog",
+  "title": "Blog: notu yayınla",
+  "released_at": "2026-12-30T19:00:00Z",
+  "summary": "Blog adresini seç, bir notu yayınla, telefondan fotoğraf veya video ekle, yayından kaldır. Gerçek müşteri notu kullanma.",
+  "steps": [
+    {
+      "id": "blog-ac",
+      "title": "1 · Blogu aç",
+      "what": "Ben → Modüller → Blog'u aç. Sonra Blog sayfasında bir adres yaz ve Blogu aç.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-settings",
+      "expect": "Blog ayarları görünür; adres kaydedilince genel bağlantı çıkar",
+      "safe_note": "Başkasının adını veya markasını adres yapma."
+    },
+    {
+      "id": "blog-yayinla",
+      "title": "2 · Notu yayınla",
+      "what": "Bir deneme notu aç. Yayınla'ya bas. Bağlantıyı kopyala. Sonra bir kelime değiştir; yayındaki metin hemen değişmesin.",
+      "path": "/admin/notingen",
+      "anchor": "#notes-home",
+      "expect": "Notta Yayında yazısı ve bağlantı durur",
+      "safe_note": "Özel veya müşteri notunu yayınlama."
+    },
+    {
+      "id": "blog-medya",
+      "title": "3 · Fotoğraf veya video",
+      "what": "Nota telefondan bir fotoğraf veya kısa video ekle. Sınır yazısı görünsün. Yayınla veya güncelle.",
+      "path": "/admin/notingen",
+      "anchor": "#note-blog-media-form",
+      "expect": "Medya listesi ve boyut sınırı görünür",
+      "safe_note": "Konum içeren özel fotoğraf yayınlama. Deneme görseli kullan."
+    },
+    {
+      "id": "blog-kaldir",
+      "title": "4 · Yayından kaldır",
+      "what": "Yayından kaldır'a bas. Genel bağlantı artık yazıyı göstermesin.",
+      "path": "/admin/notingen",
+      "anchor": "#note-blog-bar",
+      "expect": "Yayından kaldır sonrası not yeniden özeldir",
+      "safe_note": "Canlı müşteri içeriği kullanma."
+    },
+    {
+      "id": "blog-foto",
+      "title": "5 · Profil fotoğrafı",
+      "what": "Blog ayarında bir profil fotoğrafı seç ve kaydet. Genel blogda fotoğraf görünsün.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-avatar-form",
+      "expect": "Profil fotoğrafı kaydedilir",
+      "safe_note": "Özel bir yüz fotoğrafı kullanma. Deneme görseli seç."
+    },
+    {
+      "id": "blog-ekran",
+      "title": "7 · Ekran ve düz metin",
+      "what": "Yayındaki blogu aç. Açık, Koyu ve E-ink seç. Düz metin bağlantısına bas. Yazı okunur kalsın.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-public-url",
+      "expect": "Genel sayfada görünüm seçimi ve düz metin bağlantısı vardır",
+      "safe_note": "Gerçek müşteri notu açma."
+    },
+    {
+      "id": "blog-alan",
+      "title": "8 · Kendi alan adı",
+      "what": "Blog ayarında alan adı kaydet. TXT ve CNAME satırını gör. DNS kontrol et. Kayıt yoksa henüz görünmüyor desin.",
+      "path": "/admin/notingen/blog",
+      "anchor": "#blog-domain",
+      "expect": "DNS yardım metni ve durum satırı görünür",
+      "safe_note": "Bu adım DNS değiştirmez. Gerçek alan adını yalnızca sen eklersin."
+    }
+  ]
+}

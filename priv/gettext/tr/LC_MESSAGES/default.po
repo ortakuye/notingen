@@ -1723,3 +1723,39 @@ msgstr "Sunucu kopyasını kullan"
 
 msgid "Waiting"
 msgstr "Bekliyor"
+
+msgid "Topics"
+msgstr "Konular"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "No published notes yet."
+msgstr "Henüz yayınlanmış not yok."
+
+msgid "Newer"
+msgstr "Daha yeni"
+
+msgid "Older"
+msgstr "Daha eski"
+
+msgid "Report"
+msgstr "Bildir"
+
+msgid "File"
+msgstr "Dosya"
+
+msgid "Reason"
+msgstr "Neden"
+
+msgid "Abuse"
+msgstr "Kötüye kullanım"
+
+msgid "Copyright"
+msgstr "Telif"
+
+msgid "Other"
+msgstr "Diğer"
+
+msgid "Detail"
+msgstr "Ayrıntı"

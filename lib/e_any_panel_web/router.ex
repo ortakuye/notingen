@@ -53,6 +53,16 @@ defmodule EAnyPanelWeb.Router do
     plug EAnyPanelWeb.ApiTokenAuth
   end
 
+  pipeline :blog do
+    plug EAnyPanelWeb.Plugs.BlogMarkdown
+    plug :accepts, ["html", "text"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.Locale
+  end
+
   pipeline :auth_required do
     plug :fetch_current_user
     plug :require_authenticated_user
@@ -84,6 +94,9 @@ defmodule EAnyPanelWeb.Router do
   scope "/", EAnyPanelWeb do
     pipe_through :browser
 
+    post "/login", SessionController, :login
+    post "/login/totp", SessionController, :totp
+    post "/register", SessionController, :register
     get "/session/create", SessionController, :create
     get "/session/guest", SessionController, :start_guest
     delete "/logout", SessionController, :delete
@@ -116,6 +129,7 @@ defmodule EAnyPanelWeb.Router do
   scope "/", EAnyPanelWeb do
     pipe_through [:browser, :auth_required]
 
+    post "/admin/notingen/hesap", SessionController, :claim
     get "/admin/documents/:id/download", DocumentController, :download
     get "/admin/notingen/n/:id/md", NoteMdController, :download
     get "/admin/bookmarks/export", BookmarkController, :export
@@ -124,6 +138,9 @@ defmodule EAnyPanelWeb.Router do
     get "/admin/notingen/windows", DesktopController, :download_windows
     get "/admin/notingen/botlar/skill.md", SkillController, :download
     get "/admin/notingen/gelisim/medya/:id", SkillPathMediaController, :show
+    get "/admin/notingen/blog/export", BlogExportController, :show
+    get "/admin/notingen/medya/:token", NoteMediaController, :show
+    post "/admin/notingen/n/:id/medya", NoteMediaController, :create
 
     # Legacy personal toolkit → NOTINGEN (data tables kept; UI folded)
     get "/admin", LegacyRedirectController, :admin_home
@@ -178,6 +195,11 @@ defmodule EAnyPanelWeb.Router do
       live "/admin/notingen/deneme", TestWizardLive, :index
       live "/admin/notingen/deneme/:version", TestWizardLive, :show
       live "/admin/notingen/deneme/:version/:step_id", TestWizardLive, :step
+      live "/admin/notingen/blog", BlogSettingsLive, :index
+      live "/admin/notingen/kaynaklar", SourcesLive, :index
+      get "/admin/notingen/kaynaklar/instagram", InstagramConnectController, :start
+      get "/admin/notingen/kaynaklar/instagram/donus", InstagramConnectController, :callback
+      live "/admin/notingen/blog/bildirimler", BlogAdminLive, :index
       live "/admin/feed", FeedLive, :index
       live "/admin/messages", MessagesLive, :index
       live "/admin/messages/:id", MessagesLive, :show
@@ -293,11 +315,48 @@ defmodule EAnyPanelWeb.Router do
     get "/mcp/tools", MCPController, :tools
   end
 
-  # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
+  # Public blogs. Path form works on the main host before wildcard DNS.
   scope "/", EAnyPanelWeb do
-    pipe_through :browser
+    pipe_through :blog
+
+    get "/:handle/rss.xml", BlogController, :rss,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/m/:token", BlogController, :media,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/report", BlogController, :report_form,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    post "/:handle/report", BlogController, :report,
+      constraints: %{handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+
+    get "/:handle/:post_slug", BlogController, :show,
+      constraints: %{
+        handle: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/,
+        post_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?(\.(txt|md))?$/
+      }
+  end
+
+  # Path-mode tenant URLs: https://notingen.com/:slug (after all reserved routes).
+  # An active blog handle is served here as the public blog.
+  pipeline :public_path do
+    plug EAnyPanelWeb.Plugs.BlogMarkdown
+    plug :accepts, ["html", "text"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {EAnyPanelWeb.Layouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug EAnyPanelWeb.Plugs.HostTenant
+    plug EAnyPanelWeb.Plugs.Locale
+    plug EAnyPanelWeb.Plugs.ModuleGate
+  end
+
+  scope "/", EAnyPanelWeb do
+    pipe_through :public_path
 
     get "/:tenant_slug", TenantPathController, :show,
-      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/}
+      constraints: %{tenant_slug: ~r/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?(\.(txt|md))?$/}
   end
 end

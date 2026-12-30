@@ -27,7 +27,7 @@ config :esbuild,
   version: "0.25.4",
   e_any_panel: [
     args:
-      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+      ~w(js/app.js --bundle --format=esm --splitting --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
@@ -50,6 +50,17 @@ config :logger, :default_formatter,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
+
+# Login hands off a short-lived signed token in the query string.
+config :phoenix, :filter_parameters, [
+  "password",
+  "token",
+  "secret",
+  "totp",
+  "email",
+  "code",
+  "passphrase"
+]
 
 # Gettext: English is the source and default locale
 config :e_any_panel, EAnyPanelWeb.Gettext,

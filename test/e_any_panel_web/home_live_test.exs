@@ -58,7 +58,7 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#slash-menu")
     assert has_element?(view, "[data-editor-source]")
     assert has_element?(view, "#note-share-box")
-    assert has_element?(view, "#note-visibility", "private")
+    assert has_element?(view, "#note-visibility", "Gizli")
     assert has_element?(view, "#open-share-sheet")
     refute has_element?(view, "#delete-note-#{note.id}")
     assert has_element?(view, "#note-editor-source-#{note.id}")
@@ -78,13 +78,14 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#peer-search-input")
     assert has_element?(view, "#send-password-approval")
     assert has_element?(view, "#share-segments")
+    assert has_element?(view, "#share-public", "Bağlantıyla paylaş")
     view |> element("#share-public") |> render_click()
     assert has_element?(view, "#share-confirm")
     view |> element("#confirm-share") |> render_click()
-    assert has_element?(view, "#note-visibility", "public")
+    assert has_element?(view, "#note-visibility", "Açık")
     view |> element("#open-share-sheet") |> render_click()
     view |> element("#unshare-note") |> render_click()
-    assert has_element?(view, "#note-visibility", "private")
+    assert has_element?(view, "#note-visibility", "Gizli")
   end
 
   test "share url query captures into links view", %{conn: conn} do
@@ -355,10 +356,12 @@ defmodule EAnyPanelWeb.HomeLiveTest do
     assert has_element?(view, "#note-md-mirror-status")
   end
 
-  test "viewer cannot open notes", %{conn: conn} do
+  test "viewer can open their own notes", %{conn: conn} do
     viewer = user("viewer")
 
-    assert {:error, {:redirect, %{to: "/admin/dashboard"}}} =
+    assert {:ok, view, _html} =
              live(Plug.Test.init_test_session(conn, %{user_id: viewer.id}), "/admin/notingen")
+
+    assert has_element?(view, "#notes-home")
   end
 end

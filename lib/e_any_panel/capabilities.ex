@@ -15,7 +15,9 @@ defmodule EAnyPanel.Capabilities do
     EAnyPanel.Capabilities.Modules.EmergencyVault,
     EAnyPanel.Capabilities.Modules.NodeingenProofs,
     EAnyPanel.Capabilities.Modules.SkillPath,
-    EAnyPanel.Capabilities.Modules.Akis
+    EAnyPanel.Capabilities.Modules.Akis,
+    EAnyPanel.Capabilities.Modules.Blog,
+    EAnyPanel.Capabilities.Modules.Sources
   ]
 
   def modules, do: @modules

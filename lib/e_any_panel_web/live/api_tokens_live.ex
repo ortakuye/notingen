@@ -85,6 +85,8 @@ defmodule EAnyPanelWeb.ApiTokensLive do
       <.form
         for={@form}
         id="api-token-form"
+        action={~p"/admin/api-tokens"}
+        method="post"
         phx-submit="save"
         class="mb-6 flex flex-wrap items-end gap-2"
       >

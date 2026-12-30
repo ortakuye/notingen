@@ -52,7 +52,7 @@ defmodule EAnyPanel.Accounts.GuestAdminLockTest do
     refute Accounts.can_access_tab?(forged, "secrets")
   end
 
-  test "claimed member can be a normal admin" do
+  test "claimed member stays an ordinary user" do
     {:ok, guest} = Accounts.create_guest_user()
 
     {:ok, claimed} =
@@ -63,9 +63,9 @@ defmodule EAnyPanel.Accounts.GuestAdminLockTest do
       })
 
     refute claimed.guest
-    assert claimed.role == "admin"
-    assert Accounts.admin?(claimed)
-    assert Accounts.can_access_tab?(claimed, "users")
+    assert claimed.role == "viewer"
+    refute Accounts.admin?(claimed)
+    refute Accounts.can_access_tab?(claimed, "users")
   end
 
   test "guest can override display name" do

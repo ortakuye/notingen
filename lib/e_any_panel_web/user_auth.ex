@@ -50,11 +50,11 @@ defmodule EAnyPanelWeb.UserAuth do
   def require_registered_admin(conn, _opts) do
     user = conn.assigns[:current_user]
 
-    if user && not Accounts.guest?(user) do
+    if user && Accounts.admin?(user) do
       conn
     else
       conn
-      |> put_flash(:error, "Yönetim için üye girişi gerekir.")
+      |> put_flash(:error, "Yönetim için yönetici girişi gerekir.")
       |> redirect(to: "/admin/notingen")
       |> halt()
     end
@@ -109,7 +109,7 @@ defmodule EAnyPanelWeb.UserAuth do
   def on_mount(:require_registered_admin, _params, _session, socket) do
     user = socket.assigns[:current_user]
 
-    if user && not Accounts.guest?(user) do
+    if user && Accounts.admin?(user) do
       {:cont, socket}
     else
       {:halt, Phoenix.LiveView.redirect(socket, to: "/admin/notingen")}

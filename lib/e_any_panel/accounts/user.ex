@@ -96,7 +96,7 @@ defmodule EAnyPanel.Accounts.User do
       end
     end)
     |> put_change(:guest, false)
-    |> put_change(:role, "admin")
+    |> put_change(:role, "viewer")
     |> unique_constraint(:email)
     |> unique_constraint(:username)
     |> put_password_hash()

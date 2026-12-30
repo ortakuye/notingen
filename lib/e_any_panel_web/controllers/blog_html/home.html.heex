@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang={assigns[:locale] || "tr"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{@site.display_name}</title>
+    <meta name="description" content={@site.bio} />
+    <meta name="robots" content={if(@indexable, do: "index,follow", else: "noindex,nofollow")} />
+    <link rel="canonical" href={@canonical} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={@site.display_name}
+      href={rss_href(@site, @mode)}
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={@site.display_name} />
+    <meta property="og:description" content={@site.bio} />
+    <meta property="og:url" content={@canonical} />
+    <link
+      rel="alternate"
+      type="text/plain"
+      title="Düz metin"
+      href={text_href(@site, @mode)}
+    />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+  </head>
+  <body class="blog-body">
+    <a class="blog-skip" href="#blog-feed">İçeriğe geç</a>
+    <main id="blog-home" class="blog-shell">
+      <nav id="blog-appearance" class="blog-appearance" aria-label="Görünüm">
+        <button type="button" data-appearance="light">Açık</button>
+        <button type="button" data-appearance="dark">Koyu</button>
+        <button type="button" data-appearance="eink">E-ink</button>
+      </nav>
+      <header class="blog-profile">
+        <img
+          :if={@site.avatar_token}
+          class="blog-avatar"
+          src={media_src(@site, @site.avatar_token, @mode)}
+          alt={@site.display_name}
+          width="72"
+          height="72"
+        />
+        <div :if={!@site.avatar_token} class="blog-avatar-fallback" aria-hidden="true">
+          {String.first(@site.display_name || "N")}
+        </div>
+        <div>
+          <h1 id="blog-name">{@site.display_name}</h1>
+          <p :if={@site.bio != ""} id="blog-bio" class="blog-bio">{@site.bio}</p>
+          <ul
+            :if={EAnyPanel.Blog.parse_links(@site.links) != []}
+            id="blog-links"
+            class="blog-links"
+          >
+            <li :for={url <- EAnyPanel.Blog.parse_links(@site.links)}>
+              <a href={url} rel="noopener noreferrer">{url}</a>
+            </li>
+          </ul>
+        </div>
+      </header>
+
+      <nav :if={@tags != []} id="blog-tags" class="blog-tags" aria-label={gettext("Topics")}>
+        <a href={home_href(@site, @mode)} class={if(@tag in [nil, ""], do: "is-on")}>
+          {gettext("All")}
+        </a>
+        <a
+          :for={tag <- @tags}
+          href={"#{home_href(@site, @mode)}?tag=#{URI.encode_www_form(tag)}"}
+          class={if(@tag == tag, do: "is-on")}
+        >
+          {tag}
+        </a>
+      </nav>
+
+      <p :if={@listing.posts == []} id="blog-empty" class="blog-empty">
+        {gettext("No published notes yet.")}
+      </p>
+
+      <ol id="blog-feed" class="blog-feed">
+        <li
+          :for={post <- @listing.posts}
+          id={"blog-card-#{post.slug}"}
+          class={"blog-card blog-card-#{post.layout}"}
+        >
+          <a href={post_href(@site, post, @mode)} class="blog-card-link">
+            <img
+              :if={post.cover_token}
+              src={media_src(@site, post.cover_token, @mode)}
+              alt={post.title}
+              loading="lazy"
+              class="blog-cover"
+            />
+            <video
+              :if={
+                is_nil(post.cover_token) and post.layout == "video" and media_items(post) != []
+              }
+              class="blog-cover"
+              muted
+              playsinline
+              preload="metadata"
+              src={media_src(@site, hd(media_items(post))["token"], @mode)}
+            >
+            </video>
+            <div class="blog-card-body">
+              <h2>{post.title}</h2>
+              <time datetime={DateTime.to_iso8601(post.published_at)}>
+                {format_date(post.published_at)}
+              </time>
+              <p :if={public_excerpt(post) != ""}>{public_excerpt(post)}</p>
+            </div>
+          </a>
+        </li>
+      </ol>
+
+      <nav :if={@listing.pages > 1} id="blog-pager" class="blog-pager">
+        <a :if={@listing.page > 1} href={"#{home_href(@site, @mode)}?page=#{@listing.page - 1}"}>
+          {gettext("Newer")}
+        </a>
+        <span>{@listing.page} / {@listing.pages}</span>
+        <a
+          :if={@listing.page < @listing.pages}
+          href={"#{home_href(@site, @mode)}?page=#{@listing.page + 1}"}
+        >
+          {gettext("Older")}
+        </a>
+      </nav>
+
+      <footer class="blog-foot">
+        <a id="blog-rss" href={rss_href(@site, @mode)}>RSS</a>
+        <a id="blog-text" href={text_href(@site, @mode)}>Düz metin</a>
+        <a
+          id="blog-report"
+          href={if(@mode == :subdomain, do: "/report", else: "/#{@site.handle}/report")}
+        >
+          {gettext("Report")}
+        </a>
+      </footer>
+    </main>
+    <script defer src="/blog.js">
+    </script>
+  </body>
+</html>

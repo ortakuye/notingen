@@ -1,0 +1,45 @@
+name: Speed budget
+
+on:
+  pull_request:
+  push:
+    branches: ["cursor/**"]
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: e_any_panel_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MIX_ENV: test
+      DB_PASSWORD: postgres
+      DB_PORT: "5432"
+      DB_HOSTNAME: 127.0.0.1
+      CLOAK_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.17.3"
+          otp-version: "27"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: mix deps.get
+      - run: mix ecto.create
+      - run: mix ecto.migrate
+      - run: npm install --prefix assets
+      - run: mix compile
+      - run: mix assets.build
+      - run: mix test test/e_any_panel_web/speed_budget_test.exs test/e_any_panel_web/note_query_count_test.exs test/e_any_panel/hub_list_cards_test.exs
