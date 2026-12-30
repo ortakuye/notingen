@@ -71,7 +71,7 @@ defmodule EAnyPanelWeb.SloganChip do
       icon: "hero-magnifying-glass"
     },
     "empty-note" => %{
-      slogan: "Henüz not yok",
+      slogan: "Notingen to see here",
       icon: "hero-document"
     },
     "empty-todos" => %{
@@ -133,6 +133,6 @@ defmodule EAnyPanelWeb.SloganChip do
   defp gloss_for("notella"), do: gettext("Spread notes here — not on toast")
 
   defp gloss_for("empty-search"), do: gettext("No search results")
-  defp gloss_for("empty-note"), do: gettext("Empty note")
+  defp gloss_for("empty-note"), do: "Burada henüz not yok"
   defp gloss_for("empty-todos"), do: gettext("No todos yet")
 end
