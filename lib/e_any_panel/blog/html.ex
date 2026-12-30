@@ -11,17 +11,28 @@ defmodule EAnyPanel.Blog.Html do
 
   def render(body, media_tokens) when is_binary(body) do
     body
+    |> public_markdown()
     |> strip_gallery_markdown(media_tokens)
     |> Markdown.to_html()
     |> rewrite_media(media_tokens)
     |> rewrite_embeds()
   end
 
+  def public_markdown(body) when is_binary(body) do
+    body
+    |> String.replace(~r/\n?:::notingen-kenar\n.*?\n:::\n?/s, "\n")
+    |> String.replace(~r/\[\[kenar:[^\]]+\]\](.*?)\[\[\/kenar\]\]/s, "\\1")
+    |> String.replace(~r/```notingen-cizim\n.*?\n```/s, "")
+  end
+
+  def public_markdown(_), do: ""
+
   def render(_, _), do: ""
 
   def excerpt(text, media) do
     plain =
       text
+      |> public_markdown()
       |> strip_media_markup()
       |> String.replace(~r/[#>*`\[\]]/, " ")
       |> String.replace(~r/\s+/, " ")

@@ -55,7 +55,11 @@ defmodule EAnyPanel.Blog.Plain do
       clean(site.display_name) <> " · " <> clean(date(post.published_at)),
       href,
       "",
-      clean(EAnyPanel.Blog.Html.strip_media_markup(post.body_text)),
+      clean(
+        EAnyPanel.Blog.Html.strip_media_markup(
+          EAnyPanel.Blog.Html.public_markdown(post.body_text || "")
+        )
+      ),
       media,
       ""
     ]

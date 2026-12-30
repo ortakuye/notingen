@@ -34,6 +34,11 @@ const SLASH_ITEMS = [
   {key: "code", label: "Kod", run: (ed) => ed.chain().focus().toggleCodeBlock().run()},
   {key: "hr", label: "Ayırıcı", run: (ed) => ed.chain().focus().setHorizontalRule().run()},
   {
+    key: "draw",
+    label: "Çizim",
+    run: (ed) => ed.chain().focus().insertContent({type: "drawing", attrs: {strokes: "[]", label: ""}}).run(),
+  },
+  {
     key: "link",
     label: "Bağlantı",
     run: (ed) => {
@@ -54,13 +59,18 @@ const SLASH_ITEMS = [
 function markdownToHtml(md) {
   const source = (md || "").trim()
   if (!source) return "<p></p>"
-  const html = marked.parse(source)
+  const prepared = window.__notingenMarks ? window.__notingenMarks.marksToHtml(source) : {text: source, notes: {}}
+  window.__notingenKenar = prepared.notes
+  const html = marked.parse(prepared.text)
   return html.replace(/src="notingen-media:([^"]+)"/g, 'src="/admin/notingen/medya/$1"')
 }
 
 function htmlToMarkdown(html) {
+  const markedHtml = window.__notingenMarks
+    ? window.__notingenMarks.htmlMarksToMarkdown(html || "", window.__notingenKenar || {})
+    : html || ""
   return turndown
-    .turndown(html || "")
+    .turndown(markedHtml)
     .replace(/\]\(\/admin\/notingen\/medya\/([^)]+)\)/g, "](notingen-media:$1)")
     .trim()
 }
@@ -86,8 +96,36 @@ function cleanPaste(html) {
   return doc.body.innerHTML
 }
 
+function noteHasMarks(md) {
+  return /==|\+\+|\[\[kenar:|notingen-cizim|:::notingen-kenar/.test(md || "")
+}
+
+async function loadMarks() {
+  if (window.__notingenMarks) return window.__notingenMarks
+  const mod = await import("./note_marks")
+  window.__notingenMarks = mod
+  window.__notingenMarkExtensions = [mod.HighlightMark, mod.UnderlineMark, mod.KenarMark, mod.DrawingNode]
+  return mod
+}
+
 const NoteEditor = {
-  mounted() {
+  async mounted() {
+    if (noteHasMarks(this.el.dataset.markdown || "")) await loadMarks()
+    this.startEditor()
+  },
+
+  watchForMarks() {
+    const load = () => {
+      loadMarks().then((mod) => {
+        if (!this.editor) return
+        mod.bindMarks(this)
+      })
+    }
+    this.el.addEventListener("pointerup", load, {once: true})
+    if ("requestIdleCallback" in window) requestIdleCallback(() => import("./note_marks"))
+  },
+
+  startEditor() {
     this.saving = false
     this.slashOpen = false
     this.slashFilter = ""
@@ -133,6 +171,7 @@ const NoteEditor = {
         TaskItem.configure({nested: true}),
         Link.configure({openOnClick: false, autolink: true}),
         Image,
+        ...(window.__notingenMarkExtensions || []),
       ],
       content: markdownToHtml(initial),
       editorProps: {
@@ -170,6 +209,9 @@ const NoteEditor = {
     this.syncToolbar()
     this.syncQuietChrome()
     window.setTimeout(() => this.syncQuietChrome(), 50)
+    this.kenarNotes = window.__notingenKenar || {}
+    if (window.__notingenMarks) window.__notingenMarks.bindMarks(this)
+    else this.watchForMarks()
     this.applyModeUi()
     this.focusEditor()
 

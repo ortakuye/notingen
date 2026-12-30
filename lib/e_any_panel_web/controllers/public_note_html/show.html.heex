@@ -5,6 +5,6 @@
     id="public-note-body"
     class="mt-6 whitespace-pre-wrap rounded-xl border border-base-300 bg-base-100 p-5"
   >
-    {@note.body}
+    {EAnyPanel.Blog.Html.public_markdown(@note.body || "")}
   </article>
 </div>

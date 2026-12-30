@@ -627,6 +627,39 @@ body {
 }
 
 .note-editor-modes.hidden { display: none !important; }
+#pen-case {
+  position: fixed;
+  left: 0.5rem;
+  right: 0.5rem;
+  z-index: 35;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.35rem;
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.8rem;
+}
+#pen-case[hidden] { display: none !important; }
+mark[data-color="sari"] { background: #f6e27a; color: inherit; }
+mark[data-color="yesil"] { background: #b7e4c7; color: inherit; }
+mark[data-color="mavi"] { background: #b9d7f2; color: inherit; }
+mark[data-color="pembe"] { background: #f4c2d7; color: inherit; }
+html[data-appearance="eink"] mark { background: transparent; text-decoration: underline; text-decoration-style: wavy; }
+u[data-style="straight"] { text-decoration: underline; text-underline-offset: 0.15em; }
+u[data-style="hand"] { text-decoration: underline wavy; }
+.kenar-mark { border-bottom: 2px dotted currentColor; }
+.kenar-card {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 6rem;
+  z-index: 36;
+  max-width: 16rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-base-300);
+  background: var(--color-base-100);
+}
+figure[data-drawing] { min-height: 8rem; border: 1px dashed var(--color-base-300); }
 .publish-undo-bar {
   position: fixed;
   left: 0.75rem;

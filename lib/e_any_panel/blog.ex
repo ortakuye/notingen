@@ -557,7 +557,7 @@ defmodule EAnyPanel.Blog do
             title: post.title,
             status: post.status,
             published_at: post.published_at,
-            body: post.body_text,
+            body: EAnyPanel.Blog.Html.public_markdown(post.body_text || ""),
             tags: post.tags
           }
         end)
@@ -657,8 +657,8 @@ defmodule EAnyPanel.Blog do
         public_title(note, media_maps)
       end
 
-    body = note.body || ""
-    html = Html.render(body, Enum.map(media_maps, & &1["token"]))
+    body = Html.public_markdown(note.body || "")
+    html = Html.render(note.body || "", Enum.map(media_maps, & &1["token"]))
     slug = unique_slug(site, note, title)
     cover = opts["cover_token"] || opts[:cover_token] || cover_token(media_maps)
 
