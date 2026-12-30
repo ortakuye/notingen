@@ -71,7 +71,14 @@ defmodule EAnyPanelWeb.SessionLive do
 
         <div class="divider text-xs opacity-60">{gettext("or email")}</div>
 
-        <.form for={@form} id="login-form" phx-submit="login" class="grid gap-3">
+        <.form
+          for={@form}
+          id="login-form"
+          action={~p"/login"}
+          method="post"
+          phx-submit="login"
+          class="grid gap-3"
+        >
           <.input
             field={@form[:email]}
             type="email"
@@ -126,7 +133,14 @@ defmodule EAnyPanelWeb.SessionLive do
           {gettext("Enter the code from your authenticator app.")}
         </p>
 
-        <.form for={@totp_form} id="totp-form" phx-submit="verify_totp" class="mt-6 grid gap-3">
+        <.form
+          for={@totp_form}
+          id="totp-form"
+          action={~p"/login/totp"}
+          method="post"
+          phx-submit="verify_totp"
+          class="mt-6 grid gap-3"
+        >
           <.input
             field={@totp_form[:code]}
             type="text"
@@ -151,11 +165,7 @@ defmodule EAnyPanelWeb.SessionLive do
   def handle_event("login", %{"email" => email, "password" => password}, socket) do
     require Logger
 
-    normalized_email = Accounts.normalize_email(email)
-
-    Logger.warning(
-      "LOGIN_ATTEMPT email=#{inspect(normalized_email)} pw_len=#{String.length(password)}"
-    )
+    Logger.warning("LOGIN_ATTEMPT")
 
     case Accounts.authenticate_by_email_and_password(email, password) do
       {:ok, user} ->
@@ -181,9 +191,7 @@ defmodule EAnyPanelWeb.SessionLive do
         reason =
           if Accounts.get_user_by_email(email), do: "bad_password", else: "unknown_email"
 
-        Logger.warning(
-          "LOGIN_FAIL email=#{inspect(normalized_email)} reason=#{reason} pw_len=#{String.length(password)}"
-        )
+        Logger.warning("LOGIN_FAIL reason=#{reason}")
 
         form = to_form(%{"email" => email, "password" => ""})
 

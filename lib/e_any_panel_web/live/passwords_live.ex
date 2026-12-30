@@ -377,6 +377,8 @@ defmodule EAnyPanelWeb.PasswordsLive do
           <.form
             for={@password_form}
             id="password-page-form"
+            action={~p"/admin/passwords"}
+            method="post"
             phx-submit="save_password"
             class="grid gap-3"
           >
